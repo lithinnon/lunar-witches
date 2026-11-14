@@ -95,6 +95,258 @@
           default = inputs.hipfire.packages.${pkgs.stdenv.hostPlatform.system}.default;
           description = "Configured hipfire package.";
         };
+
+        models = lib.mkOption {
+          description = "Declarative model catalog generating llama-swap.yml and hipfire models.toml.";
+          type = lib.types.attrsOf (
+            lib.types.submodule (
+              { ... }:
+              {
+                options = {
+                  target = lib.mkOption {
+                    type = lib.types.str;
+                    description = "Hipfire target model file or registry tag (e.g. qwen3.8:27b-mq3).";
+                  };
+
+                  ttl = lib.mkOption {
+                    type = lib.types.int;
+                    default = 1200;
+                    description = "Idle time-to-live in seconds before unloading from GPU.";
+                  };
+
+                  group = lib.mkOption {
+                    type = lib.types.enum [
+                      "generative"
+                      "embeddings"
+                    ];
+                    default = "generative";
+                    description = "Llama-swap mutual exclusion group.";
+                  };
+
+                  env = lib.mkOption {
+                    type = lib.types.listOf lib.types.str;
+                    default = [ ];
+                    description = "Environment variables for the hipfire serve process.";
+                  };
+
+                  serve = {
+                    maxSeq = lib.mkOption {
+                      type = lib.types.nullOr lib.types.int;
+                      default = null;
+                      description = "Maximum context sequence length.";
+                    };
+                    kvMode = lib.mkOption {
+                      type = lib.types.nullOr lib.types.str;
+                      default = null;
+                      description = "KV cache format (e.g. q8, fp16, fwht4).";
+                    };
+                    kvK = lib.mkOption {
+                      type = lib.types.nullOr lib.types.str;
+                      default = null;
+                      description = "K cache quantization mode override.";
+                    };
+                    kvV = lib.mkOption {
+                      type = lib.types.nullOr lib.types.str;
+                      default = null;
+                      description = "V cache quantization mode override.";
+                    };
+                    kvBackend = lib.mkOption {
+                      type = lib.types.nullOr lib.types.str;
+                      default = null;
+                      description = "KV allocator backend.";
+                    };
+                    spec = lib.mkOption {
+                      type = lib.types.nullOr (
+                        lib.types.enum [
+                          "off"
+                          "auto"
+                          "ngram"
+                          "dflash"
+                          "mtp"
+                          "dspark"
+                        ]
+                      );
+                      default = null;
+                      description = "Speculative decoding engine.";
+                    };
+                    vision = lib.mkOption {
+                      type = lib.types.nullOr lib.types.str;
+                      default = null;
+                      description = "Vision encoder model/weights.";
+                    };
+                    idleTimeout = lib.mkOption {
+                      type = lib.types.nullOr lib.types.int;
+                      default = null;
+                      description = "In-engine idle timeout in seconds.";
+                    };
+                    tp = lib.mkOption {
+                      type = lib.types.nullOr lib.types.int;
+                      default = null;
+                      description = "Tensor parallelism count.";
+                    };
+                    continuousBatchSize = lib.mkOption {
+                      type = lib.types.nullOr lib.types.int;
+                      default = null;
+                      description = "Continuous batching capacity.";
+                    };
+                    swapHostBytes = lib.mkOption {
+                      type = lib.types.nullOr lib.types.int;
+                      default = 0;
+                      description = "Host RAM swap budget (0 spills directly to disk).";
+                    };
+                    swapDiskBytes = lib.mkOption {
+                      type = lib.types.nullOr lib.types.int;
+                      default = 48 * 1024 * 1024 * 1024;
+                      description = "Disk swap budget in bytes (48 GiB default).";
+                    };
+                    swapDir = lib.mkOption {
+                      type = lib.types.nullOr lib.types.str;
+                      default = null;
+                      description = "Explicit swap directory.";
+                    };
+                    apiKeyFile = lib.mkOption {
+                      type = lib.types.nullOr lib.types.path;
+                      default = null;
+                      description = "API key file for endpoint authentication.";
+                    };
+                    ui = lib.mkOption {
+                      type = lib.types.bool;
+                      default = false;
+                      description = "Enable built-in web UI on hipfire serve.";
+                    };
+                    noPrewarm = lib.mkOption {
+                      type = lib.types.bool;
+                      default = false;
+                      description = "Disable warmup runs on model load.";
+                    };
+                    extraFlags = lib.mkOption {
+                      type = lib.types.listOf lib.types.str;
+                      default = [ ];
+                      description = "Extra CLI flags passed to hipfire serve.";
+                    };
+                  };
+
+                  sampling = {
+                    temperature = lib.mkOption {
+                      type = lib.types.nullOr lib.types.float;
+                      default = null;
+                      description = "Sampling temperature.";
+                    };
+                    top_p = lib.mkOption {
+                      type = lib.types.nullOr lib.types.float;
+                      default = null;
+                      description = "Nucleus sampling top_p.";
+                    };
+                    top_k = lib.mkOption {
+                      type = lib.types.nullOr lib.types.int;
+                      default = null;
+                      description = "Top_k truncation.";
+                    };
+                    min_p = lib.mkOption {
+                      type = lib.types.nullOr lib.types.float;
+                      default = null;
+                      description = "Minimum probability threshold min_p.";
+                    };
+                    presence_penalty = lib.mkOption {
+                      type = lib.types.nullOr lib.types.float;
+                      default = null;
+                      description = "Presence penalty.";
+                    };
+                    repeat_penalty = lib.mkOption {
+                      type = lib.types.nullOr lib.types.float;
+                      default = null;
+                      description = "Repetition penalty.";
+                    };
+                  };
+
+                  reasoning = {
+                    mode = lib.mkOption {
+                      type = lib.types.nullOr (
+                        lib.types.enum [
+                          "on"
+                          "off"
+                          "auto"
+                        ]
+                      );
+                      default = null;
+                      description = "Reasoning mode gate.";
+                    };
+                    effort = lib.mkOption {
+                      type = lib.types.nullOr (
+                        lib.types.enum [
+                          "low"
+                          "medium"
+                          "high"
+                          "max"
+                        ]
+                      );
+                      default = null;
+                      description = "Effort level for effort-native reasoning models.";
+                    };
+                    max_tokens = lib.mkOption {
+                      type = lib.types.nullOr lib.types.int;
+                      default = null;
+                      description = "Maximum token cap for reasoning thoughts.";
+                    };
+                  };
+                };
+              }
+            )
+          );
+          default = {
+            "creative/g4-meromero-26b-a4b-it-uncensored-heretic" = {
+              target = "g4-meromero-26b-a4b-it-uncensored-heretic.mq4";
+              group = "generative";
+              ttl = 1200;
+              serve.maxSeq = 32768;
+              sampling = {
+                temperature = 0.9;
+                top_p = 0.95;
+                top_k = 20;
+                min_p = 0.05;
+                presence_penalty = 0.2;
+                repeat_penalty = 1.05;
+              };
+              reasoning = {
+                mode = "off";
+              };
+            };
+
+            "coding/qwen3.8-27b" = {
+              target = "qwen3.8:27b-mq3";
+              group = "generative";
+              ttl = 1200;
+              serve = {
+                maxSeq = 131072;
+                kvMode = "q8";
+                spec = "dflash";
+              };
+              sampling = {
+                temperature = 1.0;
+                top_p = 0.95;
+                top_k = 20;
+                min_p = 0.0;
+                presence_penalty = 0.0;
+                repeat_penalty = 1.0;
+              };
+              reasoning = {
+                mode = "on";
+                effort = "medium";
+                max_tokens = 8192;
+              };
+            };
+
+            "vector/embeddinggemma-2" = {
+              target = "embeddinggemma-2.q8";
+              group = "embeddings";
+              ttl = 300;
+              env = [
+                "HIPFIRE_LOCK_DIR=/tmp/hipfire-locks-embed"
+              ];
+              serve.maxSeq = 8192;
+            };
+          };
+        };
       };
 
       config = lib.mkIf cfg.enable {
@@ -106,91 +358,93 @@
 
         home-manager.sharedModules = [
           {
-            xdg.configFile."llama-swap.yml".source = llamaSwapFormat.generate "llama-swap.yml" ({
-              models = {
-                "creative/g4-meromero-26b-a4b-it-uncensored-heretic" = {
-                  ttl = 1200; # 20 minutes
-                  useModelName = "g4-meromero-26b-a4b-it-uncensored-heretic.mq4";
-                  cmd = mkHipfireCmd {
-                    model = "g4-meromero-26b-a4b-it-uncensored-heretic.mq4";
-                    maxSeq = 32768; # 32k context
-                  };
-                };
-                "coding/qwen3.8-27b" = {
-                  ttl = 1200; # 20 minutes
-                  useModelName = "qwen3.8:27b-mq3";
-                  cmd = mkHipfireCmd {
-                    model = "qwen3.8:27b-mq3";
-                    maxSeq = 131072; # 128k context window
-                    kvMode = "q8"; # explicit Q8 KV
-                    spec = "dflash"; # DFlash speculative draft acceleration (~225-250 tok/s)
-                  };
-                };
-                "vector/embeddinggemma-2" = {
-                  ttl = 300; # 5 minutes
-                  useModelName = "embeddinggemma-2.q8";
-                  env = [
-                    "HIPFIRE_LOCK_DIR=/tmp/hipfire-locks-embed"
-                  ];
-                  cmd = mkHipfireCmd {
-                    model = "embeddinggemma-2.q8";
-                    maxSeq = 8192;
-                  };
-                };
-              };
+            xdg.configFile."llama-swap.yml".source =
+              let
+                compiledModels = lib.mapAttrs (
+                  alias: m:
+                  let
+                    metadata = lib.filterAttrs (_k: v: v != null && v != { }) {
+                      group = m.group;
+                      ttl = m.ttl;
+                      context_length = m.serve.maxSeq;
+                      kv_mode = m.serve.kvMode;
+                      spec = m.serve.spec;
+                      sampling = lib.filterAttrs (_k: v: v != null) m.sampling;
+                      reasoning = lib.filterAttrs (_k: v: v != null) m.reasoning;
+                    };
+                  in
+                  {
+                    ttl = m.ttl;
+                    useModelName = m.target;
+                    cmd = mkHipfireCmd (
+                      {
+                        model = m.target;
+                      }
+                      // m.serve
+                    );
+                  }
+                  // lib.optionalAttrs (metadata != { }) { inherit metadata; }
+                  // lib.optionalAttrs (m.env != [ ]) { inherit (m) env; }
+                ) cfg.models;
 
-              groups = {
-                generative = {
-                  swap = true;
-                  exclusive = true;
-                  members = [
-                    "creative/g4-meromero-26b-a4b-it-uncensored-heretic"
-                    "coding/qwen3.8-27b"
-                  ];
-                };
-                embeddings = {
-                  swap = false;
-                  exclusive = false;
-                  members = [
-                    "vector/embeddinggemma-2"
-                  ];
+                generativeMembers = lib.mapAttrsToList (alias: _m: alias) (
+                  lib.filterAttrs (_alias: m: m.group == "generative") cfg.models
+                );
+                embeddingsMembers = lib.mapAttrsToList (alias: _m: alias) (
+                  lib.filterAttrs (_alias: m: m.group == "embeddings") cfg.models
+                );
+              in
+              llamaSwapFormat.generate "llama-swap.yml" {
+                models = compiledModels;
+                groups = {
+                  generative = {
+                    swap = true;
+                    exclusive = true;
+                    members = generativeMembers;
+                  };
+                  embeddings = {
+                    swap = false;
+                    exclusive = false;
+                    members = embeddingsMembers;
+                  };
                 };
               };
-            });
 
             # Declarative per-model sampling and reasoning defaults for hipfire.
-            # Authoritative server fallbacks when incoming requests omit specific fields.
-            home.file.".hipfire/models.toml".source = hipfireTomlFormat.generate "models.toml" {
-              schema_version = 1;
-              models = {
-                "g4-meromero-26b-a4b-it-uncensored-heretic.mq4".overrides = {
-                  "generation.temperature" = 0.9;
-                  "generation.top_p" = 0.95;
-                  "generation.top_k" = 20;
-                  "generation.min_p" = 0.05;
-                  "generation.presence_penalty" = 0.2;
-                  "generation.repeat_penalty" = 1.05;
-                  "reasoning.mode" = "off";
-                };
-                "qwen3.8:27b-mq3".overrides = {
-                  "generation.temperature" = 1.0;
-                  "generation.top_p" = 0.95;
-                  "generation.top_k" = 20;
-                  "generation.min_p" = 0.0;
-                  "generation.presence_penalty" = 0.0;
-                  "generation.repeat_penalty" = 1.0;
-                  "reasoning.mode" = "on";
-                  "reasoning.effort" = "medium";
-                  "reasoning.max_tokens" = 8192;
-                };
+            # Authoritative server fallbacks compiled from cfg.models.
+            home.file.".hipfire/models.toml".source =
+              let
+                modelEntries = lib.listToAttrs (
+                  lib.concatMap (
+                    m:
+                    let
+                      samplingOverrides = lib.mapAttrs' (k: v: lib.nameValuePair "generation.${k}" v) (
+                        lib.filterAttrs (_k: v: v != null) m.sampling
+                      );
+                      reasoningOverrides = lib.mapAttrs' (k: v: lib.nameValuePair "reasoning.${k}" v) (
+                        lib.filterAttrs (_k: v: v != null) m.reasoning
+                      );
+                      overrides = samplingOverrides // reasoningOverrides;
+                    in
+                    if overrides != { } then
+                      [
+                        (lib.nameValuePair m.target { inherit overrides; })
+                      ]
+                    else
+                      [ ]
+                  ) (builtins.attrValues cfg.models)
+                );
+              in
+              hipfireTomlFormat.generate "models.toml" {
+                schema_version = 1;
+                models = modelEntries;
               };
-            };
 
             # User-level proxy service. Loopback-only: local clients (SillyTavern,
             # coding agents, CLI) reach it on 127.0.0.1:8080.
             systemd.user.services.llama-swap = {
               Unit = {
-                Description = "llama-swap — on-demand model swapping proxy for hipfire";
+                Description = "llama-swap — on-demand model swapping proxy";
               };
               Service = {
                 Type = "simple";
