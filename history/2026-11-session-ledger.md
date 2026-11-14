@@ -85,6 +85,11 @@
     - Engineered `pkgs/equibop` data wrapper to export `ARRPC_DATA_DIR` defaulting to `${XDG_CONFIG_HOME}/equibop`.
     - Declared `xdg.configFile."equibop/detectable_fixes.json"` in `suite-desktop-apps` for Stella Sora Discord RPC.
     - Switched system to Generation 283 (`ffwxpij`) via `nh os switch`.
+115. **YubiKey PAM U2F Quiet Logging & Switch (`022df5d`):**
+    - Removed `debug` setting from `security.pam.u2f` in `hw-peripheral-yubikey`.
+    - Eliminated low-level libfido2 USB/CBOR stderr trace dumps across `sudo` and `polkit-1`.
+    - Switched system to Generation 284 (`zg9jyw`) via `nh os switch`.
+
 
 
 
