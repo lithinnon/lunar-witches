@@ -41,7 +41,7 @@
           tp ? null,
           continuousBatchSize ? null,
           swapHostBytes ? 0, # 0 disables host RAM tier, spilling directly to disk
-          swapDiskBytes ? 51539607552, # 48 GiB disk spill ceiling for parked snapshots
+          swapDiskBytes ? (48 * 1024 * 1024 * 1024), # 48 GiB disk spill ceiling for parked snapshots
           swapDir ? null, # null uses native default ($XDG_RUNTIME_DIR/hipfire/swap/<pid>)
           apiKeyFile ? null,
           ui ? false,
