@@ -89,6 +89,10 @@
     - Removed `debug` setting from `security.pam.u2f` in `hw-peripheral-yubikey`.
     - Eliminated low-level libfido2 USB/CBOR stderr trace dumps across `sudo` and `polkit-1`.
     - Switched system to Generation 284 (`zg9jyw`) via `nh os switch`.
+116. **Conduct Touch Coordinator Lifecycle & Keepalive Fix (`ba98d4b`):**
+    - Added `ActiveNotification::disarm` to stop in-place notification updates from sending `CloseNotification` on drop.
+    - Filtered `CTAPHID_KEEPALIVE` packets in `watch_hidraw_device` to prevent premature 250ms holdoff dismissals.
+    - Bumped `conduct` flake input; verified solid notification persistence across `nh os switch`; Gen 285 live.
 
 
 
