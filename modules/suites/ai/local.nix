@@ -23,11 +23,33 @@
       llamaSwapFormat = pkgs.formats.yaml { };
       hipfireTomlFormat = pkgs.formats.toml { };
 
+      hipfireBase = inputs.hipfire.packages.${pkgs.stdenv.hostPlatform.system}.default;
+
+      # Wrap hipfire-unwrapped and hipfire-daemon-unwrapped with our ROCm 10.1 (TheRock gfx1151).
+      # This removes nixpkgs's old ROCm 7.2.4 clr LD_LIBRARY_PATH wrapper and provides native
+      # HIP 7.16 runtime and hipcc device compiler for Strix Halo.
+      hipfireRocm10 = pkgs.symlinkJoin {
+        name = "hipfire-${hipfireBase.version or "0.4.6"}-rocm10";
+        paths = [ hipfireBase ];
+        nativeBuildInputs = [ pkgs.makeWrapper ];
+        postBuild = ''
+          rm -f $out/bin/hipfire $out/bin/hipfire-daemon
+          makeWrapper ${hipfireBase}/bin/hipfire-daemon-unwrapped $out/bin/hipfire-daemon \
+            --set-default HIPFIRE_ROCM_PATH ${pkgs.rocm-therock-gfx1151} \
+            --prefix PATH : ${pkgs.rocm-therock-gfx1151}/bin
+          makeWrapper ${hipfireBase}/bin/hipfire-unwrapped $out/bin/hipfire \
+            --set HIPFIRE_DAEMON_BIN $out/bin/hipfire-daemon \
+            --set-default HIPFIRE_ROCM_PATH ${pkgs.rocm-therock-gfx1151} \
+            --prefix PATH : ${pkgs.rocm-therock-gfx1151}/bin
+        '';
+      };
+
       # Reusable command generator for hipfire serve instances under llama-swap.
       # Covers all native hipfire serve flags and lifecycle settings.
       mkHipfireCmd =
         {
           model,
+          group ? "generative",
           bindHost ? "127.0.0.1",
           port ? "\${PORT}",
           maxSeq ? null,
@@ -49,6 +71,8 @@
           extraFlags ? [ ],
         }:
         let
+          effectiveKvBackend =
+            if kvBackend != null then kvBackend else (if group == "generative" then "vmm" else null);
           flags =
             lib.filter (f: f != null) [
               "--model ${model}"
@@ -56,7 +80,7 @@
               (if kvMode != null then "--kv-mode ${kvMode}" else null)
               (if kvK != null then "--kv-k ${kvK}" else null)
               (if kvV != null then "--kv-v ${kvV}" else null)
-              (if kvBackend != null then "--kv-backend ${kvBackend}" else null)
+              (if effectiveKvBackend != null then "--kv-backend ${effectiveKvBackend}" else null)
               (if spec != null then "--spec ${spec}" else null)
               (if vision != null then "--vision ${vision}" else null)
               (if idleTimeout != null then "--idle-timeout ${toString idleTimeout}" else null)
@@ -92,8 +116,8 @@
 
         package = lib.mkOption {
           type = lib.types.package;
-          default = inputs.hipfire.packages.${pkgs.stdenv.hostPlatform.system}.default;
-          description = "Configured hipfire package.";
+          default = hipfireRocm10;
+          description = "Configured hipfire package wrapped for ROCm 10.1 (TheRock gfx1151).";
         };
 
         models = lib.mkOption {
@@ -153,7 +177,7 @@
                     kvBackend = lib.mkOption {
                       type = lib.types.nullOr lib.types.str;
                       default = null;
-                      description = "KV allocator backend.";
+                      description = "KV allocator backend (defaults to 'vmm' for generative models).";
                     };
                     spec = lib.mkOption {
                       type = lib.types.nullOr (
@@ -368,6 +392,11 @@
                       ttl = m.ttl;
                       context_length = m.serve.maxSeq;
                       kv_mode = m.serve.kvMode;
+                      kv_backend =
+                        if m.serve.kvBackend != null then
+                          m.serve.kvBackend
+                        else
+                          (if m.group == "generative" then "vmm" else null);
                       spec = m.serve.spec;
                       sampling = lib.filterAttrs (_k: v: v != null) m.sampling;
                       reasoning = lib.filterAttrs (_k: v: v != null) m.reasoning;
@@ -379,6 +408,7 @@
                     cmd = mkHipfireCmd (
                       {
                         model = m.target;
+                        group = m.group;
                       }
                       // m.serve
                     );

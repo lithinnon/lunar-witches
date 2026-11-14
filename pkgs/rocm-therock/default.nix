@@ -229,6 +229,15 @@ stdenv.mkDerivation rec {
           fi
         done
 
+        # Provide libstdc++.so and libgcc_s.so via bundled rocm_sysdeps/lib without modifying any ELF headers.
+        # AMD compiles all TheRock shared libraries with relative RUNPATH [$ORIGIN/rocm_sysdeps/lib:$ORIGIN/llvm/lib:$ORIGIN].
+        # Because NixOS lacks /usr/lib64/libstdc++.so.6, symlinking GCC's runtime libraries into rocm_sysdeps/lib
+        # satisfies the DT_NEEDED dependency for libamdhip64, libamd_comgr, libhsa-runtime64, and LLVM
+        # completely natively with zero patchelf corruption on Tensile code objects.
+        mkdir -p "$out/lib/rocm_sysdeps/lib"
+        ln -sf "${gcc.cc.lib}/lib"/libstdc++.so* "$out/lib/rocm_sysdeps/lib/"
+        ln -sf "${gcc.cc.lib}/lib"/libgcc_s.so* "$out/lib/rocm_sysdeps/lib/"
+
         # Ensure amdclang/amdclang++/hipcc find glibc headers, CRT objects, and libstdc++ transparently
         local cfg_flags="--gcc-toolchain=${gcc.cc}
     -idirafter ${glibc.dev}/include
