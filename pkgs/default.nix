@@ -8,7 +8,6 @@ let
     service-deck-helper = ./service-deck-helper;
     plasma-widget-servicedeck = ./plasma-widget-servicedeck;
     xrt-amdxdna = ./xrt-amdxdna;
-    triellama = ./triellama;
     radeon-developer-tool-suite = ./radeon-developer-tool-suite;
     hrx-loom = ./hrx-loom;
     hrx-runtime = ./hrx-runtime;
