@@ -81,6 +81,10 @@
 113. **Lunar Witches Direnv & Shell Hook Integration (`eb6a5f0`):**
     - Added `.envrc` (`use flake`), ignored `.direnv/`, and added `mkhl.direnv` to `.vscode/extensions.json`.
     - Verified `nix-direnv` devShell caching, binary availability (`nixd`, `treefmt`), and auto-hooking (`core.hooksPath`).
+114. **Declarative Equibop arRPC Data Wrapper & Game Fixes (`37e078b`):**
+    - Engineered `pkgs/equibop` data wrapper to export `ARRPC_DATA_DIR` defaulting to `${XDG_CONFIG_HOME}/equibop`.
+    - Declared `xdg.configFile."equibop/detectable_fixes.json"` in `suite-desktop-apps` for Stella Sora Discord RPC.
+    - Switched system to Generation 283 (`ffwxpij`) via `nh os switch`.
 
 
 
