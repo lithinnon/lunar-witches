@@ -93,6 +93,11 @@
     - Added `ActiveNotification::disarm` to stop in-place notification updates from sending `CloseNotification` on drop.
     - Filtered `CTAPHID_KEEPALIVE` packets in `watch_hidraw_device` to prevent premature 250ms holdoff dismissals.
     - Bumped `conduct` flake input; verified solid notification persistence across `nh os switch`; Gen 285 live.
+117. **Declarative Hipfire Migration & Per-Model Control (`26aff77`, `9afac04`):**
+    - Migrated local AI suite from `triellama` to native `hipfire` on Strix Halo Radeon 8060S (`gfx1151`).
+    - Configured MeroMero 32k context with concurrent EmbeddingGemma 2 support and Qwen 3.8-27B 128k Q8 KV with DFlash speculation.
+    - Declared Home Manager `~/.hipfire/models.toml` for per-model sampling overrides and reasoning gates (`reasoning.mode = "off"` on MeroMero; `medium` effort + `8192` cap on Qwen); expressed swap ceiling as self-documenting byte math; Gen 297 live.
+
 
 
 
