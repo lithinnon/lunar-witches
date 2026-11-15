@@ -190,6 +190,7 @@
       appimage-run
       kdePackages.kcalc
       foliate
+      poppler-utils
     ];
 
     xdg.mime = {
