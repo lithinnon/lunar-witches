@@ -7,5 +7,6 @@
     ./chulawifi.nix
     ./openssh.nix
     ./sops.nix
+    ./tailscale.nix
   ];
 }

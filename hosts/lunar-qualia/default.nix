@@ -32,6 +32,7 @@ let
     self.nixosModules.feature-chulawifi
     self.nixosModules.feature-openssh
     self.nixosModules.feature-sops
+    self.nixosModules.feature-tailscale
 
     # 6. Workload Suites
     self.nixosModules.suite-desktop-plasma
@@ -99,6 +100,7 @@ let
       hardware.amdgpu.development.enable = true;
 
       services.syncthing.enable = true;
+      services.tailscale.enable = true;
 
       services.asusd = {
         asusdConfig.source = ./asusd/asusd.ron;
