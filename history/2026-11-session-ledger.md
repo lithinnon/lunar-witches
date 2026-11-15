@@ -97,6 +97,10 @@
     - Migrated local AI suite from `triellama` to native `hipfire` on Strix Halo Radeon 8060S (`gfx1151`).
     - Configured MeroMero 32k context with concurrent EmbeddingGemma 2 support and Qwen 3.8-27B 128k Q8 KV with DFlash speculation.
     - Declared Home Manager `~/.hipfire/models.toml` for per-model sampling overrides and reasoning gates (`reasoning.mode = "off"` on MeroMero; `medium` effort + `8192` cap on Qwen); expressed swap ceiling as self-documenting byte math; Gen 297 live.
+118. **Bootvine Systemd Boot & Shutdown Visualizer Integration (`35450eb`):**
+    - Integrated `bootvine` flake input with nixpkgs follow and `wvhulle.cachix.org` binary cache substituter.
+    - Declared `services.bootvine.enable = lib.mkDefault true;` and `boot.consoleLogLevel = lib.mkDefault 3;` in `modules/roles/boot-systemd.nix`.
+    - Built and enabled systemd initrd and stage 2 units (`bootvine.service`, `bootvine-shutdown.service`); switched to Generation 298 (`4giij2i`).
 
 
 
