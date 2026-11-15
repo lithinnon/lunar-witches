@@ -34,6 +34,8 @@
       typst
       tinymist
       typstyle
+      jq
+      yq-go
     ];
   };
 }
