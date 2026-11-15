@@ -105,4 +105,9 @@
     - Refactored `suite-ai-local` to define serving topology, sampling profiles, and reasoning contracts in a unified `suites.ai.local.models` submodule.
     - Implemented compilers generating `llama-swap.yml` (with dynamic group partitioning and metadata) and `models.toml` (sampling/reasoning overrides).
     - Switched system to Generation 299 (`w36b4x1`); verified live `/v1/models` endpoint output.
+120. **Native ROCm 10.1 Hipfire Integration & VMM KV Enforcement (`dc28d91`):**
+    - Solved TheRock `libstdc++.so.6` resolution via `$ORIGIN/rocm_sysdeps/lib` symlink without `patchelf` ELF corruption.
+    - Wrapped Hipfire with `rocm-therock-gfx1151`, purging legacy ROCm 7.2.4 dependencies and enabling native HIP 7.16 runtime and hipcc JIT.
+    - Enforced `kvBackend = "vmm"` by default for generative models (failing closed on invalid states); Gen 300 live.
+
 
