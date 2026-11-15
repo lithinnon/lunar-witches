@@ -101,8 +101,8 @@
     - Integrated `bootvine` flake input with nixpkgs follow and `wvhulle.cachix.org` binary cache substituter.
     - Declared `services.bootvine.enable = lib.mkDefault true;` and `boot.consoleLogLevel = lib.mkDefault 3;` in `modules/roles/boot-systemd.nix`.
     - Built and enabled systemd initrd and stage 2 units (`bootvine.service`, `bootvine-shutdown.service`); switched to Generation 298 (`4giij2i`).
-
-
-
-
+119. **Unified Local Inference Model Catalog & Compilers (`95c4032`):**
+    - Refactored `suite-ai-local` to define serving topology, sampling profiles, and reasoning contracts in a unified `suites.ai.local.models` submodule.
+    - Implemented compilers generating `llama-swap.yml` (with dynamic group partitioning and metadata) and `models.toml` (sampling/reasoning overrides).
+    - Switched system to Generation 299 (`w36b4x1`); verified live `/v1/models` endpoint output.
 
