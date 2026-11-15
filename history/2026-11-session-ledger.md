@@ -109,5 +109,9 @@
     - Solved TheRock `libstdc++.so.6` resolution via `$ORIGIN/rocm_sysdeps/lib` symlink without `patchelf` ELF corruption.
     - Wrapped Hipfire with `rocm-therock-gfx1151`, purging legacy ROCm 7.2.4 dependencies and enabling native HIP 7.16 runtime and hipcc JIT.
     - Enforced `kvBackend = "vmm"` by default for generative models (failing closed on invalid states); Gen 300 live.
+121. **Declarative Native Tailscale Integration (`feat/declarative-phase1`):**
+    - Created Tier 4 feature module `modules/features/tailscale.nix` with upstream `services.tailscale` options and `pkgs.tailscale`.
+    - Enforced firewall reverse path filtering (`checkReversePath = "loose"`), trusted `tailscale0`, and unmanaged NetworkManager isolation.
+    - Integrated into `hosts/lunar-qualia/default.nix`; switched system to Generation 302 (`agprpk8`); verified `tailscaled.service` running.
 
 
