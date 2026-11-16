@@ -117,6 +117,10 @@
     - Declared `poppler-utils` in `modules/suites/desktop/apps.nix` (`suite-desktop-apps`).
     - Verified dual-closure full-graph convergence (`lunar-qualia` and `lunar-qualia-standalone`).
     - Switched system to Generation 303 (`yiw56a1`); verified `/run/current-system/sw/bin/pdftotext` availability.
+123. **Add jq and yq-go to Development Suite (`71af4b6`):**
+    - Declared `jq` and `yq-go` in `modules/suites/development/default.nix` (`suite-development`).
+    - Verified dual-closure full-graph convergence (`lunar-qualia` and `lunar-qualia-standalone`).
+    - Switched system to Generation 304 (`3v8ggfn`); verified `/run/current-system/sw/bin/jq` and `/run/current-system/sw/bin/yq`.
 
 
 
