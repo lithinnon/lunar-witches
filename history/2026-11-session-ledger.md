@@ -113,5 +113,10 @@
     - Created Tier 4 feature module `modules/features/tailscale.nix` with upstream `services.tailscale` options and `pkgs.tailscale`.
     - Enforced firewall reverse path filtering (`checkReversePath = "loose"`), trusted `tailscale0`, and unmanaged NetworkManager isolation.
     - Integrated into `hosts/lunar-qualia/default.nix`; switched system to Generation 302 (`agprpk8`); verified `tailscaled.service` running.
+122. **Add Poppler Utils (pdftotext) to Desktop Apps Suite (`7d254dd`):**
+    - Declared `poppler-utils` in `modules/suites/desktop/apps.nix` (`suite-desktop-apps`).
+    - Verified dual-closure full-graph convergence (`lunar-qualia` and `lunar-qualia-standalone`).
+    - Switched system to Generation 303 (`yiw56a1`); verified `/run/current-system/sw/bin/pdftotext` availability.
+
 
 
