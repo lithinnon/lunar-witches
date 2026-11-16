@@ -25,7 +25,8 @@ Chulalongkorn University's enterprise Wi-Fi networks (`ChulaWiFi`, `eduroam`) ut
      - `phase1-auth-flags = 32` on outer PEAP authentication.
      - `openssl-ciphers = "DEFAULT@SECLEVEL=0"`.
 3. **Escaping Post-Processor:**
-   - An activation script post-escapes `password=` lines in `/run/NetworkManager/system-connections/` (tmpfs in RAM with 0600 permissions) and reloads NM connections (`nmcli connection reload`).
+   - Upstream `ensureProfiles` relies on systemd's `EnvironmentFile=`, which silently strips C-escape backslashes before `envsubst` can see them.
+   - An activation post-processor reads the unadulterated raw secret directly from RAM (`config.sops.secrets."chula-wifi/password".path`), applies GLib `GKeyFile` escaping (`\` -> `\\`), injects it into `/run/NetworkManager/system-connections/` (tmpfs with 0600 permissions), and reloads NM connections (`nmcli connection reload`).
 4. **Radio Power Save Policy:**
    - Dynamic Wi-Fi power save is disabled (`networking.networkmanager.wifi.powersave = false` and kernel option `rtw89_core disable_ps_mode=y`) to prevent Bluetooth audio stutter.
 
