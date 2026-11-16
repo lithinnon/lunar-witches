@@ -25,14 +25,47 @@
       );
 
       # Quirk 2: NM keyfiles require backslashes in values to be escaped as
-      # '\\', but envsubst writes the password raw — NM then rejects it
-      # ("keyfile: 802-1x.password: invalid setting ... cannot be interpreted")
-      # and 802-1x auth fails every boot (see Oct 5-6 activation failures in
-      # retrospects/adr/0012-chulawifi-enterprise-secrets.md). Re-escape password values after generation and
-      # reload so the on-disk profile byte-matches the known-working form.
+      # '\\'. Upstream ensureProfiles uses systemd's EnvironmentFile=, which
+      # silently eats/collapses backslashes before envsubst can see them,
+      # leaving 0 backslashes in the rendered profile. Post-substitute the
+      # uncorrupted raw password directly from the SOPS RAM secret into the keyfile
+      # with proper GKeyFile escaping ('\' -> '\\') so authentication succeeds on boot.
       systemd.services.NetworkManager-ensure-profiles = lib.mkIf config.chula.wifi.enable {
         script = lib.mkAfter ''
-          ${pkgs.gnused}/bin/sed -i '/^password=/ s/\\/\\\\/g' /run/NetworkManager/system-connections/chula-*.nmconnection
+          ${pkgs.python3Minimal}/bin/python3 - <<'EOF'
+          import os
+
+          secret_file = ${
+            if
+              (
+                config.chula.wifi ? sops
+                && config.chula.wifi.sops.enable
+                && (config.sops.secrets ? "chula-wifi/password")
+              )
+            then
+              "\"${config.sops.secrets."chula-wifi/password".path}\""
+            else
+              "\"\""
+          }
+
+          if secret_file and os.path.exists(secret_file):
+              with open(secret_file, "r", encoding="utf-8") as f:
+                  pw = f.read().rstrip("\r\n")
+              # In GLib GKeyFile format, backslashes must be escaped as \\
+              escaped_pw = pw.replace("\\", "\\\\")
+              for conn in ["chula-wifi", "chula-eduroam"]:
+                  path = f"/run/NetworkManager/system-connections/{conn}.nmconnection"
+                  if os.path.exists(path):
+                      with open(path, "r", encoding="utf-8") as f:
+                          lines = f.readlines()
+                      with open(path, "w", encoding="utf-8") as f:
+                          for line in lines:
+                              if line.startswith("password="):
+                                  f.write(f"password={escaped_pw}\n")
+                              else:
+                                  f.write(line)
+                      os.chmod(path, 0o600)
+          EOF
           ${config.networking.networkmanager.package}/bin/nmcli connection reload
         '';
       };
