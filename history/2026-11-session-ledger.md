@@ -124,3 +124,11 @@
 
 
 
+124. **Declarative Thai Font Fallbacks & Legacy Font Suppression (`f389aa4`):**
+    - Added `Noto Sans Thai` (sans-serif & monospace) and `Noto Serif Thai` (serif) to `defaultFonts` in `suite-desktop-fonts`.
+    - Added fontconfig `localConf` mapping `Noto Sans Thai UI` -> `Noto Sans Thai` and rejecting `*FreeSerif*` / `*unifont*` from hijacking generic fallbacks.
+    - Switched system to Generation 305 (`0g3rk0r`); verified `NotoSansThai.ttf` matches across all Thai generic queries (`:charset=e01`, `:lang=th`, `gg sans`, `system-ui`).
+125. **Fix ChulaWiFi Boot-Time GKeyFile Password Escaping (`fdb1fbf`):**
+    - Identified systemd `EnvironmentFile=` stripping backslashes from credentials before `envsubst` runs.
+    - Injected uncorrupted raw secret directly from RAM (`/run/secrets/chula-wifi/password`) with proper GKeyFile escaping (`\` -> `\\`).
+    - Switched to Gen 308; verified both `chula-wifi` and `chula-eduroam` keyfiles match working NM form and connect on reload.
