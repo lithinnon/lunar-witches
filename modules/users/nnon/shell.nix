@@ -28,6 +28,16 @@
     .zoom
   '';
 
+  xdg.configFile."tlrc/config.toml".text = ''
+    [cache]
+    auto_update = true
+    max_age = 336
+
+    [output]
+    compact = false
+    show_title = true
+  '';
+
   home.shellAliases = {
     wget = "wget --hsts-file=${config.xdg.dataHome}/wget-hsts";
     mesa-vk-trace = "touch /tmp/mesa_vk_trace_trigger; sleep 0.5; rm -f /tmp/mesa_vk_trace_trigger";

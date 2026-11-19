@@ -30,6 +30,7 @@
       fd
       eza
       bat
+      tlrc
       typst
       tinymist
       typstyle
