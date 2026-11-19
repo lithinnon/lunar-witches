@@ -177,6 +177,7 @@
       yubioath-flutter
       obsidian
       upscayl
+      blockbench
       (bottles.override {
         removeWarningPopup = true;
         extraPkgs = pkgs: [ pkgs.vulkan-tools ];

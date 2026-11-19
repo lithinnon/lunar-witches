@@ -52,6 +52,7 @@
         protontricks
         r2modman
         sgdboop
+        vintagestory
       ];
 
       home-manager.sharedModules = [
