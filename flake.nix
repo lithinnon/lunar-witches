@@ -64,11 +64,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    brave-browser = {
-      url = "git+https://codeberg.org/buckley310/brave-browser-nix.git";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     bootvine = {
       url = "git+https://codeberg.org/wvhulle/bootvine";
       inputs.nixpkgs.follows = "nixpkgs";

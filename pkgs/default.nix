@@ -31,19 +31,6 @@ in
       rocm-therock-gfx1151 = final.callPackage ./rocm-therock { gfx = "gfx1151"; };
       equibop = final.callPackage ./equibop { equibop = prev.equibop; };
 
-      # codex vendored crates require system libraries under nixpkgs cargo-setup-hook defaults:
-      # aws-lc (AWS_LC_SYS_USE_SYSTEM=1), zstd (ZSTD_SYS_USE_PKG_CONFIG=1), sqlite (LIBSQLITE3_SYS_USE_PKG_CONFIG=1),
-      # rust-jemalloc-sys (JEMALLOC_OVERRIDE), oniguruma (RUSTONIG_SYSTEM_LIBONIG=1).
-      codex = prev.codex.overrideAttrs (old: {
-        buildInputs = (old.buildInputs or [ ]) ++ [
-          final.aws-lc
-          final.zstd
-          final.sqlite
-          final.rust-jemalloc-sys
-          final.oniguruma
-        ];
-      });
-
       # Upstream nixpkgs unstable bumped mcp to 2.x where fastmcp-slim is marked broken.
       # Override fastmcp-slim with nixpkgs's backwards-compatible mcp_1 (1.29.0).
       pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [

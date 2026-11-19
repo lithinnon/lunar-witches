@@ -27,20 +27,7 @@
     };
 
     security.pam.services.sudo.u2f.enable = lib.mkDefault true;
+    # Upstream polkit module unsandboxes polkit-agent-helper@ for /dev/hidraw* when u2f is enabled.
     security.pam.services.polkit-1.u2f.enable = lib.mkDefault true;
-
-    # Polkit 127 sandboxes polkit-agent-helper@ with PrivateDevices=yes, DevicePolicy=strict,
-    # and DeviceAllow=/dev/null rw, blocking pam_u2f from /dev/urandom and /dev/hidraw* (YubiKey USB HID).
-    systemd.services."polkit-agent-helper@" = {
-      serviceConfig = {
-        PrivateDevices = false;
-        DevicePolicy = "auto";
-        DeviceAllow = [
-          ""
-          "char-* rw"
-        ];
-        ProtectHome = false;
-      };
-    };
   };
 }

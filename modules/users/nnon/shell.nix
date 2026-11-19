@@ -14,7 +14,6 @@
     # XDG Base Directory conformances
     CARGO_HOME = "${config.xdg.dataHome}/cargo";
     DOTNET_CLI_HOME = "${config.xdg.dataHome}/dotnet";
-    CODEX_HOME = "${config.xdg.configHome}/codex";
     TRITON_HOME = "${config.xdg.cacheHome}/triton";
     PYTHON_HISTORY = "${config.xdg.stateHome}/python_history";
     GTK2_RC_FILES = "${config.xdg.configHome}/gtk-2.0/gtkrc";

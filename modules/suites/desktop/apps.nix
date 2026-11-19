@@ -6,7 +6,6 @@
     imports = [
       inputs.nix-craftapps.nixosModules.default
       inputs.nix-flatpak.nixosModules.nix-flatpak
-      inputs.brave-browser.nixosModules.default
     ];
 
     programs.craftapps = {
@@ -44,7 +43,7 @@
 
     programs.brave = {
       enable = true;
-      policy = {
+      policies = {
         BraveRewardsDisabled = true;
         BraveWalletDisabled = true;
         BraveVPNDisabled = true;
@@ -67,7 +66,6 @@
       yt-dlp
       qbittorrent
       btop
-      brave
       # Headless build sandbox lacks fontmanager libraries, failing SVG/GUI font tests
       (digital.overrideAttrs (old: {
         buildPhase = builtins.replaceStrings [ "mvn package" ] [ "mvn package -DskipTests" ] old.buildPhase;
