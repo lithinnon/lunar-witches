@@ -8,7 +8,7 @@ let
     {
       pkgs,
       gfx ? throw "mkAmdRuntimeShell: 'gfx' must be explicitly specified (e.g. 'gfx1151', 'gfx1100', 'gfx1201', 'gfx942').",
-      version ? "10.1.0",
+      version ? "10.2.0",
       rocmPkg ? (pkgs.rocm-therock or (pkgs.callPackage ../../pkgs/rocm-therock)) {
         inherit gfx version;
       },

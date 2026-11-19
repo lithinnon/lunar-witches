@@ -12,7 +12,7 @@
   glibc,
   gcc,
   gfx ? throw "pkgs.rocm-therock: 'gfx' must be explicitly specified (e.g. 'gfx1151', 'gfx1100', 'multiarch').",
-  version ? "10.1.0",
+  version ? "10.2.0",
   hash ? null,
 }:
 
@@ -22,131 +22,131 @@ let
     # AMD APUs (Strix Halo / Strix Point / Kraken Point / Mendocino)
     "gfx1151" = {
       name = "gfx1151";
-      hash = "sha256-UN65kwNbwvalq6Xj3o1HbYxRKi7sLL/VqladceC4szc=";
+      hash = "sha256-O8BPBN0Hoe/gbt6PUkMgAPNViwL1GV2YA5LSxEv8hXI=";
     };
     "gfx1150" = {
       name = "gfx1150";
-      hash = "sha256-UV3xFwchZoQnpgKAcENxnlmTcQmGPguqdWaHXp/M8HA=";
+      hash = "sha256-E+Qpdk/QdynGdSRESBy/8rGfDOl8B7gUsTj39od17cU=";
     };
     "gfx1152" = {
       name = "gfx1152";
-      hash = "sha256-zu2HFK2z23iF9tJXhAYGh/t3LT2e0kSXec52NtiIJ8A=";
+      hash = "sha256-A1BgVJwj2FSA8qHl9nXk9LSqkvu3NZy5dM7yrgTFCX0=";
     };
     "gfx1153" = {
       name = "gfx1153";
-      hash = "sha256-oygvOy6Aa/nXN5kgoCBwp62bAZwnHgg//ZpTES1Bwno=";
+      hash = "sha256-a9nMOTBqQ+/MilQdjM6UP1ZnXoFl3QJluVlwvX3vOck=";
     };
 
     # RDNA 3 dGPUs & APUs (7900 XTX, 7800 XT, 7600, 7840U, etc.)
     "gfx1100" = {
       name = "gfx110X-all";
-      hash = "sha256-D12hJGAXhqsbn9vM/Kg7kxquO/fanGBAed2y3Ppl1xc=";
+      hash = "sha256-tE1oVDzTPU+oXsuzhsHvVhd1CPf7Pp/rY4V9s35PT8o=";
     };
     "gfx1101" = {
       name = "gfx110X-all";
-      hash = "sha256-D12hJGAXhqsbn9vM/Kg7kxquO/fanGBAed2y3Ppl1xc=";
+      hash = "sha256-tE1oVDzTPU+oXsuzhsHvVhd1CPf7Pp/rY4V9s35PT8o=";
     };
     "gfx1102" = {
       name = "gfx110X-all";
-      hash = "sha256-D12hJGAXhqsbn9vM/Kg7kxquO/fanGBAed2y3Ppl1xc=";
+      hash = "sha256-tE1oVDzTPU+oXsuzhsHvVhd1CPf7Pp/rY4V9s35PT8o=";
     };
     "gfx1103" = {
       name = "gfx110X-all";
-      hash = "sha256-D12hJGAXhqsbn9vM/Kg7kxquO/fanGBAed2y3Ppl1xc=";
+      hash = "sha256-tE1oVDzTPU+oXsuzhsHvVhd1CPf7Pp/rY4V9s35PT8o=";
     };
     "gfx110X-all" = {
       name = "gfx110X-all";
-      hash = "sha256-D12hJGAXhqsbn9vM/Kg7kxquO/fanGBAed2y3Ppl1xc=";
+      hash = "sha256-tE1oVDzTPU+oXsuzhsHvVhd1CPf7Pp/rY4V9s35PT8o=";
     };
 
     # RDNA 2 dGPUs & APUs (6900 XT, 6800, 6700, 680M, etc.)
     "gfx1030" = {
       name = "gfx103X-all";
-      hash = "sha256-n88XZEaLx10kl7CwkWX+9vPgvAGuwfx2r3yK/Y+VTR4=";
+      hash = "sha256-5EZO0hYf+eUG/KWwkOk9BgK0iIZslPKShYqs402bpu4=";
     };
     "gfx1031" = {
       name = "gfx103X-all";
-      hash = "sha256-n88XZEaLx10kl7CwkWX+9vPgvAGuwfx2r3yK/Y+VTR4=";
+      hash = "sha256-5EZO0hYf+eUG/KWwkOk9BgK0iIZslPKShYqs402bpu4=";
     };
     "gfx1032" = {
       name = "gfx103X-all";
-      hash = "sha256-n88XZEaLx10kl7CwkWX+9vPgvAGuwfx2r3yK/Y+VTR4=";
+      hash = "sha256-5EZO0hYf+eUG/KWwkOk9BgK0iIZslPKShYqs402bpu4=";
     };
     "gfx1035" = {
       name = "gfx103X-all";
-      hash = "sha256-n88XZEaLx10kl7CwkWX+9vPgvAGuwfx2r3yK/Y+VTR4=";
+      hash = "sha256-5EZO0hYf+eUG/KWwkOk9BgK0iIZslPKShYqs402bpu4=";
     };
     "gfx103X-all" = {
       name = "gfx103X-all";
-      hash = "sha256-n88XZEaLx10kl7CwkWX+9vPgvAGuwfx2r3yK/Y+VTR4=";
+      hash = "sha256-5EZO0hYf+eUG/KWwkOk9BgK0iIZslPKShYqs402bpu4=";
     };
 
     # RDNA 1 dGPUs (5700 XT, 5600 XT, 5500 XT)
     "gfx1010" = {
       name = "gfx101X-dgpu";
-      hash = "sha256-cCu6pV8+r9F33e7tJsk/kV3SPeQYGIzHnN5twAgZk4w=";
+      hash = "sha256-fXlSCMXoBWnrbdPTvp92+Al+h35uwZWFKILHKedbY1I=";
     };
     "gfx1011" = {
       name = "gfx101X-dgpu";
-      hash = "sha256-cCu6pV8+r9F33e7tJsk/kV3SPeQYGIzHnN5twAgZk4w=";
+      hash = "sha256-fXlSCMXoBWnrbdPTvp92+Al+h35uwZWFKILHKedbY1I=";
     };
     "gfx1012" = {
       name = "gfx101X-dgpu";
-      hash = "sha256-cCu6pV8+r9F33e7tJsk/kV3SPeQYGIzHnN5twAgZk4w=";
+      hash = "sha256-fXlSCMXoBWnrbdPTvp92+Al+h35uwZWFKILHKedbY1I=";
     };
     "gfx101X-dgpu" = {
       name = "gfx101X-dgpu";
-      hash = "sha256-cCu6pV8+r9F33e7tJsk/kV3SPeQYGIzHnN5twAgZk4w=";
+      hash = "sha256-fXlSCMXoBWnrbdPTvp92+Al+h35uwZWFKILHKedbY1I=";
     };
 
     # RDNA 4
     "gfx1200" = {
       name = "gfx120X-all";
-      hash = "sha256-mFsPCCaYYppiv9F1n0h0tYthY+397uFM9SlxnJdh3a8=";
+      hash = "sha256-z3XKN4htzZAE+ms32kHP804bDIZaR3zLdqNcVTxI8x0=";
     };
     "gfx1201" = {
       name = "gfx120X-all";
-      hash = "sha256-mFsPCCaYYppiv9F1n0h0tYthY+397uFM9SlxnJdh3a8=";
+      hash = "sha256-z3XKN4htzZAE+ms32kHP804bDIZaR3zLdqNcVTxI8x0=";
     };
     "gfx120X-all" = {
       name = "gfx120X-all";
-      hash = "sha256-mFsPCCaYYppiv9F1n0h0tYthY+397uFM9SlxnJdh3a8=";
+      hash = "sha256-z3XKN4htzZAE+ms32kHP804bDIZaR3zLdqNcVTxI8x0=";
     };
 
     # CDNA / Instinct (MI300, MI350, MI250, MI100) & Next
     "gfx942" = {
       name = "gfx94X-dcgpu";
-      hash = "sha256-T5KbrSzt1cwM/j1sXPJBZpVVQPMy9wZUU/uWjSTja6o=";
+      hash = "sha256-sbtnPKbFORZ/jwxpgIfOoGq4dlcXpkDrnKFb4VrnaT0=";
     };
     "gfx94X-dcgpu" = {
       name = "gfx94X-dcgpu";
-      hash = "sha256-T5KbrSzt1cwM/j1sXPJBZpVVQPMy9wZUU/uWjSTja6o=";
+      hash = "sha256-sbtnPKbFORZ/jwxpgIfOoGq4dlcXpkDrnKFb4VrnaT0=";
     };
     "gfx950" = {
       name = "gfx950-dcgpu";
-      hash = "sha256-AZkRLia7VrZ2uvJT5NWD0KHKdw29DA7qrmYJR6umE7o=";
+      hash = "sha256-4/eWg3KtmdNfCSSqcpZOU4CiY+cjk3GXs1Bc0+Q8i94=";
     };
     "gfx950-dcgpu" = {
       name = "gfx950-dcgpu";
-      hash = "sha256-AZkRLia7VrZ2uvJT5NWD0KHKdw29DA7qrmYJR6umE7o=";
+      hash = "sha256-4/eWg3KtmdNfCSSqcpZOU4CiY+cjk3GXs1Bc0+Q8i94=";
     };
     "gfx90a" = {
       name = "gfx90a";
-      hash = "sha256-sqvLq1n+IM6YtewXaobMXoKT7KoHwclAIC3mS/5b9M0=";
+      hash = "sha256-cl6tIBzMY5hq7qx1jQaVGUI1MIhWt7qNpp+9AhR8PEA=";
     };
     "gfx908" = {
       name = "gfx908";
-      hash = "sha256-ehHrYLQtCu06SmUHGR3DErC4uoOthNwZ9z6Ts2C1phI=";
+      hash = "sha256-6Ap/44S4pf1IlYv9CtqIg5C90lAhIOBT1CGqz+2xQpg=";
     };
     "gfx125X-dcgpu" = {
       name = "gfx125X-dcgpu";
-      hash = "sha256-O1ugKu5w7+UPDgHpaxAZbpvn8vZURHX268B24k5YRo8=";
+      hash = "sha256-Fi0dcNHZKjiFRtIofykvbWaBrPLiuZJ8BwiKQCgCB2Q=";
     };
 
     # Universal
     "multiarch" = {
       name = "multiarch";
-      hash = "sha256-qVxy8AUhaPImI2Xf9xwiWTMXIa0KZdp5V9x9lsy3cCE=";
+      hash = "sha256-asC1TeGkELlyfDdgfEwstrR5XD2wqbATk7zMjY0B6Hs=";
     };
   };
 

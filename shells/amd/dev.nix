@@ -1,5 +1,5 @@
 # Flagship AMD Unified AI & Accelerator Development Shell
-# Integrates ROCm (TheRock), PyTorch 2.12, Flash Attention 2, XDNA (NPU via XRT & libamdf),
+# Integrates ROCm (TheRock), PyTorch 2.15, Flash Attention 2, XDNA (NPU via XRT & libamdf),
 # Loom SDK v0.1.0, HRX System, and the full Rust/C++ compiler toolchain.
 { lib, ... }:
 
@@ -11,15 +11,15 @@ let
     {
       pkgs,
       gfx ? throw "mkAmdDevShell: 'gfx' must be explicitly specified (e.g. 'gfx1151', 'gfx1100', 'gfx1201', 'gfx942').",
-      version ? "10.1.0",
+      version ? "10.2.0",
       rocmPkg ? (pkgs.rocm-therock or (pkgs.callPackage ../../pkgs/rocm-therock)) {
         inherit gfx version;
       },
       xrtPkg ? pkgs.xrt-amdxdna or (pkgs.callPackage ../../pkgs/xrt-amdxdna { }),
       loomPkg ? pkgs.hrx-loom or (pkgs.callPackage ../../pkgs/hrx-loom { }),
       hrxRuntimePkg ? pkgs.hrx-runtime or (pkgs.callPackage ../../pkgs/hrx-runtime { }),
-      torchVersion ? "2.12.0+rocm${rocmPkg.version}",
-      tritonVersion ? "3.8.0+git669b31ac.rocm${rocmPkg.version}",
+      torchVersion ? "2.15.0+rocm${rocmPkg.version}",
+      tritonVersion ? "3.9.0+git0a6e13e6.rocm${rocmPkg.version}",
     }:
     let
       common = mkCommonRocm {
@@ -145,7 +145,7 @@ let
         echo "  ------------------------------------------------------------------------------"
         echo "  1. Python Acceleration & Virtual Environment:"
         echo "     $ init-venv                          # Full stack: PyTorch + Flash-Attn/AITER + IRON"
-        echo "     $ init-venv --torch                  # PyTorch 2.12 + Triton only"
+        echo "     $ init-venv --torch                  # PyTorch 2.15 + Triton only"
         echo "     $ init-venv -fa                      # Flash Attention 2 + AITER"
         echo "     $ init-venv --iron                   # Ryzen AI NPU MLIR-AIE + Peano"
         echo "     $ xrt-smi examine                    # NPU status & telemetry"

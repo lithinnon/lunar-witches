@@ -33,7 +33,7 @@
 
         version = lib.mkOption {
           type = lib.types.str;
-          default = "10.1.0";
+          default = "10.2.0";
           description = "ROCm (TheRock) release version.";
         };
       };

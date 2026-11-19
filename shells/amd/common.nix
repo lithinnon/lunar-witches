@@ -6,10 +6,10 @@ let
     {
       pkgs,
       gfx ? throw "mkCommonRocm: 'gfx' must be explicitly specified (e.g. 'gfx1151', 'gfx1100', 'gfx1201', 'gfx942').",
-      version ? "10.1.0",
+      version ? "10.2.0",
       rocmPkg ? pkgs.callPackage ../../pkgs/rocm-therock { inherit gfx version; },
-      torchVersion ? "2.12.0+rocm${rocmPkg.version}",
-      tritonVersion ? "3.8.0+git669b31ac.rocm${rocmPkg.version}",
+      torchVersion ? "2.15.0+rocm${rocmPkg.version}",
+      tritonVersion ? "3.9.0+git0a6e13e6.rocm${rocmPkg.version}",
       xrtPkg ? null,
     }:
     let

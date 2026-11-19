@@ -25,9 +25,9 @@
 
       hipfireBase = inputs.hipfire.packages.${pkgs.stdenv.hostPlatform.system}.default;
 
-      # Wrap hipfire-unwrapped and hipfire-daemon-unwrapped with our ROCm 10.1 (TheRock gfx1151).
+      # Wrap hipfire-unwrapped and hipfire-daemon-unwrapped with our ROCm 10.2 (TheRock gfx1151).
       # This removes nixpkgs's old ROCm 7.2.4 clr LD_LIBRARY_PATH wrapper and provides native
-      # HIP 7.16 runtime and hipcc device compiler for Strix Halo.
+      # HIP 7.17 runtime and hipcc device compiler for Strix Halo.
       hipfireRocm10 = pkgs.symlinkJoin {
         name = "hipfire-${hipfireBase.version or "0.4.6"}-rocm10";
         paths = [ hipfireBase ];
@@ -117,7 +117,7 @@
         package = lib.mkOption {
           type = lib.types.package;
           default = hipfireRocm10;
-          description = "Configured hipfire package wrapped for ROCm 10.1 (TheRock gfx1151).";
+          description = "Configured hipfire package wrapped for ROCm 10.2 (TheRock gfx1151).";
         };
 
         models = lib.mkOption {

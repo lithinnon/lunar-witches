@@ -31,7 +31,7 @@ lunar-witches/
 ## 2. Development Shells
 
 - `nix develop`: Core Flake hacking (`nixd`, `nixfmt`).
-- `nix develop .#amd-dev`: Unified AMD AI Studio (ROCm 10.1, PyTorch 2.12, Flash Attention 2, Loom, HRX, XRT, Rust toolchain).
+- `nix develop .#amd-dev`: Unified AMD AI Studio (ROCm 10.2, PyTorch 2.15, Flash Attention 2, Loom, HRX, XRT, Rust toolchain).
 - `nix develop .#amd-runtime`: Lightweight AMD runtime & diagnostics (`rocminfo`, `xrt-smi`, HRX toggles).
 
 ---
