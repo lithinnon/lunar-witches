@@ -132,3 +132,7 @@
     - Identified systemd `EnvironmentFile=` stripping backslashes from credentials before `envsubst` runs.
     - Injected uncorrupted raw secret directly from RAM (`/run/secrets/chula-wifi/password`) with proper GKeyFile escaping (`\` -> `\\`).
     - Switched to Gen 308; verified both `chula-wifi` and `chula-eduroam` keyfiles match working NM form and connect on reload.
+126. **Add piotrpalarz.vscode-gitignore-generator to VS Code Extensions (`cd3c69a`):**
+    - Declared `pkgs.vscode-marketplace.piotrpalarz.vscode-gitignore-generator` in `modules/users/nnon/development.nix`.
+    - Verified dual-closure full-graph convergence (`lunar-qualia` and `lunar-qualia-standalone`).
+    - Switched system to Generation 309; verified symlink in `~/.vscode/extensions`.
