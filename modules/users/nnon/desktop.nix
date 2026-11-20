@@ -32,6 +32,9 @@
 
   xdg.mime.enable = true;
 
+  # Cloud storage FUSE mounts; remotes and mount points are supplied by spirit-world
+  programs.rclone.enable = true;
+
   home.activation.updateMimeDatabase = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     $DRY_RUN_CMD ${pkgs.shared-mime-info}/bin/update-mime-database $VERBOSE_ARG "''${XDG_DATA_HOME:-$HOME/.local/share}/mime"
   '';
