@@ -136,3 +136,7 @@
     - Declared `pkgs.vscode-marketplace.piotrpalarz.vscode-gitignore-generator` in `modules/users/nnon/development.nix`.
     - Verified dual-closure full-graph convergence (`lunar-qualia` and `lunar-qualia-standalone`).
     - Switched system to Generation 309; verified symlink in `~/.vscode/extensions`.
+127. **Flake Update to nixpkgs `1a08097` — Upstream Brave & Polkit U2F Convergence (`e82448c`):**
+    - Dropped `brave-browser` input (clashed with new upstream `programs.brave`); migrated `policy` -> `policies`, removed duplicate `brave` package.
+    - Removed `polkit-agent-helper@` sandbox override in `yubikey.nix`; upstream polkit now unsandboxes hidraw when `polkit-1.u2f` is enabled.
+    - Removed `codex` (package, overlay override, `CODEX_HOME`); switched to Generation 312; nh 4.5.0; both closures evaluate.
