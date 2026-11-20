@@ -44,6 +44,30 @@
           shell = pkgs.fish;
         };
 
+        # FUSE servers get frozen alongside their clients; a client stuck in a network-backed
+        # lookup (kded6 stat-ing a Drive mount as Wi-Fi drops) then refuses to freeze and
+        # aborts every suspend attempt. Take the rclone mounts down across sleep instead.
+        systemd.services.rclone-mounts-sleep =
+          let
+            units = lib.filter (lib.hasPrefix "rclone-mount:") (
+              lib.attrNames config.home-manager.users.nnon.systemd.user.services
+            );
+            ctl = verb: "-${pkgs.systemd}/bin/systemctl --user -M nnon@ ${verb} ${lib.escapeShellArgs units}";
+          in
+          lib.mkIf (units != [ ]) {
+            description = "Unmount nnon's rclone FUSE mounts across sleep";
+            before = [ "sleep.target" ];
+            wantedBy = [ "sleep.target" ];
+            unitConfig.StopWhenUnneeded = true;
+            serviceConfig = {
+              Type = "oneshot";
+              RemainAfterExit = true;
+              TimeoutSec = "15s";
+              ExecStart = ctl "stop";
+              ExecStop = ctl "start --no-block";
+            };
+          };
+
         home-manager.sharedModules = [
           inputs.plasma-manager.homeModules.plasma-manager
         ];
