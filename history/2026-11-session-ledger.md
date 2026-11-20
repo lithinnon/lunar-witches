@@ -140,3 +140,7 @@
     - Dropped `brave-browser` input (clashed with new upstream `programs.brave`); migrated `policy` -> `policies`, removed duplicate `brave` package.
     - Removed `polkit-agent-helper@` sandbox override in `yubikey.nix`; upstream polkit now unsandboxes hidraw when `polkit-1.u2f` is enabled.
     - Removed `codex` (package, overlay override, `CODEX_HOME`); switched to Generation 312; nh 4.5.0; both closures evaluate.
+128. **Install and Configure tlrc (tldr) in Development Suite & Home Manager (`fc9f32b`):**
+    - Declared `tlrc` in `modules/suites/development/default.nix` (`suite-development`).
+    - Configured declarative `~/.config/tlrc/config.toml` via `xdg.configFile` in `modules/users/nnon/shell.nix`.
+    - Switched system to Generation 313; initialized cache (7,639 pages) and verified `tldr` execution.
