@@ -35,6 +35,20 @@
   # Cloud storage FUSE mounts; remotes and mount points are supplied by spirit-world
   programs.rclone.enable = true;
 
+  # On-demand refresh for mounts running with poll-interval=0: remount to drop stale dir caches.
+  # Pending vfs-cache uploads survive the restart and resume on remount.
+  home.file."GoogleDrive/update.sh" = {
+    executable = true;
+    text = ''
+      #!${pkgs.bash}/bin/bash
+      set -euo pipefail
+      echo "Refreshing rclone mounts..."
+      ${pkgs.systemd}/bin/systemctl --user restart 'rclone-mount:*'
+      ${pkgs.systemd}/bin/systemctl --user list-units 'rclone-mount:*' --no-legend --plain \
+        | ${pkgs.gawk}/bin/awk '{ print "  " $3 " " $1 }'
+    '';
+  };
+
   home.activation.updateMimeDatabase = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     $DRY_RUN_CMD ${pkgs.shared-mime-info}/bin/update-mime-database $VERBOSE_ARG "''${XDG_DATA_HOME:-$HOME/.local/share}/mime"
   '';
