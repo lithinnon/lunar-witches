@@ -1,10 +1,19 @@
 # Flagship AMD Unified AI & Accelerator Development Shell
 # Integrates ROCm (TheRock), PyTorch 2.15, Flash Attention 2, XDNA (NPU via XRT & libamdf),
 # Loom SDK v0.1.0, HRX System, and the full Rust/C++ compiler toolchain.
-{ lib, ... }:
+{ lib, inputs, ... }:
 
 let
-  commonRocmModule = import ./common.nix { inherit lib; };
+  # Shared TheRock (therock-nixos) for a target, built with therock-nixos' own
+  # nixpkgs pin: the same store paths as the system (suites.ai.rocm) and projects.
+  therockFor =
+    pkgs: gfx: version:
+    inputs.therock.lib.mkTheRock {
+      pkgs = inputs.therock.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+      gfx = [ gfx ];
+      inherit version;
+    };
+  commonRocmModule = import ./common.nix { inherit lib inputs; };
   mkCommonRocm = commonRocmModule.flake.lib.mkCommonRocm;
 
   mkAmdDevShell =
@@ -12,9 +21,7 @@ let
       pkgs,
       gfx ? throw "mkAmdDevShell: 'gfx' must be explicitly specified (e.g. 'gfx1151', 'gfx1100', 'gfx1201', 'gfx942').",
       version ? "10.2.0",
-      rocmPkg ? (pkgs.rocm-therock or (pkgs.callPackage ../../pkgs/rocm-therock)) {
-        inherit gfx version;
-      },
+      rocmPkg ? (therockFor pkgs gfx version).sdk,
       xrtPkg ? pkgs.xrt-amdxdna or (pkgs.callPackage ../../pkgs/xrt-amdxdna { }),
       loomPkg ? pkgs.hrx-loom or (pkgs.callPackage ../../pkgs/hrx-loom { }),
       hrxRuntimePkg ? pkgs.hrx-runtime or (pkgs.callPackage ../../pkgs/hrx-runtime { }),

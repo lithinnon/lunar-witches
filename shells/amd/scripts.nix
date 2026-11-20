@@ -20,6 +20,7 @@ rec {
     {
       gfx,
       rocmPkg,
+      therockPkg ? null,
       torchVersion,
       tritonVersion,
       xrtPkg ? null,
@@ -120,6 +121,12 @@ rec {
         cp -a --reflink=auto "$PKG_CACHE"/* "$SITE_PKGS/" 2>/dev/null || true
       fi
 
+      ${lib.optionalString (therockPkg != null) ''
+        # Shared ROCm: placeholder rocm-sdk-* packages linked to the Nix store, so
+        # uv never installs AMD's ~4 GB of ROCm wheels into this venv.
+        ${therockPkg}/bin/therock link "$VENV_DIR"
+      ''}
+
       # --------------------------------------------------------------------------
       # Tier 1: PyTorch (ROCm backend, Triton, device libraries)
       # --------------------------------------------------------------------------
@@ -129,7 +136,7 @@ rec {
           uv pip install --extra-index-url https://stable.repo.amd.com/rocm/whl-next \
             "torch==${torchVersion}" \
             "triton==${tritonVersion}" \
-            "amd-torch-device-${gfx}==${torchVersion}" \
+            "torch[device-${gfx}]==${torchVersion}" \
             pip setuptools wheel ninja packaging psutil einops pybind11 numpy pandas flydsl pyyaml
         else
           echo "✓ PyTorch stack available in environment"

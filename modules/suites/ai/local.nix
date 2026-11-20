@@ -25,7 +25,11 @@
 
       hipfireBase = inputs.hipfire.packages.${pkgs.stdenv.hostPlatform.system}.default;
 
-      # Wrap hipfire-unwrapped and hipfire-daemon-unwrapped with our ROCm 10.2 (TheRock gfx1151).
+      # hipfire compiles kernels with hipcc at runtime: the full shared SDK
+      # (suites.ai.rocm / therock-nixos), not just the system runtime.
+      rocmSdk = config.therock.rock.sdk;
+
+      # Wrap hipfire-unwrapped and hipfire-daemon-unwrapped with our ROCm 10.2 (TheRock).
       # This removes nixpkgs's old ROCm 7.2.4 clr LD_LIBRARY_PATH wrapper and provides native
       # HIP 7.17 runtime and hipcc device compiler for Strix Halo.
       hipfireRocm10 = pkgs.symlinkJoin {
@@ -35,12 +39,12 @@
         postBuild = ''
           rm -f $out/bin/hipfire $out/bin/hipfire-daemon
           makeWrapper ${hipfireBase}/bin/hipfire-daemon-unwrapped $out/bin/hipfire-daemon \
-            --set-default HIPFIRE_ROCM_PATH ${pkgs.rocm-therock-gfx1151} \
-            --prefix PATH : ${pkgs.rocm-therock-gfx1151}/bin
+            --set-default HIPFIRE_ROCM_PATH ${rocmSdk} \
+            --prefix PATH : ${rocmSdk}/bin
           makeWrapper ${hipfireBase}/bin/hipfire-unwrapped $out/bin/hipfire \
             --set HIPFIRE_DAEMON_BIN $out/bin/hipfire-daemon \
-            --set-default HIPFIRE_ROCM_PATH ${pkgs.rocm-therock-gfx1151} \
-            --prefix PATH : ${pkgs.rocm-therock-gfx1151}/bin
+            --set-default HIPFIRE_ROCM_PATH ${rocmSdk} \
+            --prefix PATH : ${rocmSdk}/bin
         '';
       };
 
@@ -117,7 +121,7 @@
         package = lib.mkOption {
           type = lib.types.package;
           default = hipfireRocm10;
-          description = "Configured hipfire package wrapped for ROCm 10.2 (TheRock gfx1151).";
+          description = "Configured hipfire package wrapped for ROCm 10.2 (TheRock, suites.ai.rocm.gfx).";
         };
 
         models = lib.mkOption {
@@ -374,6 +378,13 @@
       };
 
       config = lib.mkIf cfg.enable {
+        assertions = [
+          {
+            assertion = config.therock.enable or false;
+            message = "suites.ai.local (hipfire) needs ROCm: enable suites.ai.rocm.";
+          }
+        ];
+
         environment.systemPackages = [
           cfg.package
           pkgs.python314Packages.huggingface-hub

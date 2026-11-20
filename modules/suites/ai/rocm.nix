@@ -1,26 +1,20 @@
 # Capability suite: ROCm (TheRock) AI & GPU Diagnostics and Runtime Environment
-{ lib, ... }:
+# Backed by therock-nixos: one shared ROCm for the system, dev shells and Python venvs.
+{ inputs, ... }:
 
 {
   flake.nixosModules.suite-ai-rocm =
     {
       config,
       lib,
-      pkgs,
       ...
     }:
     let
       cfg = config.suites.ai.rocm;
-      rocmPkg =
-        if cfg.gfx != null then
-          pkgs.rocm-therock {
-            gfx = cfg.gfx;
-            inherit (cfg) version;
-          }
-        else
-          null;
     in
     {
+      imports = [ inputs.therock.nixosModules.default ];
+
       options.suites.ai.rocm = {
         enable = lib.mkEnableOption "ROCm (TheRock) AI and GPU compute suite";
 
@@ -28,7 +22,7 @@
           type = lib.types.nullOr lib.types.str;
           default = null;
           example = "gfx1151";
-          description = "Target GPU architecture for ROCm (e.g. 'gfx1151', 'gfx1100', 'multiarch'). Must be explicitly specified.";
+          description = "Target GPU architecture for ROCm (e.g. 'gfx1151', 'gfx1100'). Must be explicitly specified.";
         };
 
         version = lib.mkOption {
@@ -46,21 +40,22 @@
           }
         ];
 
-        # System packages: expose only lightweight diagnostic utilities on global $PATH.
-        # Compilers (hipcc, amdclang++) are strictly confined to developer shells (amd-dev).
-        environment.systemPackages = lib.optional (rocmPkg != null) (
-          pkgs.runCommand "rocm-diagnostics" { } ''
-            mkdir -p $out/bin
-            for bin in rocminfo amd-smi rocm_agent_enumerator; do
-              if [ -e "${rocmPkg}/bin/$bin" ]; then
-                ln -s "${rocmPkg}/bin/$bin" "$out/bin/$bin"
-              fi
-            done
-          ''
-        );
+        therock = {
+          enable = true;
+          gfx = lib.optional (cfg.gfx != null) cfg.gfx;
+          inherit (cfg) version;
+          # System: runtime + diagnostics only. Compilers (hipcc, amdclang++) and
+          # the full SDK stay confined to developer shells (amd-dev).
+          devel = false;
+          binaries = [
+            "rocminfo"
+            "amd-smi"
+            "rocm_agent_enumerator"
+          ];
+        };
 
         # Runtime dynamic libraries for unpatched binaries & external runners via nix-ld
-        programs.nix-ld.libraries = lib.optional (rocmPkg != null) rocmPkg;
+        programs.nix-ld.libraries = [ config.therock.package ];
       };
     };
 }
