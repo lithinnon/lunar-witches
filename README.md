@@ -18,8 +18,8 @@ lunar-witches/
 │   ├── features/   # Opt-in services (sops, syncthing, chulawifi)
 │   ├── suites/     # Software suites (plasma, apps, gaming, ai, development)
 │   └── users/      # Declarative Home Manager user profiles
-├── pkgs/           # In-tree derivations (mem-ttm, hrx-runtime)
-├── shells/         # Flake devShells (default, amd-dev, amd-runtime)
+├── pkgs/           # In-tree derivations (mem-ttm, asus-power-sync)
+├── shells/         # Flake devShells (default)
 ├── spirit-world/   # (Private submodule) Encrypted SOPS secrets, overlays & credentials
 └── retrospects/    # (Worktree branch) Indexed knowledge base (ADRs, manuals, proofs)
 ```
@@ -31,8 +31,12 @@ lunar-witches/
 ## 2. Development Shells
 
 - `nix develop`: Core Flake hacking (`nixd`, `nixfmt`).
-- `nix develop .#amd-dev`: Unified AMD AI Studio (ROCm 10.2, PyTorch 2.15, Flash Attention 2, Loom, HRX, XRT, Rust toolchain).
-- `nix develop .#amd-runtime`: Lightweight AMD runtime & diagnostics (`rocminfo`, `xrt-smi`, HRX toggles).
+
+ROCm comes from [therock-nixos](https://github.com/lithinnon/therock-nixos), the system's only ROCm: the system has its diagnostics (`rocminfo`, `amd-smi`), and GPU projects link it in their own flake:
+
+- Python (torch, flash-attn): `nix flake init -t github:lithinnon/therock-nixos`
+- HIP/C++: `nix flake init -t github:lithinnon/therock-nixos#hip`
+- Ad-hoc HIP shell: `nix develop github:lithinnon/therock-nixos#gfx1151`
 
 ---
 

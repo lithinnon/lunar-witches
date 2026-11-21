@@ -7,10 +7,7 @@ let
     asus-power-sync = ./asus-power-sync;
     service-deck-helper = ./service-deck-helper;
     plasma-widget-servicedeck = ./plasma-widget-servicedeck;
-    xrt-amdxdna = ./xrt-amdxdna;
     radeon-developer-tool-suite = ./radeon-developer-tool-suite;
-    hrx-loom = ./hrx-loom;
-    hrx-runtime = ./hrx-runtime;
   };
 in
 {
