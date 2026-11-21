@@ -25,28 +25,9 @@
 
       hipfireBase = inputs.hipfire.packages.${pkgs.stdenv.hostPlatform.system}.default;
 
-      # hipfire compiles kernels with hipcc at runtime: the full shared SDK
-      # (suites.ai.rocm / therock-nixos), not just the system runtime.
-      rocmSdk = config.therock.rock.sdk;
-
-      # Wrap hipfire-unwrapped and hipfire-daemon-unwrapped with our ROCm 10.2 (TheRock).
-      # This removes nixpkgs's old ROCm 7.2.4 clr LD_LIBRARY_PATH wrapper and provides native
-      # HIP 7.17 runtime and hipcc device compiler for Strix Halo.
-      hipfireRocm10 = pkgs.symlinkJoin {
-        name = "hipfire-${hipfireBase.version or "0.4.6"}-rocm10";
-        paths = [ hipfireBase ];
-        nativeBuildInputs = [ pkgs.makeWrapper ];
-        postBuild = ''
-          rm -f $out/bin/hipfire $out/bin/hipfire-daemon
-          makeWrapper ${hipfireBase}/bin/hipfire-daemon-unwrapped $out/bin/hipfire-daemon \
-            --set-default HIPFIRE_ROCM_PATH ${rocmSdk} \
-            --prefix PATH : ${rocmSdk}/bin
-          makeWrapper ${hipfireBase}/bin/hipfire-unwrapped $out/bin/hipfire \
-            --set HIPFIRE_DAEMON_BIN $out/bin/hipfire-daemon \
-            --set-default HIPFIRE_ROCM_PATH ${rocmSdk} \
-            --prefix PATH : ${rocmSdk}/bin
-        '';
-      };
+      # Upstream builds hipfire on nixpkgs' ROCm 7.2; relinked onto therock-nixos
+      # (no recompiling): HIP from the runtime, hipcc for its kernel JIT from the SDK.
+      hipfireTheRock = config.therock.rock.relink hipfireBase;
 
       # Reusable command generator for hipfire serve instances under llama-swap.
       # Covers all native hipfire serve flags and lifecycle settings.
@@ -120,7 +101,7 @@
 
         package = lib.mkOption {
           type = lib.types.package;
-          default = hipfireRocm10;
+          default = hipfireTheRock;
           description = "Configured hipfire package wrapped for ROCm 10.2 (TheRock, suites.ai.rocm.gfx).";
         };
 

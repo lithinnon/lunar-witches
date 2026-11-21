@@ -8,10 +8,6 @@
     description = "Flake library functions";
   };
 
-  imports = [
-    ./amd
-  ];
-
   config = {
     perSystem =
       { pkgs, ... }:

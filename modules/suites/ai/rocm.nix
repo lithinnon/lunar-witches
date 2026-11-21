@@ -1,5 +1,5 @@
 # Capability suite: ROCm (TheRock) AI & GPU Diagnostics and Runtime Environment
-# Backed by therock-nixos: one shared ROCm for the system, dev shells and Python venvs.
+# Backed by therock-nixos: the one ROCm for the system and every project linked to it.
 { inputs, ... }:
 
 {
@@ -40,22 +40,14 @@
           }
         ];
 
+        # The system's only ROCm. The system gets diagnostics (rocminfo, amd-smi,
+        # rocm_agent_enumerator); programs are linked to it in their derivation
+        # or flake, and the build fails if another ROCm gets in.
         therock = {
           enable = true;
           gfx = lib.optional (cfg.gfx != null) cfg.gfx;
           inherit (cfg) version;
-          # System: runtime + diagnostics only. Compilers (hipcc, amdclang++) and
-          # the full SDK stay confined to developer shells (amd-dev).
-          devel = false;
-          binaries = [
-            "rocminfo"
-            "amd-smi"
-            "rocm_agent_enumerator"
-          ];
         };
-
-        # Runtime dynamic libraries for unpatched binaries & external runners via nix-ld
-        programs.nix-ld.libraries = [ config.therock.package ];
       };
     };
 }
