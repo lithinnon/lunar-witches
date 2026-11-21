@@ -549,6 +549,22 @@
         "type": "github"
       }
     },
+    "nixpkgs_3": {
+      "locked": {
+        "lastModified": 1794890597,
+        "narHash": "sha256-lME2lHoDHAaSHP3/okgiVoJ0icVEvsQH8LeU3We7tcc=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "04906337b6d53e8bb0eaf0470ae9f070a4d4eb55",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "plasma-manager": {
       "inputs": {
         "home-manager": [
@@ -596,7 +612,8 @@
         "nix-vscode-extensions": "nix-vscode-extensions",
         "nixpkgs": "nixpkgs_2",
         "plasma-manager": "plasma-manager",
-        "sops-nix": "sops-nix"
+        "sops-nix": "sops-nix",
+        "therock": "therock"
       }
     },
     "rust-overlay": {
@@ -709,6 +726,24 @@
       "original": {
         "owner": "nix-systems",
         "repo": "default",
+        "type": "github"
+      }
+    },
+    "therock": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_3"
+      },
+      "locked": {
+        "lastModified": 1795147882,
+        "narHash": "sha256-Bfh2FaRUvRs2//gcmW6+XOzB/BEV3FggoQSqmSV2vpY=",
+        "owner": "lithinnon",
+        "repo": "therock-nixos",
+        "rev": "a2291f35d448718414fc5df9ff76b0e7d638f739",
+        "type": "github"
+      },
+      "original": {
+        "owner": "lithinnon",
+        "repo": "therock-nixos",
         "type": "github"
       }
     }

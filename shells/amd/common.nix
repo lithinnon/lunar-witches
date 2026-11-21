@@ -1,13 +1,23 @@
 # Shared foundation for AMD ROCm development shells (TheRock, Loom, HRX)
-{ lib, ... }:
+{ lib, inputs, ... }:
 
 let
+  # Shared TheRock (therock-nixos) for a target, built with therock-nixos' own
+  # nixpkgs pin: the same store paths as the system (suites.ai.rocm) and projects.
+  therockFor =
+    pkgs: gfx: version:
+    inputs.therock.lib.mkTheRock {
+      pkgs = inputs.therock.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+      gfx = [ gfx ];
+      inherit version;
+    };
   mkCommonRocm =
     {
       pkgs,
       gfx ? throw "mkCommonRocm: 'gfx' must be explicitly specified (e.g. 'gfx1151', 'gfx1100', 'gfx1201', 'gfx942').",
       version ? "10.2.0",
-      rocmPkg ? pkgs.callPackage ../../pkgs/rocm-therock { inherit gfx version; },
+      rocmPkg ? (therockFor pkgs gfx version).sdk,
+      therockPkg ? (therockFor pkgs gfx version).therock,
       torchVersion ? "2.15.0+rocm${rocmPkg.version}",
       tritonVersion ? "3.9.0+git0a6e13e6.rocm${rocmPkg.version}",
       xrtPkg ? null,
@@ -23,6 +33,7 @@ let
         inherit
           gfx
           rocmPkg
+          therockPkg
           torchVersion
           tritonVersion
           xrtPkg
@@ -32,6 +43,7 @@ let
 
       commonPackages = [
         rocmPkg
+        therockPkg
         initVenvScript
         pkgs.cmake
         pkgs.ninja

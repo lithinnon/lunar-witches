@@ -18,7 +18,6 @@ in
     { pkgs, ... }:
     {
       packages = (builtins.mapAttrs (_name: path: pkgs.callPackage path { }) inTreePackages) // {
-        rocm-therock-gfx1151 = pkgs.callPackage ./rocm-therock { gfx = "gfx1151"; };
         equibop = pkgs.callPackage ./equibop { };
       };
     };
@@ -27,8 +26,6 @@ in
     final: prev:
     (builtins.mapAttrs (_name: path: final.callPackage path { }) inTreePackages)
     // {
-      rocm-therock = final.callPackage ./rocm-therock;
-      rocm-therock-gfx1151 = final.callPackage ./rocm-therock { gfx = "gfx1151"; };
       equibop = final.callPackage ./equibop { equibop = prev.equibop; };
 
       # Upstream nixpkgs unstable bumped mcp to 2.x where fastmcp-slim is marked broken.

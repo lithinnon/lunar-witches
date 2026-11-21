@@ -34,6 +34,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # One shared AMD TheRock ROCm (system, dev shells, uv/uv2nix projects).
+    # Not following our nixpkgs on purpose: its own pin gives the same store
+    # paths as projects on the same therock-nixos revision.
+    therock.url = "github:lithinnon/therock-nixos";
+
     hipfire = {
       url = "github:warpfront/hipfire";
       inputs.nixpkgs.follows = "nixpkgs";

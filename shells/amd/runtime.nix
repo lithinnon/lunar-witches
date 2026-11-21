@@ -1,17 +1,24 @@
 # Minimal AMD Hardware Runtime & Diagnostics Shell
 # Provides lightweight runtime execution, NPU diagnostics (xrt-smi), and HRX session toggles
 # without compiler, Python virtualenv, or build toolchain overhead.
-{ lib, ... }:
+{ lib, inputs, ... }:
 
 let
+  # Shared TheRock (therock-nixos) for a target, built with therock-nixos' own
+  # nixpkgs pin: the same store paths as the system (suites.ai.rocm) and projects.
+  therockFor =
+    pkgs: gfx: version:
+    inputs.therock.lib.mkTheRock {
+      pkgs = inputs.therock.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+      gfx = [ gfx ];
+      inherit version;
+    };
   mkAmdRuntimeShell =
     {
       pkgs,
       gfx ? throw "mkAmdRuntimeShell: 'gfx' must be explicitly specified (e.g. 'gfx1151', 'gfx1100', 'gfx1201', 'gfx942').",
       version ? "10.2.0",
-      rocmPkg ? (pkgs.rocm-therock or (pkgs.callPackage ../../pkgs/rocm-therock)) {
-        inherit gfx version;
-      },
+      rocmPkg ? (therockFor pkgs gfx version).runtime,
       xrtPkg ? pkgs.xrt-amdxdna or (pkgs.callPackage ../../pkgs/xrt-amdxdna { }),
       hrxRuntimePkg ? pkgs.hrx-runtime or (pkgs.callPackage ../../pkgs/hrx-runtime { }),
     }:
