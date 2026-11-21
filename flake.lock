@@ -787,11 +787,11 @@
         "uv2nix": "uv2nix"
       },
       "locked": {
-        "lastModified": 1795276822,
-        "narHash": "sha256-DjoM0Jn0VkXGwa1N4ZqW3al/LZbn5Y8wW3Sm/+6lgY8=",
+        "lastModified": 1795279324,
+        "narHash": "sha256-6OZXq7iBeI+Q6Lag0VglRDboEVPUVnAZOSylL3MLx7s=",
         "owner": "lithinnon",
         "repo": "therock-nixos",
-        "rev": "727dfad098d348848451d28aef1a4e5b621bc800",
+        "rev": "63b4473972b32358257dd3e10b953f90950e238e",
         "type": "github"
       },
       "original": {
