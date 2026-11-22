@@ -144,3 +144,7 @@
     - Declared `tlrc` in `modules/suites/development/default.nix` (`suite-development`).
     - Configured declarative `~/.config/tlrc/config.toml` via `xdg.configFile` in `modules/users/nnon/shell.nix`.
     - Switched system to Generation 313; initialized cache (7,639 pages) and verified `tldr` execution.
+129. **TheRock 10.2.0 (HIP 7.17) + Flake Update to nixpkgs `0490633` (`259351e`, `e82448c`):**
+    - Bumped `rocm-therock` default to 10.2.0 (pkg, `suites.ai.rocm`, `shells/amd/*`); refreshed all 14 tarball hashes.
+    - Shell wheels: torch 2.15.0 + triton 3.9.0 (`+rocm10.2.0`; 2.12/3.8 unpublished for 10.2). `init-venv` untested.
+    - Gen 315: gfx1151 hipcc kernel ran, hipfire (HEAD, past v0.4.7) wrapped; Gen 316: inputs updated, kernel 7.3.5.
