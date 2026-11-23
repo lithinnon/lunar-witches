@@ -24,6 +24,7 @@ let
     "redhat.telemetry.enabled" = false;
     "cedtGrader.baseUrl" = "https://cedt-grader.nattee.net";
     "claudeCode.hideOnboarding" = true;
+    "claudeCode.preferredLocation" = "panel";
   };
 in
 {
