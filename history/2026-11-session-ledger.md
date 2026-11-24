@@ -148,3 +148,7 @@
     - Bumped `rocm-therock` default to 10.2.0 (pkg, `suites.ai.rocm`, `shells/amd/*`); refreshed all 14 tarball hashes.
     - Shell wheels: torch 2.15.0 + triton 3.9.0 (`+rocm10.2.0`; 2.12/3.8 unpublished for 10.2). `init-venv` untested.
     - Gen 315: gfx1151 hipcc kernel ran, hipfire (HEAD, past v0.4.7) wrapped; Gen 316: inputs updated, kernel 7.3.5.
+130. **Declarative Google Drive FUSE Mount via rclone (`a3f2c12`):**
+    - Enabled home-manager `programs.rclone` in `modules/users/nnon/desktop.nix`; remote, mount point, and OAuth secrets live in spirit-world (bump spirit world).
+    - User `rclone-mount:` service with `vfs-cache-mode=full`, `poll-interval=0` (no idle wakeups per ADR 0019; remote edits surface after 1h `dir-cache-time`).
+    - Gen 318: FUSE mount lists Drive root; Gen 319 (`f04c2c4`): declarative `~/GoogleDrive/update.sh` remounts on demand.
