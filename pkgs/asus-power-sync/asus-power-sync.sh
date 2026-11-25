@@ -44,6 +44,11 @@ apply_state() {
             for ctrl in /sys/bus/pci/drivers/rtsx_pci/*/power/control; do
                 safe_write "auto" "$ctrl"
             done
+
+            # SD card: Allow power-off when idle (SD has no sleep state; each wake re-initialises the card)
+            for ctrl in /sys/bus/mmc/devices/*/power/control; do
+                safe_write "auto" "$ctrl"
+            done
             ;;
         ac)
             # Display: Enable panel overdrive on AC for maximum pixel response time
@@ -53,6 +58,12 @@ apply_state() {
 
             # PCIe SD Card Reader: Disable runtime PM (on) to prevent resume timeout (-110)
             for ctrl in /sys/bus/pci/drivers/rtsx_pci/*/power/control; do
+                safe_write "on" "$ctrl"
+            done
+
+            # SD card: Keep powered; idle power-off re-initialises the card on every wake and
+            # fails under game I/O (-110/-84, card dropped, sync stall before suspend)
+            for ctrl in /sys/bus/mmc/devices/*/power/control; do
                 safe_write "on" "$ctrl"
             done
             ;;
@@ -98,6 +109,12 @@ case "$TARGET_STATE" in
                 rstatus="$(cat "$dev_dir/power/runtime_status" 2>/dev/null || echo 'unknown')"
                 ctrl_val="$(cat "$ctrl" 2>/dev/null || echo 'unknown')"
                 echo "Realtek Reader ($dev_name): control=$ctrl_val, state=$pstate, runtime=$rstatus"
+            fi
+        done
+        for ctrl in /sys/bus/mmc/devices/*/power/control; do
+            if [ -f "$ctrl" ]; then
+                dev_dir="$(dirname "$(dirname "$ctrl")")"
+                echo "SD Card ($(basename "$dev_dir")): control=$(cat "$ctrl" 2>/dev/null || echo 'unknown'), runtime=$(cat "$dev_dir/power/runtime_status" 2>/dev/null || echo 'unknown')"
             fi
         done
         ;;
