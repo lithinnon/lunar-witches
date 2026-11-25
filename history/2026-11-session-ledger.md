@@ -156,3 +156,6 @@
     - Cause: `kded6` blocked (D state) in a FUSE lookup on the Drive mount as Wi-Fi dropped; frozen rclone never replied → `Freezing user space processes failed after 20s`, suspend retry loop.
     - Added `rclone-mounts-sleep.service` (`modules/users/nnon/default.nix`): `sleep.target` oneshot stops `rclone-mount:` user units, `StopWhenUnneeded` restarts them on resume; unit list derived from HM config.
     - Gen 321: stop/start path verified manually; real lid-close suspend not yet confirmed.
+132. **Bump Spirit World & System Convergence (`89fdf5a`):**
+    - bump spirit world
+    - Cleaned up stale `.backup` collision in `~/.config/systemd/user/protonplus.*`; switched via `nh os switch` to Gen 323 live.
