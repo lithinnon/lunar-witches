@@ -159,3 +159,6 @@
 132. **Bump Spirit World & System Convergence (`89fdf5a`):**
     - bump spirit world
     - Cleaned up stale `.backup` collision in `~/.config/systemd/user/protonplus.*`; switched via `nh os switch` to Gen 323 live.
+133. **Flake Inputs Update & Bootvine/PDFcraft Bump (`7599709`):**
+    - Updated inputs: `antigravity-nix`, `bootvine` (`v0.1.5`), `chaotic`, `claude-desktop`, `nix-craftapps` (pdfcraft `0.22.0`), `nix-vscode-extensions`, `sops-nix`.
+    - Switched system via `nh os switch` to Generation 325 live (`q73zpfp`); verified dual-closure convergence.
