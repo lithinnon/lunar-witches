@@ -67,6 +67,11 @@
             };
           };
 
+          # ProtonPlus's in-app auto-update writes these same unit files itself; overwrite them
+          # instead of backing up, which collides with the previous `.backup` on every switch
+          xdg.configFile."systemd/user/protonplus.service".force = true;
+          xdg.configFile."systemd/user/protonplus.timer".force = true;
+
           systemd.user.timers.protonplus = {
             Unit = {
               Description = "ProtonPlus";
