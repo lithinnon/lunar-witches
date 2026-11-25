@@ -22,6 +22,7 @@ let
     self.nixosModules.hw-cpu-amd
     self.nixosModules.hw-gpu-amd-integrated
     self.nixosModules.hw-memory-zswap
+    self.nixosModules.hw-storage-sd-card
     self.nixosModules.hw-bluetooth
     self.nixosModules.hw-oem-asus-laptop
     self.nixosModules.hw-peripheral-yubikey

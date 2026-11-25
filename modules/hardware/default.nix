@@ -7,6 +7,7 @@
     ./gpu/amd.nix
     ./gpu/amd-integrated.nix
     ./memory/zswap.nix
+    ./storage/sd-card.nix
     ./bluetooth.nix
     ./oem/asus/base.nix
     ./oem/asus/laptop.nix

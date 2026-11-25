@@ -5,6 +5,7 @@ let
     acg-config-sync = ./acg-config-sync;
     mem-ttm = ./mem-ttm;
     asus-power-sync = ./asus-power-sync;
+    sd-release = ./sd-release;
     service-deck-helper = ./service-deck-helper;
     plasma-widget-servicedeck = ./plasma-widget-servicedeck;
     radeon-developer-tool-suite = ./radeon-developer-tool-suite;
