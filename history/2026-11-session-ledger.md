@@ -152,3 +152,7 @@
     - Enabled home-manager `programs.rclone` in `modules/users/nnon/desktop.nix`; remote, mount point, and OAuth secrets live in spirit-world (bump spirit world).
     - User `rclone-mount:` service with `vfs-cache-mode=full`, `poll-interval=0` (no idle wakeups per ADR 0019; remote edits surface after 1h `dir-cache-time`).
     - Gen 318: FUSE mount lists Drive root; Gen 319 (`f04c2c4`): declarative `~/GoogleDrive/update.sh` remounts on demand.
+131. **Fix rclone FUSE Aborting s2idle (`912d194`):**
+    - Cause: `kded6` blocked (D state) in a FUSE lookup on the Drive mount as Wi-Fi dropped; frozen rclone never replied → `Freezing user space processes failed after 20s`, suspend retry loop.
+    - Added `rclone-mounts-sleep.service` (`modules/users/nnon/default.nix`): `sleep.target` oneshot stops `rclone-mount:` user units, `StopWhenUnneeded` restarts them on resume; unit list derived from HM config.
+    - Gen 321: stop/start path verified manually; real lid-close suspend not yet confirmed.
