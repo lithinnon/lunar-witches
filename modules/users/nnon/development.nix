@@ -26,6 +26,20 @@ let
     "claudeCode.hideOnboarding" = true;
     "claudeCode.preferredLocation" = "panel";
   };
+
+  ideMcpConfig = builtins.toJSON {
+    servers = {
+      nixos = {
+        type = "stdio";
+        command = "mcp-nixos";
+      };
+      godot = {
+        type = "stdio";
+        command = "godot-mcp";
+      };
+    };
+    inputs = [ ];
+  };
 in
 {
   programs.vscode = {
@@ -127,21 +141,30 @@ in
 
   # Cross-harness agent-skills CLI (SKILL.md installer) — nixpkgs `skills`
   # (vercel-labs/skills): `skills add owner/repo`, `skills use`, `skills init`.
+  # kondo: prompts before deleting build artifacts (target/, node_modules/, …);
+  # it does not handle Nix — `result`/`.direnv` GC roots are left to `nh clean`.
   home.packages = with pkgs; [
     git-xet
+    kondo
     skills
   ];
 
   # MCP server registry at ~/.config/mcp/mcp.json — the "generic global"
   # source read by pi's mcp-adapter (and other MCP-aware clients). The
-  # `mcp-nixos` binary itself ships via suite-ai-antigravity (pkgs.mcp-nixos).
+  # `mcp-nixos` binary itself ships via suite-ai-antigravity (pkgs.mcp-nixos),
+  # and `godot-mcp` ships via suite-development-gamedev (pkgs.godot-mcp).
   # Declarative on purpose: the adapter's interactive setup panel resolves
   # symlinks before writing, so it cannot mutate this file — add servers here.
   home.file.".config/mcp/mcp.json".text = builtins.toJSON {
     mcpServers = {
       nixos.command = "mcp-nixos";
+      godot.command = "godot-mcp";
     };
   };
+
+  # Declarative MCP registry for VS Code and Antigravity IDE
+  home.file.".config/Code/User/mcp.json".text = ideMcpConfig;
+  home.file.".antigravity-ide/User/mcp.json".text = ideMcpConfig;
 
   # Antigravity IDE declarative settings & shared extensions symlink
   home.file.".antigravity-ide/User/settings.json".text = builtins.toJSON (

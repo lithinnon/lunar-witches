@@ -26,6 +26,16 @@
             package = null;
             mutableSettings = true;
             settings.disableDeepLinkRegistration = "disable";
+            mcpServers = {
+              nixos = {
+                type = "stdio";
+                command = "mcp-nixos";
+              };
+              godot = {
+                type = "stdio";
+                command = "godot-mcp";
+              };
+            };
           };
 
           # Merge-per-skill symlinks into ~/.claude/skills so Claude's own
