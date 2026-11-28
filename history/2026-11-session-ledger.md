@@ -162,3 +162,9 @@
 133. **Flake Inputs Update & Bootvine/PDFcraft Bump (`7599709`):**
     - Updated inputs: `antigravity-nix`, `bootvine` (`v0.1.5`), `chaotic`, `claude-desktop`, `nix-craftapps` (pdfcraft `0.22.0`), `nix-vscode-extensions`, `sops-nix`.
     - Switched system via `nh os switch` to Generation 325 live (`q73zpfp`); verified dual-closure convergence.
+134. **Bump Spirit World & System Convergence (`cb46463`):**
+    - bump spirit world
+    - Switched system via `nh os switch` to Generation 327 live (`vhrn19v`); verified dual-closure convergence.
+135. **Keep SD Card Powered on AC (`0c4ab38`, `2906f51`):**
+    - Cause: card `mmc0:5048` idle power-off re-inits on each wake; `-110`/`-84` under game I/O dropped it and stalled suspend `Filesystems sync`.
+    - `asus-power-sync` pins card `on` on AC, orders after `powertop`, reruns on `mmc` add; ProtonPlus units `force = true`. Gen 328 live.
