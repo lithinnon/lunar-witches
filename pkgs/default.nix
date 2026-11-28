@@ -9,6 +9,7 @@ let
     service-deck-helper = ./service-deck-helper;
     plasma-widget-servicedeck = ./plasma-widget-servicedeck;
     radeon-developer-tool-suite = ./radeon-developer-tool-suite;
+    tandem = ./tandem;
   };
 in
 {

@@ -190,6 +190,7 @@
       kdePackages.kcalc
       foliate
       poppler-utils
+      tandem
     ];
 
     xdg.mime = {
