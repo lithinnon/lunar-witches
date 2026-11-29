@@ -174,3 +174,6 @@
 137. **Flake Inputs Update & Tandem (`742bd55`, `c98b464`):**
     - nixpkgs now 27.05 (HM/aagl 26.11 mismatch warnings, upstream lag); kernel 7.3.6 staged. `tandem` added to desktop apps.
     - Switch left a stale FUSE endpoint on the Drive mount (`mkdir: Transport endpoint is not connected`); `fusermount3 -uz` + restart. Gen 347 live.
+138. **Bump Spirit World & System Convergence (`83e2958`):**
+    - bump spirit world
+    - Gen 351 live; bootloader step prompts for FIDO touch each switch.
