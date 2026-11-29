@@ -168,3 +168,6 @@
 135. **Keep SD Card Powered on AC (`0c4ab38`, `2906f51`):**
     - Cause: card `mmc0:5048` idle power-off re-inits on each wake; `-110`/`-84` under game I/O dropped it and stalled suspend `Filesystems sync`.
     - `asus-power-sync` pins card `on` on AC, orders after `powertop`, reruns on `mmc` add; ProtonPlus units `force = true`. Gen 328 live.
+136. **`sd-release`: Recover Dropped SD Card Without Reboot (`c09b6f3`):**
+    - Finds holders of a detached SD filesystem (cwd, files, mmaps, mount namespaces) by block major 179; `--release` closes them, `fsck -p`, restarts automount.
+    - New `hw-storage-sd-card` trait; all four holder types verified on a loop-device simulation. Gen 329 live.
