@@ -180,3 +180,6 @@
 139. **Bump Spirit World (`d2733c3`):**
     - bump spirit world
     - System closure unchanged (same toplevel as Gen 351); no switch needed.
+140. **Handover Ledger Goes Local-Only (`80bc5e7`):**
+    - `HANDOFF.md` gitignored and dropped from all history on `master` and `feat/declarative-phase1`; 152 handoff-only commits pruned, 240 rewritten commits re-signed (SSH), ledger hashes remapped.
+    - Force-pushed `master`, pushed `retrospects`, deleted remote `feat/declarative-phase1` (local kept). Old tips and reflog purged locally.
