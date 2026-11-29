@@ -177,3 +177,6 @@
 138. **Bump Spirit World & System Convergence (`83e2958`):**
     - bump spirit world
     - Gen 351 live; bootloader step prompts for FIDO touch each switch.
+139. **Bump Spirit World (`d2733c3`):**
+    - bump spirit world
+    - System closure unchanged (same toplevel as Gen 351); no switch needed.
