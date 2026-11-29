@@ -23,6 +23,7 @@ let
     "workbench.iconTheme" = "vscode-icons";
     "redhat.telemetry.enabled" = false;
     "cedtGrader.baseUrl" = "https://cedt-grader.nattee.net";
+    "cedtGrader.panel.openOnStartup" = false;
     "claudeCode.hideOnboarding" = true;
     "claudeCode.preferredLocation" = "panel";
   };
