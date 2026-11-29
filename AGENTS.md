@@ -10,7 +10,7 @@
 - **AskPass Runner:** In non-login subshells or automation, prefix switch with `NH_SUDO_ASKPASS=/run/current-system/sw/bin/conduct nh os switch /home/nnon/lunar-witches`.
 - **Machine-Readable nh CLI:** Automated agents should pass `--json` to `nh` commands (`nh os build /home/nnon/lunar-witches --json`, `nh os switch ... --json`, `nh os build --dry --json`) for structured, parseable evaluation and deployment outputs.
 - **Secrets & Spirit World Boundary:** All private infrastructure, personal SSH aliases, campus credentials, private packages, and SOPS encrypted tokens reside in `spirit-world` (`secrets/secrets.yaml`). Public `lunar-witches` contains zero secrets or raw tokens.
-- **Submodule Workflow & Redaction:** Commit and push changes inside `spirit-world/` first, then stage pointer in `lunar-witches/` preserving GPG signing. Publicly from the main repo (commits, logs, `HANDOFF.md`), any changes in `spirit-world` must be strictly redacted—report only as `"bump spirit world"` with zero internal package names, hashes, or details exposed.
+- **Submodule Workflow & Redaction:** Commit and push changes inside `spirit-world/` first, then stage pointer in `lunar-witches/` preserving GPG signing. Publicly from the main repo (commits, logs, the retrospects ledger), any changes in `spirit-world` must be strictly redacted—report only as `"bump spirit world"` with zero internal package names, hashes, or details exposed.
 - **Retrospects Worktree:** Documentation, ADRs, and session ledgers reside on branch `retrospects`, mounted at `./retrospects` via `git worktree add retrospects retrospects`. Commit and sign documentation changes within `./retrospects` on branch `retrospects`.
 - **Automated Switch Execution:** The agent is authorized to execute system switches automatically without manual user confirmation once builds pass, using `env NH_SUDO_ASKPASS=/run/current-system/sw/bin/conduct nh os switch /home/nnon/lunar-witches --json` (triggers context-aware `conduct`).
 - **Zero Backward-Compatibility Aliases:** Never preserve or create legacy aliases, shims, or compatibility bindings. Refactor all call sites directly and keep only canonical definitions.
@@ -30,7 +30,7 @@
 
 ## 3. Handover Protocol & Sliding Window
 
-- **Start & Yield:** Read and update [`./HANDOFF.md`](./HANDOFF.md) on session start and yield.
+- **Start & Yield:** Read and update `./HANDOFF.md` on session start and yield. It is local-only (gitignored): never commit it; only graduated milestones reach the ledger.
 - **Window Size:** Keep strictly the **last 3 completed milestones** in `HANDOFF.md` under `## 3. Recent Milestones`.
 - **Graduation Rule:** When adding milestone $N$, cut any milestone $\le N - 3$ from `HANDOFF.md` and append it to `./retrospects/history/<YYYY-MM>-session-ledger.md` (create new monthly archive on month rollover).
 - **Focus Sanitation:** `## 2. In-Flight Focus` tracks only active/pending tasks ($\le 4$ items). Once a milestone covers completed work, remove resolved `[x]` items.
