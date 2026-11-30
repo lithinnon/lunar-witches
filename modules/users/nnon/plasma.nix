@@ -97,4 +97,23 @@
       };
     };
   };
+
+  programs.konsole = {
+    enable = osConfig.services.desktopManager.plasma6.enable;
+    defaultProfile = "Terminal";
+    profiles = {
+      Terminal = {
+        font = {
+          name = "MonaspiceXe Nerd Font";
+          size = 11;
+        };
+      };
+      Prose = {
+        font = {
+          name = "MonaspiceAr Nerd Font";
+          size = 11;
+        };
+      };
+    };
+  };
 }
