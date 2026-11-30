@@ -183,3 +183,5 @@
 140. **Handover Ledger Goes Local-Only (`80bc5e7`):**
     - `HANDOFF.md` gitignored and dropped from all history on `master` and `feat/declarative-phase1`; 152 handoff-only commits pruned, 240 rewritten commits re-signed (SSH), ledger hashes remapped.
     - Force-pushed `master`, pushed `retrospects`, deleted remote `feat/declarative-phase1` (local kept). Old tips and reflog purged locally.
+141. **CEDT Grader Panel Closed on Startup (`7290c61`):**
+    - `cedtGrader.panel.openOnStartup = false` in shared editor settings (VS Code + Antigravity). Gen 352 live.
