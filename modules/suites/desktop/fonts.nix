@@ -10,6 +10,7 @@
       noto-fonts-color-emoji
       nerd-fonts.jetbrains-mono
       nerd-fonts.fira-code
+      nerd-fonts.monaspace
     ];
 
     fonts.fontconfig = {
