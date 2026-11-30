@@ -65,6 +65,7 @@
           enable = true;
           clean = {
             enable = true;
+            dates = "*-*-1/3 00:00:00";
             extraArgs = "--keep-since 4d --keep 3";
           };
           flake = config.core.flakePath;
