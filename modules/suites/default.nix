@@ -17,7 +17,7 @@
     ./ai/comfyui.nix
     ./ai/prose.nix
     ./ai/open-webui.nix
-    ./ai/mattpocock-skills.nix
+    ./ai/skills.nix
     ./ai/pi.nix
     ./ai/deepseek-harness.nix
     ./development/default.nix

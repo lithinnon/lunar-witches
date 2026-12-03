@@ -449,6 +449,22 @@
         "type": "github"
       }
     },
+    "loom-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796274365,
+        "narHash": "sha256-TWH5zohwC+zYbGJ/4J1pW/ACtDxt+/7+0J11roJXnYs=",
+        "owner": "loom-fun",
+        "repo": "loom-skills",
+        "rev": "2f19035b6de993fe05cd908a58a553bfc7941020",
+        "type": "github"
+      },
+      "original": {
+        "owner": "loom-fun",
+        "repo": "loom-skills",
+        "type": "github"
+      }
+    },
     "mattpocock-skills": {
       "flake": false,
       "locked": {
@@ -656,6 +672,7 @@
         "home-manager": "home-manager",
         "hytale-launcher": "hytale-launcher",
         "kafae": "kafae",
+        "loom-skills": "loom-skills",
         "mattpocock-skills": "mattpocock-skills",
         "nix-craftapps": "nix-craftapps",
         "nix-flatpak": "nix-flatpak",

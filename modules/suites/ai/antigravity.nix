@@ -3,7 +3,7 @@
 
 {
   flake.nixosModules.suite-ai-antigravity =
-    { pkgs, ... }:
+    { lib, pkgs, ... }:
     let
       wrapWithKeyringBypass =
         {
@@ -61,17 +61,22 @@
       home-manager.sharedModules = [
         (
           { osConfig, ... }:
-          {
-            home.file =
-              (builtins.listToAttrs (
+          let
+            skillLinks = lib.concatMapAttrs (
+              _poolName:
+              { pool, names }:
+              builtins.listToAttrs (
                 map (name: {
                   name = ".gemini/config/skills/${name}";
-                  value.source = "${osConfig.services.mattpocock-skills.pool}/skills/${name}";
-                }) osConfig.services.mattpocock-skills.names
-              ))
-              // {
-                ".gemini/config/plugins/usage-monitor".source = pkgs.antigravity-usage-monitor;
-              };
+                  value.source = "${pool}/skills/${name}";
+                }) names
+              )
+            ) (osConfig.services.ai-skills.pools or { });
+          in
+          {
+            home.file = skillLinks // {
+              ".gemini/config/plugins/usage-monitor".source = pkgs.antigravity-usage-monitor;
+            };
           }
         )
       ];

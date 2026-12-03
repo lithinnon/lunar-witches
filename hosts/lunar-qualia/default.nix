@@ -43,7 +43,7 @@ let
     self.nixosModules.suite-ai-rocm
     self.nixosModules.suite-ai-claude
     self.nixosModules.suite-ai-antigravity
-    self.nixosModules.suite-ai-mattpocock-skills
+    self.nixosModules.suite-ai-skills
     self.nixosModules.suite-ai-pi
     self.nixosModules.suite-ai-deepseek-harness
     self.nixosModules.suite-ai-open-webui

@@ -91,6 +91,11 @@
       flake = false;
     };
 
+    loom-skills = {
+      url = "github:loom-fun/loom-skills";
+      flake = false;
+    };
+
     disko = {
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -141,8 +146,18 @@
         {
           formatter = pkgs.nixfmt-tree;
 
-          packages.mattpocock-skills = pkgs.callPackage ./pkgs/mattpocock-skills {
+          packages.mattpocock-skills = pkgs.callPackage ./pkgs/skill-pool {
+            name = "mattpocock-skills";
             src = inputs.mattpocock-skills;
+            buckets = [
+              "engineering"
+              "productivity"
+            ];
+          };
+
+          packages.loom-skills = pkgs.callPackage ./pkgs/skill-pool {
+            name = "loom-skills";
+            src = inputs.loom-skills;
           };
         };
     };

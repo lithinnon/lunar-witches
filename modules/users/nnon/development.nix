@@ -180,6 +180,10 @@ in
     }
   );
 
+  # VS Code occasionally replaces ~/.vscode/argv.json with a regular file;
+  # force-overwrite so repeated switches don't collide with *.backup.
+  home.file.".vscode/argv.json".force = true;
+
   home.file.".antigravity-ide/extensions".source =
     config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.vscode/extensions";
 }
