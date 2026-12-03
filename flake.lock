@@ -452,11 +452,11 @@
     "loom-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1796274365,
-        "narHash": "sha256-TWH5zohwC+zYbGJ/4J1pW/ACtDxt+/7+0J11roJXnYs=",
+        "lastModified": 1796304613,
+        "narHash": "sha256-w4Pm0Hax/q5km23Wyec31hKy8aXGROJEYKrux55gRjE=",
         "owner": "loom-fun",
         "repo": "loom-skills",
-        "rev": "2f19035b6de993fe05cd908a58a553bfc7941020",
+        "rev": "c82d80cc3c2d4fa1d355c8d9f135dd89233098b2",
         "type": "github"
       },
       "original": {
@@ -468,11 +468,11 @@
     "mattpocock-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1796078521,
-        "narHash": "sha256-iN7Ynrt9tr+unpt0f1/hgc09jt/Ob0TnVFA+NRUkIKY=",
+        "lastModified": 1796297912,
+        "narHash": "sha256-wFk35Q3hKA16iQK9CUnypTZQIXEXo9IOLGTpoUjcns4=",
         "owner": "mattpocock",
         "repo": "skills",
-        "rev": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+        "rev": "793bb190af8077b579b3d0e1b6dcfc5f41c21f6f",
         "type": "github"
       },
       "original": {
@@ -753,11 +753,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796279534,
-        "narHash": "sha256-RQIgMGGJek6BsiLIS4ahsLx2agij1PQExO9lx7Fd76M=",
+        "lastModified": 1796303628,
+        "narHash": "sha256-iTiR9jR4eQz71CPCpaVSbSRzKqRfwcEDDriQ+GNHLio=",
         "owner": "Mic92",
         "repo": "sops-nix",
-        "rev": "3ff784e2712f4eb94d8f4525710008c73e050f2d",
+        "rev": "d797e27c9d03344ffafabb8552549441517b04df",
         "type": "github"
       },
       "original": {
