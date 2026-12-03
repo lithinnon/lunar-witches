@@ -208,6 +208,11 @@
             name = "DeepSeek Harness";
             scope = "user";
           }
+          {
+            id = "comfyui.service";
+            name = "ComfyUI";
+            scope = "user";
+          }
         ];
       }
     ];
