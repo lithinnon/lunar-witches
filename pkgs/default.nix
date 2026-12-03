@@ -10,6 +10,7 @@ let
     plasma-widget-servicedeck = ./plasma-widget-servicedeck;
     radeon-developer-tool-suite = ./radeon-developer-tool-suite;
     tandem = ./tandem;
+    antigravity-usage-monitor = ./antigravity-usage-monitor;
   };
 in
 {

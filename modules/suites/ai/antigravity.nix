@@ -52,21 +52,26 @@
         google-antigravity-ide
         google-antigravity-cli
         pkgs.mcp-nixos
+        pkgs.nodejs
       ];
 
-      # Global Antigravity skills live in ~/.gemini/config/skills/.
-      # Symlink each skill folder individually so ~/.gemini/config/skills/
-      # remains a normal writable directory for local agent customizations.
+      # Global Antigravity skills & plugins live under ~/.gemini/config/.
+      # Symlink each entry individually so ~/.gemini/config/{skills,plugins}/
+      # remain normal writable directories for local agent customizations.
       home-manager.sharedModules = [
         (
           { osConfig, ... }:
           {
-            home.file = builtins.listToAttrs (
-              map (name: {
-                name = ".gemini/config/skills/${name}";
-                value.source = "${osConfig.services.mattpocock-skills.pool}/skills/${name}";
-              }) osConfig.services.mattpocock-skills.names
-            );
+            home.file =
+              (builtins.listToAttrs (
+                map (name: {
+                  name = ".gemini/config/skills/${name}";
+                  value.source = "${osConfig.services.mattpocock-skills.pool}/skills/${name}";
+                }) osConfig.services.mattpocock-skills.names
+              ))
+              // {
+                ".gemini/config/plugins/usage-monitor".source = pkgs.antigravity-usage-monitor;
+              };
           }
         )
       ];
