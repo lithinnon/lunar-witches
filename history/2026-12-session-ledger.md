@@ -18,3 +18,5 @@
     - Added `loom-fun/loom-skills` input; generalized skill pools via `pkgs/skill-pool` and `suite-ai-skills` (`services.ai-skills.pools`) for `mattpocock-skills` (27) and `loom-skills` (11) across Antigravity, Claude Code, and Pi; set `home.file.".vscode/argv.json".force = true`. Gen 371 live.
 149. **Bump Spirit World (`01f6cdc`):**
     - bump spirit world. Gen 377 live.
+150. **AMD Loom (`hrx-loom`) CLI Suite (`2acb69d`):**
+    - Added `lithinnon/loom-nixos` input (`follows = "nixpkgs"`) and `suite-ai-loom` (`services.loom.enable = true`, `enableXdnaUdev = true`, `serve.enable = false`) for CLI binaries without `loom-serve` service. Gen 380 live.
