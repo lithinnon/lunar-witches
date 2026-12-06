@@ -12,3 +12,9 @@
     - Configured `programs.konsole` in `modules/users/nnon/plasma.nix` with `Terminal` (`MonaspiceXe Nerd Font`, default) and `Prose` (`MonaspiceAr Nerd Font`). Gen 359 live.
 146. **Antigravity Usage Monitor, Flake Update, & Bump Spirit World (`9c594bb`, `1b66c04`, `cef6c12`):**
     - Packaged `antigravity-usage-monitor` (`1.5.8`) and enabled in `antigravity.nix`; updated `flake.lock` (kernel `7.3.7`); bump spirit world. Gen 364 live.
+147. **Declarative ComfyUI on TheRock ROCm (`d4f751c`, `e543ec5`):**
+    - Added `suite-ai-comfyui` (`v0.47.0`, `pytorchProject`, `comfy-kitchen` HIP+Triton, ~18 GiB UMA flags, user socket proxy on `:8188`, Service Deck entry, `~/ComfyUI` symlink) and updated `flake.lock`. Gen 369 live.
+148. **Generalized AI Skills Pool & VS Code `argv.json` Fix (`1ae0b4a`):**
+    - Added `loom-fun/loom-skills` input; generalized skill pools via `pkgs/skill-pool` and `suite-ai-skills` (`services.ai-skills.pools`) for `mattpocock-skills` (27) and `loom-skills` (11) across Antigravity, Claude Code, and Pi; set `home.file.".vscode/argv.json".force = true`. Gen 371 live.
+149. **Bump Spirit World (`01f6cdc`):**
+    - bump spirit world. Gen 377 live.
