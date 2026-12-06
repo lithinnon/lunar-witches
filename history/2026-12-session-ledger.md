@@ -22,3 +22,5 @@
     - Added `lithinnon/loom-nixos` input (`follows = "nixpkgs"`) and `suite-ai-loom` (`services.loom.enable = true`, `enableXdnaUdev = true`, `serve.enable = false`) for CLI binaries without `loom-serve` service. Gen 380 live.
 151. **Switch Antigravity Flake & Package/Skill Bumps (`8c36ccd`, `c0428a9`, `2acb69d`):**
     - Replaced `jacopone/antigravity-nix` with `Hy4ri/antigravity-flake` (`antigravity` `2.38.0`, `antigravity-ide` `2.10.0`, `antigravity-cli` `1.5.25`); bumped `antigravity-usage-monitor`/`tandem`/`comfyui` lock; added `local-skills` (`gsq-rco`). Gen 382 live.
+152. **Switch `suite-ai-local` to AMD Loom (`coding/inkling-2-mini`) & Remove `hipfire` (`2acb69d`):**
+    - Removed `hipfire` completely from `flake.nix`, `flake.lock`, and `modules/suites/ai/local.nix`; rewrote `suite-ai-local` for pure AMD Loom + `llama-swap` (`mkLoomCmd`, `/readyz`, `X-Restart-Triggers`) serving `coding/inkling-2-mini` (`Inkling-2-Mini`, `chat-16gb`, `20500000000` bytes), verified live on `:8080`. Gen 383 live.
