@@ -68,7 +68,7 @@
 
                   modelPath = lib.mkOption {
                     type = lib.types.str;
-                    description = "Path to the Loom model directory or model.json card.";
+                    description = "Loom model directory or model.json path (relative paths resolve under $XDG_DATA_HOME/loom/models).";
                   };
 
                   preset = lib.mkOption {
@@ -121,6 +121,19 @@
                     default = [ ];
                     description = "Extra CLI flags passed to loom-serve.";
                   };
+
+                  filters = {
+                    stripParams = lib.mkOption {
+                      type = lib.types.nullOr lib.types.str;
+                      default = null;
+                      description = "Comma-separated JSON request parameters stripped by llama-swap.";
+                    };
+                    setParams = lib.mkOption {
+                      type = lib.types.attrsOf lib.types.anything;
+                      default = { };
+                      description = "JSON request parameters forced by llama-swap.";
+                    };
+                  };
                 };
               }
             )
@@ -128,12 +141,23 @@
           default = {
             "coding/inkling-2-mini" = {
               target = "Inkling-2-Mini";
-              modelPath = "/home/nnon/.local/share/loom/models/inkling-2-mini-loom";
+              modelPath = "inkling-2-mini-loom";
               preset = "chat-16gb";
               device = "amdgpu://?completion_spin_ns=4294967295";
               memoryBytes = 20500000000;
               group = "generative";
               ttl = 1200;
+            };
+
+            "creative/artemis-31b-v1.2" = {
+              target = "TheDrummer/Artemis-31B-v1.2-GSQ-RCO";
+              modelPath = "artemis-31b-v1.2-gsq-rco-loom";
+              preset = "chat";
+              device = "amdgpu://?completion_spin_ns=4294967295";
+              memoryBytes = 20500000000;
+              group = "generative";
+              ttl = 1200;
+              filters.stripParams = "reasoning, reasoning_effort";
             };
           };
         };
@@ -154,12 +178,26 @@
 
         home-manager.sharedModules = [
           (
+            hmArgs:
             let
+              hmConfig = hmArgs.config;
               llamaSwapConfig =
                 let
                   compiledModels = lib.mapAttrs (
                     alias: m:
                     let
+                      resolvedModelPath =
+                        if lib.hasPrefix "/" m.modelPath then
+                          m.modelPath
+                        else
+                          "${hmConfig.xdg.dataHome}/loom/models/${m.modelPath}";
+                      compiledFilters =
+                        lib.optionalAttrs (m.filters.stripParams != null) {
+                          inherit (m.filters) stripParams;
+                        }
+                        // lib.optionalAttrs (m.filters.setParams != { }) {
+                          inherit (m.filters) setParams;
+                        };
                       metadata = lib.filterAttrs (_k: v: v != null && v != { }) {
                         backend = "loom";
                         group = m.group;
@@ -173,8 +211,8 @@
                       useModelName = m.target;
                       checkEndpoint = m.checkEndpoint;
                       cmd = mkLoomCmd {
+                        modelPath = resolvedModelPath;
                         inherit (m)
-                          modelPath
                           preset
                           device
                           memoryBytes
@@ -182,6 +220,7 @@
                           ;
                       };
                     }
+                    // lib.optionalAttrs (compiledFilters != { }) { filters = compiledFilters; }
                     // lib.optionalAttrs (metadata != { }) { inherit metadata; }
                     // lib.optionalAttrs (m.env != [ ]) { inherit (m) env; }
                   ) cfg.models;
