@@ -48,6 +48,48 @@
                   "${piExtensions}/lib/node_modules/pi-extensions/node_modules/pi-context-mode"
                 ];
               };
+              models = {
+                providers = {
+                  local = {
+                    name = "Local (Loom)";
+                    baseUrl = "http://127.0.0.1:8080/v1";
+                    api = "openai-completions";
+                    apiKey = "local";
+                    models = [
+                      {
+                        id = "coding/inkling-2-mini";
+                        name = "Inkling-2-Mini";
+                        reasoning = true;
+                        thinkingLevelMap = {
+                          off = "none";
+                          minimal = "minimal";
+                          low = "low";
+                          medium = "medium";
+                          high = "high";
+                          xhigh = "xhigh";
+                          max = "max";
+                        };
+                        input = [ "text" ];
+                        contextWindow = 131072;
+                        maxTokens = 32768;
+                        cost = {
+                          input = 0;
+                          output = 0;
+                          cacheRead = 0;
+                          cacheWrite = 0;
+                        };
+                        compat = {
+                          supportsStore = false;
+                          supportsDeveloperRole = false;
+                          supportsReasoningEffort = true;
+                          thinkingFormat = "openai";
+                          maxTokensField = "max_tokens";
+                        };
+                      }
+                    ];
+                  };
+                };
+              };
             };
 
             home.sessionVariables = {
