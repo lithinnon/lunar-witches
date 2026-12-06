@@ -15,6 +15,9 @@ let
     loom-skills = {
       src = inputs.loom-skills;
     };
+    local-skills = {
+      src = ./local-skills;
+    };
   };
 in
 {
