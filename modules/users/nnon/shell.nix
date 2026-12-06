@@ -65,6 +65,10 @@
         set -gx BRAVE_SEARCH_API_KEY (cat /run/secrets/brave_search_api_key)
         set -gx BRAVE_API_KEY $BRAVE_SEARCH_API_KEY
       end
+      if test -f /run/secrets/gemini_api_key
+        set -gx GEMINI_API_KEY (cat /run/secrets/gemini_api_key)
+        set -gx GOOGLE_API_KEY $GEMINI_API_KEY
+      end
     '';
     interactiveShellInit = ''
       set -g fish_greeting
@@ -81,6 +85,10 @@
       if [ -f /run/secrets/brave_search_api_key ]; then
         export BRAVE_SEARCH_API_KEY="$(cat /run/secrets/brave_search_api_key)"
         export BRAVE_API_KEY="$BRAVE_SEARCH_API_KEY"
+      fi
+      if [ -f /run/secrets/gemini_api_key ]; then
+        export GEMINI_API_KEY="$(cat /run/secrets/gemini_api_key)"
+        export GOOGLE_API_KEY="$GEMINI_API_KEY"
       fi
     '';
   };
