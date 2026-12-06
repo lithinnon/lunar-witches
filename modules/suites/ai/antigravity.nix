@@ -23,22 +23,22 @@
           '';
         };
 
-      antigravityPkgs = inputs.antigravity-nix.packages.${pkgs.stdenv.hostPlatform.system};
+      antigravityPkgs = inputs.antigravity-flake.packages.${pkgs.stdenv.hostPlatform.system};
 
       google-antigravity = wrapWithKeyringBypass {
-        pkg = antigravityPkgs.google-antigravity-no-fhs;
+        pkg = antigravityPkgs.antigravity;
         binName = "antigravity";
         extraArgs = ''--add-flags "--password-store=gnome-libsecret"'';
       };
 
       google-antigravity-ide = wrapWithKeyringBypass {
-        pkg = antigravityPkgs.google-antigravity-ide-no-fhs;
+        pkg = antigravityPkgs.antigravity-ide;
         binName = "antigravity-ide";
         extraArgs = ''--add-flags "--password-store=gnome-libsecret"'';
       };
 
       google-antigravity-cli = wrapWithKeyringBypass {
-        pkg = antigravityPkgs.google-antigravity-cli;
+        pkg = antigravityPkgs.antigravity-cli;
         binName = "agy";
       };
     in

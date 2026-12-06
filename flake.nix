@@ -14,8 +14,8 @@
       inputs.home-manager.follows = "home-manager";
     };
 
-    antigravity-nix = {
-      url = "github:jacopone/antigravity-nix";
+    antigravity-flake = {
+      url = "github:Hy4ri/antigravity-flake";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -39,8 +39,8 @@
     # paths as projects on the same therock-nixos revision.
     therock.url = "github:lithinnon/therock-nixos";
 
-    hipfire = {
-      url = "github:warpfront/hipfire";
+    loom-nixos = {
+      url = "github:lithinnon/loom-nixos";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

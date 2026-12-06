@@ -14,6 +14,7 @@
     ./ai/claude.nix
     ./ai/antigravity.nix
     ./ai/local.nix
+    ./ai/loom.nix
     ./ai/comfyui.nix
     ./ai/prose.nix
     ./ai/open-webui.nix

@@ -1,9 +1,9 @@
-# Capability suite: Local LLM inference engines (hipfire on ROCm)
+# Capability suite: Local LLM inference (AMD Loom + llama-swap)
 #
 # Manages local inference infrastructure:
-#   * hipfire (native RDNA/CDNA HIP inference engine)
+#   * AMD Loom (`loom-serve`) spawned on demand by llama-swap
 #   * llama-swap user service running on 127.0.0.1:8080
-#   * On-demand model lifecycle (spawning hipfire serve per model with idle TTL)
+#   * On-demand model lifecycle with idle TTL and mutual-exclusion groups
 #   * hf CLI (huggingface-hub) for pulling models and datasets
 { ... }:
 
@@ -13,7 +13,6 @@
       config,
       lib,
       pkgs,
-      inputs,
       ...
     }:
     let
@@ -21,92 +20,42 @@
 
       # Nix value → YAML converter (pkgs.formats.yaml standard, remarshal-backed)
       llamaSwapFormat = pkgs.formats.yaml { };
-      hipfireTomlFormat = pkgs.formats.toml { };
 
-      hipfireBase = inputs.hipfire.packages.${pkgs.stdenv.hostPlatform.system}.default;
-
-      # Upstream builds hipfire on nixpkgs' ROCm 7.2; relinked onto therock-nixos
-      # (no recompiling): HIP from the runtime, hipcc for its kernel JIT from the SDK.
-      hipfireTheRock = config.therock.rock.relink hipfireBase;
-
-      # Reusable command generator for hipfire serve instances under llama-swap.
-      # Covers all native hipfire serve flags and lifecycle settings.
-      mkHipfireCmd =
+      # Reusable command generator for loom-serve instances under llama-swap.
+      mkLoomCmd =
         {
-          model,
-          group ? "generative",
+          modelPath,
+          preset ? null,
+          device ? config.services.loom.serve.device,
+          memoryBytes ? null,
           bindHost ? "127.0.0.1",
           port ? "\${PORT}",
-          maxSeq ? null,
-          kvMode ? null,
-          kvK ? null,
-          kvV ? null,
-          kvBackend ? null,
-          spec ? null, # off, auto, ngram, dflash, mtp, dspark
-          vision ? null,
-          idleTimeout ? null,
-          tp ? null,
-          continuousBatchSize ? null,
-          swapHostBytes ? 0, # 0 disables host RAM tier, spilling directly to disk
-          swapDiskBytes ? (48 * 1024 * 1024 * 1024), # 48 GiB disk spill ceiling for parked snapshots
-          swapDir ? null, # null uses native default ($XDG_RUNTIME_DIR/hipfire/swap/<pid>)
-          apiKeyFile ? null,
-          ui ? false,
-          noPrewarm ? false,
           extraFlags ? [ ],
         }:
         let
-          effectiveKvBackend =
-            if kvBackend != null then kvBackend else (if group == "generative" then "vmm" else null);
           flags =
             lib.filter (f: f != null) [
-              "--model ${model}"
-              (if maxSeq != null then "--max-seq ${toString maxSeq}" else null)
-              (if kvMode != null then "--kv-mode ${kvMode}" else null)
-              (if kvK != null then "--kv-k ${kvK}" else null)
-              (if kvV != null then "--kv-v ${kvV}" else null)
-              (if effectiveKvBackend != null then "--kv-backend ${effectiveKvBackend}" else null)
-              (if spec != null then "--spec ${spec}" else null)
-              (if vision != null then "--vision ${vision}" else null)
-              (if idleTimeout != null then "--idle-timeout ${toString idleTimeout}" else null)
-              (if tp != null then "--tp ${toString tp}" else null)
-              (
-                if continuousBatchSize != null then
-                  "--continuous-batch-size ${toString continuousBatchSize}"
-                else
-                  null
-              )
-              (if swapHostBytes != null then "--swap-host-bytes ${toString swapHostBytes}" else null)
-              (if swapDiskBytes != null then "--swap-disk-bytes ${toString swapDiskBytes}" else null)
-              (if swapDir != null then "--swap-dir ${swapDir}" else null)
-              (if apiKeyFile != null then "--api-key-file ${apiKeyFile}" else null)
-              (if ui then "--ui" else null)
-              (if noPrewarm then "--no-prewarm" else null)
+              "--model=${modelPath}"
+              (if preset != null then "--preset=${preset}" else null)
+              (if device != null then "'--device=${device}'" else null)
+              (if memoryBytes != null then "--memory_bytes=${toString memoryBytes}" else null)
+              "--listen=${bindHost}:${port}"
             ]
-            ++ extraFlags
-            ++ [
-              "${bindHost}:${port}"
-            ];
+            ++ extraFlags;
         in
         ''
-          ${cfg.package}/bin/hipfire serve \
+          ${config.services.loom.package}/bin/loom-serve \
               ${lib.concatStringsSep " \\\n    " flags}
         '';
     in
     {
       options.suites.ai.local = {
-        enable = lib.mkEnableOption "Local LLM inference suite (hipfire on ROCm)" // {
+        enable = lib.mkEnableOption "Local LLM inference suite (AMD Loom + llama-swap)" // {
           default = true;
         };
 
-        package = lib.mkOption {
-          type = lib.types.package;
-          default = hipfireTheRock;
-          description = "Configured hipfire package wrapped for ROCm 10.2 (TheRock, suites.ai.rocm.gfx).";
-        };
-
         models = lib.mkOption {
-          description = "Declarative model catalog generating llama-swap.yml and hipfire models.toml.";
+          description = "Declarative Loom model catalog generating llama-swap.yml.";
           type = lib.types.attrsOf (
             lib.types.submodule (
               { ... }:
@@ -114,7 +63,36 @@
                 options = {
                   target = lib.mkOption {
                     type = lib.types.str;
-                    description = "Hipfire target model file or registry tag (e.g. qwen3.8:27b-mq3).";
+                    description = "Loom model ID from model.json (used as llama-swap useModelName).";
+                  };
+
+                  modelPath = lib.mkOption {
+                    type = lib.types.str;
+                    description = "Path to the Loom model directory or model.json card.";
+                  };
+
+                  preset = lib.mkOption {
+                    type = lib.types.nullOr lib.types.str;
+                    default = null;
+                    description = "Named preset in the Loom model card.";
+                  };
+
+                  device = lib.mkOption {
+                    type = lib.types.nullOr lib.types.str;
+                    default = config.services.loom.serve.device;
+                    description = "Loom device URI (defaults to services.loom.serve.device).";
+                  };
+
+                  memoryBytes = lib.mkOption {
+                    type = lib.types.nullOr lib.types.int;
+                    default = null;
+                    description = "Shared elastic physical-backing memory budget in bytes (--memory_bytes).";
+                  };
+
+                  checkEndpoint = lib.mkOption {
+                    type = lib.types.str;
+                    default = "/readyz";
+                    description = "Health check endpoint for llama-swap.";
                   };
 
                   ttl = lib.mkOption {
@@ -135,224 +113,27 @@
                   env = lib.mkOption {
                     type = lib.types.listOf lib.types.str;
                     default = [ ];
-                    description = "Environment variables for the hipfire serve process.";
+                    description = "Environment variables for the loom-serve process.";
                   };
 
-                  serve = {
-                    maxSeq = lib.mkOption {
-                      type = lib.types.nullOr lib.types.int;
-                      default = null;
-                      description = "Maximum context sequence length.";
-                    };
-                    kvMode = lib.mkOption {
-                      type = lib.types.nullOr lib.types.str;
-                      default = null;
-                      description = "KV cache format (e.g. q8, fp16, fwht4).";
-                    };
-                    kvK = lib.mkOption {
-                      type = lib.types.nullOr lib.types.str;
-                      default = null;
-                      description = "K cache quantization mode override.";
-                    };
-                    kvV = lib.mkOption {
-                      type = lib.types.nullOr lib.types.str;
-                      default = null;
-                      description = "V cache quantization mode override.";
-                    };
-                    kvBackend = lib.mkOption {
-                      type = lib.types.nullOr lib.types.str;
-                      default = null;
-                      description = "KV allocator backend (defaults to 'vmm' for generative models).";
-                    };
-                    spec = lib.mkOption {
-                      type = lib.types.nullOr (
-                        lib.types.enum [
-                          "off"
-                          "auto"
-                          "ngram"
-                          "dflash"
-                          "mtp"
-                          "dspark"
-                        ]
-                      );
-                      default = null;
-                      description = "Speculative decoding engine.";
-                    };
-                    vision = lib.mkOption {
-                      type = lib.types.nullOr lib.types.str;
-                      default = null;
-                      description = "Vision encoder model/weights.";
-                    };
-                    idleTimeout = lib.mkOption {
-                      type = lib.types.nullOr lib.types.int;
-                      default = null;
-                      description = "In-engine idle timeout in seconds.";
-                    };
-                    tp = lib.mkOption {
-                      type = lib.types.nullOr lib.types.int;
-                      default = null;
-                      description = "Tensor parallelism count.";
-                    };
-                    continuousBatchSize = lib.mkOption {
-                      type = lib.types.nullOr lib.types.int;
-                      default = null;
-                      description = "Continuous batching capacity.";
-                    };
-                    swapHostBytes = lib.mkOption {
-                      type = lib.types.nullOr lib.types.int;
-                      default = 0;
-                      description = "Host RAM swap budget (0 spills directly to disk).";
-                    };
-                    swapDiskBytes = lib.mkOption {
-                      type = lib.types.nullOr lib.types.int;
-                      default = 48 * 1024 * 1024 * 1024;
-                      description = "Disk swap budget in bytes (48 GiB default).";
-                    };
-                    swapDir = lib.mkOption {
-                      type = lib.types.nullOr lib.types.str;
-                      default = null;
-                      description = "Explicit swap directory.";
-                    };
-                    apiKeyFile = lib.mkOption {
-                      type = lib.types.nullOr lib.types.path;
-                      default = null;
-                      description = "API key file for endpoint authentication.";
-                    };
-                    ui = lib.mkOption {
-                      type = lib.types.bool;
-                      default = false;
-                      description = "Enable built-in web UI on hipfire serve.";
-                    };
-                    noPrewarm = lib.mkOption {
-                      type = lib.types.bool;
-                      default = false;
-                      description = "Disable warmup runs on model load.";
-                    };
-                    extraFlags = lib.mkOption {
-                      type = lib.types.listOf lib.types.str;
-                      default = [ ];
-                      description = "Extra CLI flags passed to hipfire serve.";
-                    };
-                  };
-
-                  sampling = {
-                    temperature = lib.mkOption {
-                      type = lib.types.nullOr lib.types.float;
-                      default = null;
-                      description = "Sampling temperature.";
-                    };
-                    top_p = lib.mkOption {
-                      type = lib.types.nullOr lib.types.float;
-                      default = null;
-                      description = "Nucleus sampling top_p.";
-                    };
-                    top_k = lib.mkOption {
-                      type = lib.types.nullOr lib.types.int;
-                      default = null;
-                      description = "Top_k truncation.";
-                    };
-                    min_p = lib.mkOption {
-                      type = lib.types.nullOr lib.types.float;
-                      default = null;
-                      description = "Minimum probability threshold min_p.";
-                    };
-                    presence_penalty = lib.mkOption {
-                      type = lib.types.nullOr lib.types.float;
-                      default = null;
-                      description = "Presence penalty.";
-                    };
-                    repeat_penalty = lib.mkOption {
-                      type = lib.types.nullOr lib.types.float;
-                      default = null;
-                      description = "Repetition penalty.";
-                    };
-                  };
-
-                  reasoning = {
-                    mode = lib.mkOption {
-                      type = lib.types.nullOr (
-                        lib.types.enum [
-                          "on"
-                          "off"
-                          "auto"
-                        ]
-                      );
-                      default = null;
-                      description = "Reasoning mode gate.";
-                    };
-                    effort = lib.mkOption {
-                      type = lib.types.nullOr (
-                        lib.types.enum [
-                          "low"
-                          "medium"
-                          "high"
-                          "max"
-                        ]
-                      );
-                      default = null;
-                      description = "Effort level for effort-native reasoning models.";
-                    };
-                    max_tokens = lib.mkOption {
-                      type = lib.types.nullOr lib.types.int;
-                      default = null;
-                      description = "Maximum token cap for reasoning thoughts.";
-                    };
+                  extraFlags = lib.mkOption {
+                    type = lib.types.listOf lib.types.str;
+                    default = [ ];
+                    description = "Extra CLI flags passed to loom-serve.";
                   };
                 };
               }
             )
           );
           default = {
-            "creative/g4-meromero-26b-a4b-it-uncensored-heretic" = {
-              target = "g4-meromero-26b-a4b-it-uncensored-heretic.mq4";
+            "coding/inkling-2-mini" = {
+              target = "Inkling-2-Mini";
+              modelPath = "/home/nnon/.local/share/loom/models/inkling-2-mini-loom";
+              preset = "chat-16gb";
+              device = "amdgpu://?completion_spin_ns=4294967295";
+              memoryBytes = 20500000000;
               group = "generative";
               ttl = 1200;
-              serve.maxSeq = 32768;
-              sampling = {
-                temperature = 0.9;
-                top_p = 0.95;
-                top_k = 20;
-                min_p = 0.05;
-                presence_penalty = 0.2;
-                repeat_penalty = 1.05;
-              };
-              reasoning = {
-                mode = "off";
-              };
-            };
-
-            "coding/qwen3.8-27b" = {
-              target = "qwen3.8:27b-mq3";
-              group = "generative";
-              ttl = 1200;
-              serve = {
-                maxSeq = 131072;
-                kvMode = "q8";
-                spec = "dflash";
-              };
-              sampling = {
-                temperature = 1.0;
-                top_p = 0.95;
-                top_k = 20;
-                min_p = 0.0;
-                presence_penalty = 0.0;
-                repeat_penalty = 1.0;
-              };
-              reasoning = {
-                mode = "on";
-                effort = "medium";
-                max_tokens = 8192;
-              };
-            };
-
-            "vector/embeddinggemma-2" = {
-              target = "embeddinggemma-2.q8";
-              group = "embeddings";
-              ttl = 300;
-              env = [
-                "HIPFIRE_LOCK_DIR=/tmp/hipfire-locks-embed"
-              ];
-              serve.maxSeq = 8192;
             };
           };
         };
@@ -361,124 +142,101 @@
       config = lib.mkIf cfg.enable {
         assertions = [
           {
-            assertion = config.therock.enable or false;
-            message = "suites.ai.local (hipfire) needs ROCm: enable suites.ai.rocm.";
+            assertion = config.services.loom.enable or false;
+            message = "suites.ai.local requires AMD Loom: enable suite-ai-loom / services.loom.";
           }
         ];
 
         environment.systemPackages = [
-          cfg.package
           pkgs.python314Packages.huggingface-hub
           pkgs.llama-swap
         ];
 
         home-manager.sharedModules = [
-          {
-            xdg.configFile."llama-swap.yml".source =
-              let
-                compiledModels = lib.mapAttrs (
-                  alias: m:
-                  let
-                    metadata = lib.filterAttrs (_k: v: v != null && v != { }) {
-                      group = m.group;
-                      ttl = m.ttl;
-                      context_length = m.serve.maxSeq;
-                      kv_mode = m.serve.kvMode;
-                      kv_backend =
-                        if m.serve.kvBackend != null then
-                          m.serve.kvBackend
-                        else
-                          (if m.group == "generative" then "vmm" else null);
-                      spec = m.serve.spec;
-                      sampling = lib.filterAttrs (_k: v: v != null) m.sampling;
-                      reasoning = lib.filterAttrs (_k: v: v != null) m.reasoning;
-                    };
-                  in
-                  {
-                    ttl = m.ttl;
-                    useModelName = m.target;
-                    cmd = mkHipfireCmd (
-                      {
-                        model = m.target;
+          (
+            let
+              llamaSwapConfig =
+                let
+                  compiledModels = lib.mapAttrs (
+                    alias: m:
+                    let
+                      metadata = lib.filterAttrs (_k: v: v != null && v != { }) {
+                        backend = "loom";
                         group = m.group;
-                      }
-                      // m.serve
-                    );
-                  }
-                  // lib.optionalAttrs (metadata != { }) { inherit metadata; }
-                  // lib.optionalAttrs (m.env != [ ]) { inherit (m) env; }
-                ) cfg.models;
+                        ttl = m.ttl;
+                        preset = m.preset;
+                        memory_bytes = m.memoryBytes;
+                      };
+                    in
+                    {
+                      ttl = m.ttl;
+                      useModelName = m.target;
+                      checkEndpoint = m.checkEndpoint;
+                      cmd = mkLoomCmd {
+                        inherit (m)
+                          modelPath
+                          preset
+                          device
+                          memoryBytes
+                          extraFlags
+                          ;
+                      };
+                    }
+                    // lib.optionalAttrs (metadata != { }) { inherit metadata; }
+                    // lib.optionalAttrs (m.env != [ ]) { inherit (m) env; }
+                  ) cfg.models;
 
-                generativeMembers = lib.mapAttrsToList (alias: _m: alias) (
-                  lib.filterAttrs (_alias: m: m.group == "generative") cfg.models
+                  generativeMembers = lib.mapAttrsToList (alias: _m: alias) (
+                    lib.filterAttrs (_alias: m: m.group == "generative") cfg.models
+                  );
+                  embeddingsMembers = lib.mapAttrsToList (alias: _m: alias) (
+                    lib.filterAttrs (_alias: m: m.group == "embeddings") cfg.models
+                  );
+                  compiledGroups =
+                    lib.optionalAttrs (generativeMembers != [ ]) {
+                      generative = {
+                        swap = true;
+                        exclusive = true;
+                        members = generativeMembers;
+                      };
+                    }
+                    // lib.optionalAttrs (embeddingsMembers != [ ]) {
+                      embeddings = {
+                        swap = false;
+                        exclusive = false;
+                        members = embeddingsMembers;
+                      };
+                    };
+                in
+                llamaSwapFormat.generate "llama-swap.yml" (
+                  {
+                    models = compiledModels;
+                  }
+                  // lib.optionalAttrs (compiledGroups != { }) { groups = compiledGroups; }
                 );
-                embeddingsMembers = lib.mapAttrsToList (alias: _m: alias) (
-                  lib.filterAttrs (_alias: m: m.group == "embeddings") cfg.models
-                );
-              in
-              llamaSwapFormat.generate "llama-swap.yml" {
-                models = compiledModels;
-                groups = {
-                  generative = {
-                    swap = true;
-                    exclusive = true;
-                    members = generativeMembers;
-                  };
-                  embeddings = {
-                    swap = false;
-                    exclusive = false;
-                    members = embeddingsMembers;
-                  };
+            in
+            {
+              xdg.configFile."llama-swap.yml".source = llamaSwapConfig;
+
+              # User-level proxy service. Loopback-only: local clients (SillyTavern,
+              # coding agents, CLI) reach it on 127.0.0.1:8080.
+              systemd.user.services.llama-swap = {
+                Unit = {
+                  Description = "llama-swap — on-demand model swapping proxy";
+                  X-Restart-Triggers = [ "${llamaSwapConfig}" ];
+                };
+                Service = {
+                  Type = "simple";
+                  ExecStart = "${pkgs.llama-swap}/bin/llama-swap -config %h/.config/llama-swap.yml -listen 127.0.0.1:8080";
+                  Restart = "on-failure";
+                  RestartSec = 2;
+                };
+                Install = {
+                  WantedBy = [ "default.target" ];
                 };
               };
-
-            # Declarative per-model sampling and reasoning defaults for hipfire.
-            # Authoritative server fallbacks compiled from cfg.models.
-            home.file.".hipfire/models.toml".source =
-              let
-                modelEntries = lib.listToAttrs (
-                  lib.concatMap (
-                    m:
-                    let
-                      samplingOverrides = lib.mapAttrs' (k: v: lib.nameValuePair "generation.${k}" v) (
-                        lib.filterAttrs (_k: v: v != null) m.sampling
-                      );
-                      reasoningOverrides = lib.mapAttrs' (k: v: lib.nameValuePair "reasoning.${k}" v) (
-                        lib.filterAttrs (_k: v: v != null) m.reasoning
-                      );
-                      overrides = samplingOverrides // reasoningOverrides;
-                    in
-                    if overrides != { } then
-                      [
-                        (lib.nameValuePair m.target { inherit overrides; })
-                      ]
-                    else
-                      [ ]
-                  ) (builtins.attrValues cfg.models)
-                );
-              in
-              hipfireTomlFormat.generate "models.toml" {
-                schema_version = 1;
-                models = modelEntries;
-              };
-
-            # User-level proxy service. Loopback-only: local clients (SillyTavern,
-            # coding agents, CLI) reach it on 127.0.0.1:8080.
-            systemd.user.services.llama-swap = {
-              Unit = {
-                Description = "llama-swap — on-demand model swapping proxy";
-              };
-              Service = {
-                Type = "simple";
-                ExecStart = "${pkgs.llama-swap}/bin/llama-swap -config %h/.config/llama-swap.yml -listen 127.0.0.1:8080";
-                Restart = "on-failure";
-                RestartSec = 2;
-              };
-              Install = {
-                WantedBy = [ "default.target" ];
-              };
-            };
-          }
+            }
+          )
         ];
       };
     };
