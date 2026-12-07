@@ -11,6 +11,7 @@ let
     radeon-developer-tool-suite = ./radeon-developer-tool-suite;
     tandem = ./tandem;
     antigravity-usage-monitor = ./antigravity-usage-monitor;
+    antigravity-atom = ./antigravity-atom;
   };
 in
 {
