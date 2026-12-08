@@ -29,11 +29,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796511326,
-        "narHash": "sha256-9BlbO3JsspXUnh/dZ4+RfC66DzaessAFBnlAXPfXxBw=",
+        "lastModified": 1796707918,
+        "narHash": "sha256-Uf5n/fdlHEgmbB5sPccnhdPqvfRGKzWpecqe+zRRE5A=",
         "owner": "Hy4ri",
         "repo": "antigravity-flake",
-        "rev": "30a64beb58e076ae6398b32b74aa386b28a890bd",
+        "rev": "d65300ba258c38079508d059c024febdcd701add",
         "type": "github"
       },
       "original": {
@@ -49,11 +49,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796570985,
-        "narHash": "sha256-XFpYmx1fDtbrSLUCM8wkFMEF6KcBucv6P6m8UPwCosg=",
+        "lastModified": 1796667694,
+        "narHash": "sha256-8SzeSOr/TqPfICWb0XrK2DNBUkZDsjomrTKFSVYevsk=",
         "owner": "Wyze3306",
         "repo": "BedrockOnLinux",
-        "rev": "be0738039486d43b3625c63b175f847c6aa04b5b",
+        "rev": "2e2ff1b82bb0b642ac42b3f8a2c95e25276235d1",
         "type": "github"
       },
       "original": {
@@ -93,7 +93,7 @@
         ]
       },
       "locked": {
-        "lastModified": 1793803667,
+        "lastModified": 1796726106,
         "narHash": "sha256-87BiF8sfrhNSGw4d3E3xyO2+e58ul4rhV9alWpe7M4k=",
         "path": "/home/nnon/Projects/github.com/lithinnon/bullvpn",
         "type": "path"
@@ -112,11 +112,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1796563011,
-        "narHash": "sha256-E2sry2tQ36NKNJRw9ggH866TuDv3V/ueMsF51C4Tf98=",
+        "lastModified": 1796695947,
+        "narHash": "sha256-KrhruQyfm7n1REZcPpTv/f/SplDM5ZaUk1oLeFFeLJU=",
         "owner": "chaotic-cx",
         "repo": "nyx",
-        "rev": "02a2808eaaf3c2c57bd9735a37edab17d1e001cd",
+        "rev": "00887b2ff91b8ee225944118255c046038700215",
         "type": "github"
       },
       "original": {
@@ -156,11 +156,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796609912,
-        "narHash": "sha256-RQp5uxd8PbL1RBujv30e9VADHJ8kC2N02xT7TOV+0nk=",
+        "lastModified": 1796700791,
+        "narHash": "sha256-pEbf5k6aiCL19ujA6R4eM7uFfNsBdR8MJ/8uFzmSr9w=",
         "owner": "aaddrick",
         "repo": "claude-desktop-debian",
-        "rev": "79407180a60a72fcc6021bb8823b3a8d0936bd23",
+        "rev": "d5d0c137a948b4db22907a32dd2eda5160e75bbb",
         "type": "github"
       },
       "original": {
@@ -176,11 +176,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796718620,
-        "narHash": "sha256-NyD9ouHprhdar8B0OUO1XUQdlbFVrbklFfKiHEGU2C8=",
+        "lastModified": 1796718865,
+        "narHash": "sha256-NhnZar2KQynvSwH3lbwWOQ0/AHoRsMSNL+e6HeF3tdA=",
         "owner": "lithinnon",
         "repo": "conduct",
-        "rev": "48eb6ae2a48a4e51bb131cb6db35a264b6ed90be",
+        "rev": "c48714011f140a91da4ed2941667b854b2b3e916",
         "type": "github"
       },
       "original": {
@@ -231,11 +231,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796026689,
-        "narHash": "sha256-D95UsazXHYGv3cCKoiKAdkWttY+IewbtrCy1IB/b7rQ=",
+        "lastModified": 1796676218,
+        "narHash": "sha256-EyuYIgWgkbFl8xgHlIFr/5bZLhodge8AYVWKnc/bGm8=",
         "owner": "nix-community",
         "repo": "disko",
-        "rev": "b4b178f363e2e301a6137d734414b1c0182690aa",
+        "rev": "4c5311618475463ea759d4a6f8db95e135e665e4",
         "type": "github"
       },
       "original": {
@@ -322,11 +322,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796531898,
-        "narHash": "sha256-qbubcicmDsxsUVthUv5WFdfAdWdFfyQmlPjSkFQ4MZs=",
+        "lastModified": 1796710576,
+        "narHash": "sha256-CtXp+8J+20o1ujJIWB8DDrRlKYeEKhdS8BHajrOI93E=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "f06f91ad43ac40f9919a32d671feff3777260870",
+        "rev": "8eb1f6c4d3ab977a0d154dd4f057cdebefaacc1e",
         "type": "github"
       },
       "original": {
@@ -413,11 +413,11 @@
     "loom-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1796614167,
-        "narHash": "sha256-7jbshZ1fGJ2KnTdc3oYMXXVl4gvlE+Co/X1uAtdO27k=",
+        "lastModified": 1796656044,
+        "narHash": "sha256-e7jWTxH8yMODU4Tsz/oldbfP6WMKbqVa4aLfAt7685I=",
         "owner": "loom-fun",
         "repo": "loom-skills",
-        "rev": "289fb75eee54bbd66848d9ce16270b98bb46e451",
+        "rev": "f47044f994c156a0ef5bfa46bfa41f3461f0595c",
         "type": "github"
       },
       "original": {
@@ -429,11 +429,11 @@
     "mattpocock-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1796585734,
-        "narHash": "sha256-daiUHObdufJkNMlB8NIAgWi2yRfehfxbUdFAYJo5Ivo=",
+        "lastModified": 1796721584,
+        "narHash": "sha256-s94/7q35fb6EYrElqOZpOhc2SgxzG1WYgCCIiya75yM=",
         "owner": "mattpocock",
         "repo": "skills",
-        "rev": "3e16bfae7f8810fc16e49adce5e7fe0773c79762",
+        "rev": "9169c92c5e536f285f006f878095963b4afc675e",
         "type": "github"
       },
       "original": {
@@ -484,11 +484,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796539930,
-        "narHash": "sha256-u6UTlw49vrOo8rW6hwSaTkharoI5+KwEY1kHZm8nnp8=",
+        "lastModified": 1796725981,
+        "narHash": "sha256-gyU51a5OClaKFWZJSKzLiwmSTuSbPvdyOvkboeiBtSE=",
         "owner": "nix-community",
         "repo": "nix-vscode-extensions",
-        "rev": "4897c215f6b79fb4eff6a26637a90312c806d806",
+        "rev": "ec4826f478d712466d55a1ba97ddaf5644fae52b",
         "type": "github"
       },
       "original": {
@@ -693,11 +693,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796303628,
-        "narHash": "sha256-iTiR9jR4eQz71CPCpaVSbSRzKqRfwcEDDriQ+GNHLio=",
+        "lastModified": 1796436265,
+        "narHash": "sha256-FvrkC+tXHYwaAMUzBfKDwbQIvxBHfwhRmUEOt8Tr8gc=",
         "owner": "Mic92",
         "repo": "sops-nix",
-        "rev": "d797e27c9d03344ffafabb8552549441517b04df",
+        "rev": "c60841d57ffe90c58b845298e873b63cca15afdd",
         "type": "github"
       },
       "original": {
