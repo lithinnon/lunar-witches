@@ -26,3 +26,5 @@
     - Removed `hipfire` completely from `flake.nix`, `flake.lock`, and `modules/suites/ai/local.nix`; rewrote `suite-ai-local` for pure AMD Loom + `llama-swap` (`mkLoomCmd`, `/readyz`, `X-Restart-Triggers`) serving `coding/inkling-2-mini` (`Inkling-2-Mini`, `chat-16gb`, `20500000000` bytes), verified live on `:8080`. Gen 383 live.
 153. **Add `creative/artemis-31b-v1.2` Loom Model & XDG-Relative Paths (`5c70d43`):**
     - Added `creative/artemis-31b-v1.2` (`TheDrummer/Artemis-31B-v1.2-GSQ-RCO`, `chat`, `filters.stripParams = "reasoning, reasoning_effort"`) alongside `coding/inkling-2-mini` in exclusive `generative` group (`swap: true`, `exclusive: true`); resolved `modelPath` via `$XDG_DATA_HOME/loom/models` (no hardcoded `/home/nnon`). Gen 384 live.
+154. **Configure Local Loom Provider (`coding/inkling-2-mini`) in Pi (`b3a8810`):**
+    - Added `providers.local` (`http://127.0.0.1:8080/v1`, `coding/inkling-2-mini`, 131K ctx / 32K maxTokens, full 7-level `thinkingLevelMap`) to `modules/suites/ai/pi.nix`; verified live with `pi --provider local --model coding/inkling-2-mini`. Gen 386 live.
