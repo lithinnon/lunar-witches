@@ -53,6 +53,10 @@
               lib.attrNames config.home-manager.users.nnon.systemd.user.services
             );
             ctl = verb: "-${pkgs.systemd}/bin/systemctl --user -M nnon@ ${verb} ${lib.escapeShellArgs units}";
+            wakeScript = pkgs.writeShellScript "rclone-mounts-wake" ''
+              ${pkgs.networkmanager}/bin/nm-online -q -t 20 || true
+              ${pkgs.systemd}/bin/systemctl --user -M nnon@ start --no-block ${lib.escapeShellArgs units} || true
+            '';
           in
           lib.mkIf (units != [ ]) {
             description = "Unmount nnon's rclone FUSE mounts across sleep";
@@ -62,9 +66,10 @@
             serviceConfig = {
               Type = "oneshot";
               RemainAfterExit = true;
-              TimeoutSec = "15s";
+              TimeoutStartSec = "15s";
+              TimeoutStopSec = "30s";
               ExecStart = ctl "stop";
-              ExecStop = ctl "start --no-block";
+              ExecStop = "${wakeScript}";
             };
           };
 
