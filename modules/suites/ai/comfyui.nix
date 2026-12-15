@@ -2,7 +2,7 @@
 #
 # Declarative ComfyUI backed by therock.lib.pytorchProject:
 #   * Shares the host's exact /nix/store ROCm runtime (config.therock.gfx)
-#   * PyTorch Cross Attention (AOTriton SDPA) + Comfy Kitchen (Triton backend)
+#   * Comfy Kitchen HIP INT8 Attention + Triton backend (+ AOTriton experimental SDPA fallback)
 #   * Exposes `comfyui` CLI launcher + on-demand `comfyui.service` user unit
 #     (never auto-started at boot; zero idle VRAM/CPU wakeups per ADR 0019)
 { ... }:
@@ -53,9 +53,9 @@
       comfyVenv = comfyProject.lib.venv config.therock.gfx;
 
       linkCustomNodes = lib.concatStringsSep "\n" (
-        lib.mapAttrsToList (name: path: ''
-          ln -sfn ${lib.escapeShellArg (toString path)} "$base_dir/custom_nodes/${name}"
-        '') cfg.customNodes
+        lib.mapAttrsToList (
+          name: path: "ln -sfn ${lib.escapeShellArg "${path}"} \"$base_dir/custom_nodes/${name}\"\n"
+        ) cfg.customNodes
       );
 
       backendPort = cfg.port + 1;
@@ -78,6 +78,7 @@
           pkgs.ffmpeg
         ];
         text = ''
+          export TORCH_ROCM_AOTRITON_ENABLE_EXPERIMENTAL=1
           base_dir="''${COMFYUI_BASE_DIR:-''${XDG_DATA_HOME:-$HOME/.local/share}/comfyui}"
           mkdir -p "$base_dir/custom_nodes"
           ${linkCustomNodes}
@@ -85,8 +86,16 @@
             --base-directory "$base_dir" \
             --listen ${lib.escapeShellArg cfg.listen} \
             --port ${toString cfg.port} \
-            ${lib.escapeShellArgs cfg.extraArgs} \
+            ${lib.escapeShellArgs (cfg.extraArgs ++ lib.optionals cfg.enableManager [ "--enable-manager" ])} \
             "$@"
+        '';
+      };
+
+      comfyMcpBin = pkgs.writeShellApplication {
+        name = "comfy-mcp";
+        text = ''
+          export PATH="${comfyVenv}/bin:$PATH"
+          exec ${comfyVenv}/bin/comfy-mcp "$@"
         '';
       };
     in
@@ -117,9 +126,8 @@
         extraArgs = lib.mkOption {
           type = lib.types.listOf lib.types.str;
           default = [
-            "--use-pytorch-cross-attention"
+            "--use-ck-attention"
             "--enable-triton-backend"
-            # ~18 GiB UMA cap (22.37 GiB TTM - 4.4 GiB reserved ≈ 18.0 GiB)
             "--reserve-vram"
             "4.4"
             "--disable-smart-memory"
@@ -133,6 +141,10 @@
             "--disable-product-tips"
           ];
           description = "Default CLI flags passed to ComfyUI main.py.";
+        };
+
+        enableManager = lib.mkEnableOption "ComfyUI-Manager (install/update/remove custom nodes)" // {
+          default = true;
         };
 
         customNodes = lib.mkOption {
@@ -175,7 +187,10 @@
               comfyDataDir = "${hmConfig.xdg.dataHome}/comfyui";
             in
             {
-              home.packages = [ comfyuiBin ];
+              home.packages = [
+                comfyuiBin
+                comfyMcpBin
+              ];
 
               home.file."ComfyUI".source = hmConfig.lib.file.mkOutOfStoreSymlink comfyDataDir;
 

@@ -39,6 +39,23 @@ dependencies = [
   "pydantic-settings~=2.0",
   "PyOpenGL>=3.1.8",
   "comfy-angle",
+  # ComfyUI-Manager dependencies (see manager_requirements.txt)
+  "comfyui-manager==4.5",
+  "GitPython",
+  "PyGithub",
+  "matrix-nio",
+  "huggingface-hub",
+  "typer",
+  "rich",
+  "typing-extensions",
+  "toml",
+  "uv",
+  "chardet",
+  "packaging",
+  "nh3>=0.3.7",
+  # Declarative ComfyUI MCP server (replaces runtime uvx)
+  "comfy-mcp",
+  "comfy-cli>=1.14.0",
 ]
 
 [tool.uv]

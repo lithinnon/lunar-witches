@@ -122,6 +122,16 @@ let
         gfx = "gfx1151";
       };
 
+      suites.ai.comfyui.customNodes.ComfyUI-Anima-Ref-Adapter = pkgs.fetchFromGitHub {
+        owner = "ArcAnima";
+        repo = "ComfyUI-Anima-Ref-Adapter";
+        rev = "f02d54dd34593b4d4ce27b38de2a996049aeac58";
+        hash = "sha256-MT1pRNOhG1hVoeSR5nq7c7GrkN0J+jOBJgjzwCrbSTk=";
+      };
+      suites.ai.comfyui.customNodes.ComfyUI-Anima-Triton-AdaLN = ../../pkgs/comfyui/anima-triton-adaln;
+      suites.ai.comfyui.customNodes.ComfyUI-Anima-29B-LLLite-Remap =
+        ../../pkgs/comfyui/anima-29b-lllite-remap;
+
       suites.desktop.plasma.sddm.background = ./assets/sddm-wallpaper.png;
     })
   ];
