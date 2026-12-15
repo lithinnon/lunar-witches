@@ -55,3 +55,7 @@ result
 
 # Agent handover ledger: local-only session state (AGENTS.md section 3)
 /HANDOFF.md
+
+# Python bytecode caches
+__pycache__/
+*.py[cod]
