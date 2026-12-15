@@ -42,7 +42,7 @@ let
     self.nixosModules.suite-education-kafae
     self.nixosModules.suite-gaming
     self.nixosModules.suite-ai-rocm
-    self.nixosModules.suite-ai-claude
+    #self.nixosModules.suite-ai-claude
     self.nixosModules.suite-ai-antigravity
     self.nixosModules.suite-ai-skills
     self.nixosModules.suite-ai-pi
@@ -86,10 +86,10 @@ let
       home-manager.extraSpecialArgs = { inherit inputs self; };
 
       # Machine-Specific Parameters for 32GB RAM Strix Halo
-      # 5,862,940 pages == 24,014,602,240 bytes (approx 22.365 GiB / 24.014 GB)
+      # 5,494,196 pages == 22,504,226,816 bytes (approx 20.959 GiB / 22.504 GB)
       hardware.amdgpu.integrated = {
         enable = true;
-        ttmPagesLimit = 5862940;
+        ttmPagesLimit = 5494196;
         overrideGfxVersion = "11.5.1";
         rocmArch = "gfx1151";
       };
