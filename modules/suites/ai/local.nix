@@ -140,24 +140,30 @@
           );
           default = {
             "coding/inkling-2-mini" = {
-              target = "Inkling-2-Mini";
-              modelPath = "inkling-2-mini-loom";
-              preset = "chat-16gb";
-              device = "amdgpu://?completion_spin_ns=4294967295";
+              target = "Inkling-2-Mini-Uncensored-Ortho-GSQ-RCO-Loom-KVarN-K4V2";
+              modelPath = "inkling-2-mini-uncensored-ortho-gsq-rco-loom-kvarn-k4v2";
+              preset = "chat-128k";
+              device = "amdgpu";
               memoryBytes = 20500000000;
               group = "generative";
               ttl = 1200;
             };
 
-            "creative/artemis-31b-v1.2" = {
-              target = "TheDrummer/Artemis-31B-v1.2-GSQ-RCO";
-              modelPath = "artemis-31b-v1.2-gsq-rco-loom";
+            "creative/g4-meromero-26b-a4b" = {
+              target = "G4-MeroMero-26B-A4B-Heretic-Loom-SWA64K";
+              modelPath = "g4-meromero-26b-a4b-heretic-loom-swa64k";
               preset = "chat";
-              device = "amdgpu://?completion_spin_ns=4294967295";
-              memoryBytes = 20500000000;
+              device = "amdgpu";
+              memoryBytes = 22000000000;
               group = "generative";
               ttl = 1200;
-              filters.stripParams = "reasoning, reasoning_effort";
+              filters = {
+                stripParams = "reasoning, reasoning_effort";
+                setParams = {
+                  min_p = 0.05;
+                  top_k = 64;
+                };
+              };
             };
           };
         };
