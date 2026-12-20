@@ -229,7 +229,9 @@ class CliphistMenuApp(Gtk.Application):
         self.manage_bar: Gtk.Box | None = None
         self.confirm_bar: Gtk.Box | None = None
         self.hint_lbl: Gtk.Label | None = None
+        self.scroller: Gtk.ScrolledWindow | None = None
         self.listbox: Gtk.ListBox | None = None
+        self._scroll_tick_id = 0
 
     def do_activate(self) -> None:
         provider = Gtk.CssProvider()
@@ -316,6 +318,7 @@ class CliphistMenuApp(Gtk.Application):
         scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scroller.set_min_content_height(340)
         scroller.set_max_content_height(460)
+        self.scroller = scroller
         listbox = Gtk.ListBox()
         listbox.add_css_class("clip-list")
         listbox.set_selection_mode(Gtk.SelectionMode.SINGLE)
@@ -516,6 +519,7 @@ class CliphistMenuApp(Gtk.Application):
                 self.listbox.select_row(target_row)
                 if self.managing and self.search is not None and not self.search.has_focus():
                     target_row.grab_focus()
+                self._queue_scroll_to_selected()
 
     def _activate_selected(self) -> None:
         if self.listbox is None:
@@ -544,6 +548,43 @@ class CliphistMenuApp(Gtk.Application):
                 pass
         self.quit()
 
+    def _scroll_to_selected(self) -> bool:
+        if self.scroller is None or self.listbox is None:
+            return False
+        row = self.listbox.get_selected_row()
+        if row is None or not row.get_mapped():
+            return False
+        adj = self.scroller.get_vadjustment()
+        if adj is None or adj.get_page_size() <= 0:
+            return False
+        if row.get_index() == 0:
+            adj.set_value(adj.get_lower())
+            return True
+        if row.get_height() <= 0:
+            return False
+        ok, bounds = row.compute_bounds(self.listbox)
+        if not ok or bounds.get_height() <= 0:
+            return False
+        pad = 2.0
+        top = max(adj.get_lower(), bounds.get_y() - pad)
+        bottom = min(adj.get_upper(), bounds.get_y() + bounds.get_height() + pad)
+        adj.clamp_page(top, bottom)
+        return True
+
+    def _queue_scroll_to_selected(self) -> None:
+        if self.listbox is None or self._scroll_tick_id:
+            return
+        attempts = [0]
+
+        def on_tick(_widget: Gtk.Widget, _clock: Gdk.FrameClock) -> bool:
+            attempts[0] += 1
+            if self._scroll_to_selected() or attempts[0] >= 6:
+                self._scroll_tick_id = 0
+                return GLib.SOURCE_REMOVE
+            return GLib.SOURCE_CONTINUE
+
+        self._scroll_tick_id = self.listbox.add_tick_callback(on_tick)
+
     def _move_sel(self, delta: int) -> None:
         if self.listbox is None or not self.visible_entries:
             return
@@ -554,6 +595,8 @@ class CliphistMenuApp(Gtk.Application):
         if target is not None:
             self.listbox.select_row(target)
             target.grab_focus() if self.managing else None
+            if not self._scroll_to_selected():
+                self._queue_scroll_to_selected()
 
     def _on_key(
         self, _ctrl: Gtk.EventControllerKey, keyval: int, _keycode: int, state: Gdk.ModifierType
