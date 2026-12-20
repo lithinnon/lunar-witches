@@ -146,6 +146,14 @@ def niri_outputs_json() -> dict:
         return {}
 
 
+def niri_focused_output_name() -> str | None:
+    try:
+        raw = subprocess.check_output([NIRI, "msg", "--json", "focused-output"], text=True)
+        return json.loads(raw).get("name")
+    except Exception:
+        return None
+
+
 def active_mirror_target() -> tuple[str, str] | None:
     """Return (source, target) if a wl-mirror process is running, else None."""
     for proc in Path("/proc").iterdir():
@@ -278,7 +286,7 @@ class DisplayOsdApp(Gtk.Application):
             ("mirror_int", "󰹑", "Mirror → Int", f"{self.external or '—'} on {self.internal}", bool(self.external)),
         ]
         self.chosen_mode: str | None = None
-        self.buttons: list[Gtk.Button] = []
+        self.button_groups: list[list[Gtk.Button]] = []
         enabled_indices = [i for i, m in enumerate(self.modes) if m[4]]
         self.selected = next(
             (i for i, m in enumerate(self.modes) if m[0] == self.active_mode and m[4]),
@@ -301,15 +309,7 @@ class DisplayOsdApp(Gtk.Application):
             return "external"
         return "internal"
 
-    def do_activate(self) -> None:
-        provider = Gtk.CssProvider()
-        provider.load_from_data(CSS.encode("utf-8"))
-        Gtk.StyleContext.add_provider_for_display(
-            Gdk.Display.get_default(),
-            provider,
-            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
-        )
-
+    def _build_window(self, monitor: Gdk.Monitor | None, exclusive_kbd: bool) -> Gtk.ApplicationWindow:
         win = Gtk.ApplicationWindow(application=self)
         win.set_title("niri-display-osd")
         win.set_decorated(False)
@@ -317,8 +317,13 @@ class DisplayOsdApp(Gtk.Application):
         LayerShell.init_for_window(win)
         LayerShell.set_namespace(win, "niri-display-osd")
         LayerShell.set_layer(win, LayerShell.Layer.OVERLAY)
+        if monitor is not None:
+            LayerShell.set_monitor(win, monitor)
         LayerShell.set_exclusive_zone(win, 0)
-        LayerShell.set_keyboard_mode(win, LayerShell.KeyboardMode.EXCLUSIVE)
+        LayerShell.set_keyboard_mode(
+            win,
+            LayerShell.KeyboardMode.EXCLUSIVE if exclusive_kbd else LayerShell.KeyboardMode.NONE,
+        )
 
         shell = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
         shell.add_css_class("osd-shell")
@@ -340,6 +345,7 @@ class DisplayOsdApp(Gtk.Application):
         shell.append(header)
 
         row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        group: list[Gtk.Button] = []
         for idx, (mode_id, glyph, label, desc, enabled) in enumerate(self.modes):
             btn = Gtk.Button()
             btn.add_css_class("mode-card")
@@ -368,8 +374,9 @@ class DisplayOsdApp(Gtk.Application):
 
             btn.set_child(inner)
             btn.connect("clicked", lambda _b, mid=mode_id: self.choose(mid))
-            self.buttons.append(btn)
+            group.append(btn)
             row.append(btn)
+        self.button_groups.append(group)
         shell.append(row)
 
         footer = Gtk.Label(label="Click or press 1–5  ·  ←/→ + Enter  ·  Esc cancel")
@@ -377,20 +384,47 @@ class DisplayOsdApp(Gtk.Application):
         footer.set_halign(Gtk.Align.CENTER)
         shell.append(footer)
 
-        self._update_selected()
-
         key_ctrl = Gtk.EventControllerKey()
         key_ctrl.connect("key-pressed", self.on_key_pressed)
         win.add_controller(key_ctrl)
 
-        win.present()
+        return win
+
+    def do_activate(self) -> None:
+        display = Gdk.Display.get_default()
+        provider = Gtk.CssProvider()
+        provider.load_from_data(CSS.encode("utf-8"))
+        Gtk.StyleContext.add_provider_for_display(
+            display,
+            provider,
+            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
+        )
+
+        monitors_model = display.get_monitors()
+        monitors = [monitors_model.get_item(i) for i in range(monitors_model.get_n_items())]
+        if not monitors:
+            win = self._build_window(None, True)
+            self._update_selected()
+            win.present()
+            return
+
+        focused = niri_focused_output_name()
+        kbd_idx = next(
+            (i for i, m in enumerate(monitors) if focused and m.get_connector() == focused),
+            0,
+        )
+        windows = [self._build_window(mon, i == kbd_idx) for i, mon in enumerate(monitors)]
+        self._update_selected()
+        for win in windows:
+            win.present()
 
     def _update_selected(self) -> None:
-        for i, btn in enumerate(self.buttons):
-            if i == self.selected:
-                btn.add_css_class("selected")
-            else:
-                btn.remove_css_class("selected")
+        for group in self.button_groups:
+            for i, btn in enumerate(group):
+                if i == self.selected:
+                    btn.add_css_class("selected")
+                else:
+                    btn.remove_css_class("selected")
 
     def _step(self, delta: int) -> None:
         n = len(self.modes)
