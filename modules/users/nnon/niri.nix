@@ -122,6 +122,15 @@ let
       "Keybindings" \
       "Mod+Shift+/ -> Keydeck  ·  Mod+P -> Display  ·  Mod+S -> Deck"
   '';
+
+  # Qt6ct dark palette matching Waybar/Fuzzel/Mako/Ghostty (#14161b / #1e222a / #84fad8).
+  # Columns follow QPalette::ColorRole order (21 entries).
+  lunarDarkQtColors = pkgs.writeText "lunar-dark.conf" ''
+    [ColorScheme]
+    active_colors=#ffe6ebf5, #ff1e222a, #ff353d4d, #ff262d3a, #ff101216, #ff2c3545, #ffe6ebf5, #ffffffff, #ffe6ebf5, #ff14161b, #ff181b22, #ff0d0f12, #ff84fad8, #ff14161b, #ff84fad8, #ff6bc8b0, #ff1b1f27, #ff14161b, #ff1e222a, #ffe6ebf5, #808b93a7
+    disabled_colors=#ff6c7487, #ff1b1f27, #ff2c3545, #ff232833, #ff101216, #ff262d3a, #ff6c7487, #ff8b93a7, #ff6c7487, #ff14161b, #ff181b22, #ff0d0f12, #ff2c3545, #ff6c7487, #ff549c89, #ff457a6d, #ff1b1f27, #ff14161b, #ff1e222a, #ff8b93a7, #606c7487
+    inactive_colors=#ffc5ccd9, #ff1e222a, #ff303746, #ff242a36, #ff101216, #ff29303f, #ffc5ccd9, #ffe6ebf5, #ffc5ccd9, #ff14161b, #ff181b22, #ff0d0f12, #ff2c3545, #ffe6ebf5, #ff84fad8, #ff6bc8b0, #ff1b1f27, #ff14161b, #ff1e222a, #ffe6ebf5, #808b93a7
+  '';
 in
 lib.mkIf enabled {
   home.packages = [
@@ -172,6 +181,21 @@ lib.mkIf enabled {
       highlight-current-line = true;
     };
   };
+
+  # Enforce dark theme across all Qt6 apps (KeePassXC, nomacs, KDE Connect, etc.) in Niri
+  # without affecting Plasma's native KDE platform theme during Phase 1 coexistence.
+  xdg.configFile."qt6ct/qt6ct.conf".text = ''
+    [Appearance]
+    color_scheme_path=${lunarDarkQtColors}
+    custom_palette=true
+    icon_theme=breeze-dark
+    standard_dialogs=default
+    style=Fusion
+
+    [Fonts]
+    fixed="JetBrainsMono Nerd Font,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+    general="Noto Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+  '';
 
   # Nemo right-click "Copy Location" action
   xdg.dataFile."nemo/actions/copy-path.nemo_action".text = ''
@@ -557,6 +581,7 @@ lib.mkIf enabled {
     environment {
         NIXOS_OZONE_WL "1"
         QT_QPA_PLATFORM "wayland;xcb"
+        QT_QPA_PLATFORMTHEME "qt6ct"
         XDG_CURRENT_DESKTOP "niri"
     }
 
@@ -570,6 +595,7 @@ lib.mkIf enabled {
       else
         ''spawn-at-startup "nm-applet" "--indicator"''
     }
+    spawn-at-startup "swaybg" "-m" "fill" "-i" "/home/nnon/Sync/Marie-Eve Assets/Extended Illustrations/screens/16.10/fractal25.bsky.3lq5rmlz2qs2i_upscayl_4x_digital-art-4x.webp"
     spawn-at-startup "waybar"
     spawn-at-startup "mako"
     spawn-at-startup "${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1"

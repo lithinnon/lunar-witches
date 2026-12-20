@@ -70,6 +70,7 @@
           polkit_gnome
           swayidle
           swaylock
+          swaybg
           udiskie
           wl-mirror
           niri-keydeck
@@ -83,8 +84,9 @@
           networkmanagerapplet
           blueman
 
-          # Dark GTK theming
+          # Dark GTK & Qt6 theming
           adw-gtk3
+          qt6Packages.qt6ct
 
           # Daily GUI applications (WM-friendly replacements)
           ghostty
