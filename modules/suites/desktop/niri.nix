@@ -63,6 +63,7 @@
         # Trash, MTP, thumbnails, and removable mounts for Nemo + udiskie.
         services.gvfs.enable = true;
         services.udisks2.enable = true;
+        services.blueman.enable = true;
         programs.dconf.enable = true;
 
         # Carry over regional formats previously managed via ~/.config/plasma-localerc.

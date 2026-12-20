@@ -834,6 +834,10 @@ lib.mkIf enabled {
         Mod+End hotkey-overlay-title="Last column" { focus-column-last; }
         Mod+Ctrl+H hotkey-overlay-title="Focus monitor left" { focus-monitor-left; }
         Mod+Ctrl+L hotkey-overlay-title="Focus monitor right" { focus-monitor-right; }
+        Mod+WheelScrollDown cooldown-ms=150 hotkey-overlay-title="Focus column right (scroll)" { focus-column-right; }
+        Mod+WheelScrollUp cooldown-ms=150 hotkey-overlay-title="Focus column left (scroll)" { focus-column-left; }
+        Mod+WheelScrollRight cooldown-ms=150 hotkey-overlay-title=null { focus-column-right; }
+        Mod+WheelScrollLeft cooldown-ms=150 hotkey-overlay-title=null { focus-column-left; }
 
         // Layout
         Mod+Shift+H hotkey-overlay-title="Move column left" { move-column-left; }
