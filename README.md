@@ -71,6 +71,7 @@ Detailed root cause analyses, failure timelines, and declarative remediations fo
 
 - [`2026-10-06-fwupd-polkit-activation-race.md`](./postmortems/2026-10-06-fwupd-polkit-activation-race.md): Race condition between `polkit.service` and `fwupd.service` during switch activation causing exit code 4.
 - [`2026-10-09-amdxdna-ring-buffer-eagain.md`](./postmortems/2026-10-09-amdxdna-ring-buffer-eagain.md): AMDXDNA driver ring buffer allocation failure (`err=-11 EAGAIN`) due to PAM/systemd locked memory (`RLIMIT_MEMLOCK`) limits.
+- [`2026-12-20-niri-coexistence-kwallet-cookie-loss.md`](./postmortems/2026-12-20-niri-coexistence-kwallet-cookie-loss.md): Niri Phase 1 coexistence missing `pam_kwallet_init` (double `ksecretd` → permanent Brave `v11` cookie purge), rounded `99.990 Hz` fallback, diagnostic mistakes, and scope drift.
 
 ---
 
