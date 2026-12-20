@@ -17,6 +17,9 @@ let
   mutedHex = "#8b93a7";
   dangerHex = "#ff6b7a";
 
+  # Exact Plasma desktop/screen-locker wallpaper (~/.config/kscreenlockerrc)
+  wallpaperPath = "/home/nnon/Sync/Marie-Eve Assets/Extended Illustrations/screens/16.10/fractal25.bsky.3lq5rmlz2qs2i_upscayl_4x_digital-art-4x.webp";
+
   lidSyncScript = pkgs.writeShellScriptBin "niri-lid-sync" ''
     set -euo pipefail
     mode="''${1:-open}"
@@ -441,6 +444,8 @@ lib.mkIf enabled {
   programs.swaylock = {
     enable = true;
     settings = {
+      image = wallpaperPath;
+      scaling = "fill";
       color = "14161b";
       inside-color = "1e222a";
       inside-clear-color = "1e222a";
@@ -770,7 +775,7 @@ lib.mkIf enabled {
       else
         ''spawn-at-startup "nm-applet" "--indicator"''
     }
-    spawn-at-startup "swaybg" "-m" "fill" "-i" "/home/nnon/Sync/Marie-Eve Assets/Extended Illustrations/screens/16.10/fractal25.bsky.3lq5rmlz2qs2i_upscayl_4x_digital-art-4x.webp"
+    spawn-at-startup "swaybg" "-m" "fill" "-i" "${wallpaperPath}"
     spawn-at-startup "waybar"
     spawn-at-startup "mako"
     spawn-at-startup "${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1"

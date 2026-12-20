@@ -15,6 +15,28 @@
       ];
 
       config = {
+        # Upstream swaylock wraps GDK_PIXBUF_MODULE_FILE to librsvg's cache only,
+        # which lacks webp-pixbuf-loader. Match swaybg's postInstall pattern so
+        # Plasma's .webp screen-locker background loads everywhere (system + HM).
+        nixpkgs.overlays = [
+          (final: prev: {
+            swaylock = prev.swaylock.overrideAttrs (old: {
+              postInstall = (old.postInstall or "") + ''
+                export GDK_PIXBUF_MODULE_FILE="${
+                  final.runCommand "swaylock-gdk-pixbuf-loaders.cache" { preferLocalBuild = true; } ''
+                    (
+                      for pkg in ${final.gdk-pixbuf} ${final.librsvg} ${final.webp-pixbuf-loader}; do
+                        GDK_PIXBUF_MODULEDIR="$pkg/${final.gdk-pixbuf.moduleDir}" \
+                          ${final.gdk-pixbuf.dev}/bin/gdk-pixbuf-query-loaders
+                      done
+                    ) > "$out"
+                  ''
+                }"
+              '';
+            });
+          })
+        ];
+
         programs.niri = {
           enable = true;
           # FileChooser portal uses gtk instead of pulling in Nautilus; Nemo is the file manager.
