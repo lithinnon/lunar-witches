@@ -565,6 +565,12 @@ class SymbolsMenuApp(Gtk.Application):
         self.tab_data[idx] = data
         return data
 
+    def _search_focused(self) -> bool:
+        if self.search is None:
+            return False
+        delegate = self.search.get_delegate()
+        return self.search.has_focus() or (delegate is not None and delegate.has_focus())
+
     def _select_tab(self, idx: int) -> None:
         self.tab_idx = idx % len(TABS)
         for i, btn in enumerate(self.tab_buttons):
@@ -573,7 +579,7 @@ class SymbolsMenuApp(Gtk.Application):
             else:
                 btn.remove_css_class("active")
         self._render()
-        if self.search is not None:
+        if self.search is not None and not self._search_focused():
             self.search.grab_focus()
 
     def _make_symbol_row(self, glyph: str, desc: str, is_kaomoji: bool, is_latex: bool) -> Gtk.Box:
@@ -840,7 +846,7 @@ class SymbolsMenuApp(Gtk.Application):
             def restore_focus() -> bool:
                 if self.win is not None:
                     LayerShell.set_keyboard_mode(self.win, LayerShell.KeyboardMode.EXCLUSIVE)
-                    if self.search is not None:
+                    if self.search is not None and not self._search_focused():
                         self.search.grab_focus()
                 self.inserting = False
                 return False
@@ -854,10 +860,17 @@ class SymbolsMenuApp(Gtk.Application):
         self, _ctrl: Gtk.EventControllerKey, keyval: int, _keycode: int, state: Gdk.ModifierType
     ) -> bool:
         alt = bool(state & Gdk.ModifierType.ALT_MASK)
+        ctrl = bool(state & Gdk.ModifierType.CONTROL_MASK)
         sup = bool(state & Gdk.ModifierType.SUPER_MASK)
         if keyval == Gdk.KEY_Escape or (sup and keyval == Gdk.KEY_period):
             self.quit()
             return True
+        if ctrl and not alt and not sup and keyval in (Gdk.KEY_a, Gdk.KEY_A) and self.search is not None:
+            if not self._search_focused():
+                self.search.grab_focus()
+                self.search.select_region(0, -1)
+                return True
+            return False
         if keyval == Gdk.KEY_Tab or (alt and keyval == Gdk.KEY_Right):
             self._select_tab(self.tab_idx + 1)
             return True
@@ -872,10 +885,10 @@ class SymbolsMenuApp(Gtk.Application):
         if alt and keyval in (Gdk.KEY_c, Gdk.KEY_C):
             self._copy_selected()
             return True
-        if not alt and keyval == Gdk.KEY_Left and (not self.search or not self.search.get_text()):
+        if not alt and not ctrl and keyval == Gdk.KEY_Left and (not self.search or not self.search.get_text()):
             if self._move_recent_h(-1):
                 return True
-        if not alt and keyval == Gdk.KEY_Right and (not self.search or not self.search.get_text()):
+        if not alt and not ctrl and keyval == Gdk.KEY_Right and (not self.search or not self.search.get_text()):
             if self._move_recent_h(1):
                 return True
         if keyval == Gdk.KEY_Down:

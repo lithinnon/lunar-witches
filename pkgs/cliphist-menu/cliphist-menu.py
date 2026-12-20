@@ -500,6 +500,12 @@ class CliphistMenuApp(Gtk.Application):
         self._thumb_cache = {k: v for k, v in self._thumb_cache.items() if k in live_keys}
         self._render_list(keep_idx=keep_idx)
 
+    def _search_focused(self) -> bool:
+        if self.search is None:
+            return False
+        delegate = self.search.get_delegate()
+        return self.search.has_focus() or (delegate is not None and delegate.has_focus())
+
     def _toggle_manage(self) -> None:
         self.managing = not self.managing
         if not self.managing:
@@ -598,9 +604,9 @@ class CliphistMenuApp(Gtk.Application):
         if item is None:
             return
         if item["kind"] == "pin":
-            self._unpin_entry(item)
-        else:
-            self._delete_entry(item)
+            notify("Item is pinned — unpin it first [p]")
+            return
+        self._delete_entry(item)
 
     def _wipe_history(self) -> None:
         subprocess.run([CLIPHIST, "wipe"], check=False)
@@ -685,7 +691,7 @@ class CliphistMenuApp(Gtk.Application):
             target_row = self.listbox.get_row_at_index(target_idx)
             if target_row is not None:
                 self.listbox.select_row(target_row)
-                if self.managing and self.search is not None and not self.search.has_focus():
+                if self.managing and not self._search_focused():
                     target_row.grab_focus()
                 self._queue_scroll_to_selected()
 
@@ -767,8 +773,9 @@ class CliphistMenuApp(Gtk.Application):
         self, _ctrl: Gtk.EventControllerKey, keyval: int, _keycode: int, state: Gdk.ModifierType
     ) -> bool:
         alt = bool(state & Gdk.ModifierType.ALT_MASK)
+        ctrl = bool(state & Gdk.ModifierType.CONTROL_MASK)
         sup = bool(state & Gdk.ModifierType.SUPER_MASK)
-        in_search = self.search is not None and self.search.has_focus()
+        in_search = self._search_focused()
 
         if self.confirming_wipe:
             if keyval in (Gdk.KEY_Escape, Gdk.KEY_n, Gdk.KEY_N):
@@ -778,6 +785,13 @@ class CliphistMenuApp(Gtk.Application):
                 self._wipe_history()
                 return True
             return True
+
+        if ctrl and not alt and not sup and keyval in (Gdk.KEY_a, Gdk.KEY_A) and self.search is not None:
+            if not in_search:
+                self.search.grab_focus()
+                self.search.select_region(0, -1)
+                return True
+            return False
 
         if keyval == Gdk.KEY_Escape:
             if self.managing:
@@ -810,7 +824,7 @@ class CliphistMenuApp(Gtk.Application):
 
         # Manage-mode actions (single-letter when list focused; Alt+<key> works even in search!)
         if self.managing:
-            if keyval in (Gdk.KEY_Delete, Gdk.KEY_KP_Delete) or (alt and keyval in (Gdk.KEY_d, Gdk.KEY_D)):
+            if (not in_search and keyval in (Gdk.KEY_Delete, Gdk.KEY_KP_Delete)) or (alt and keyval in (Gdk.KEY_d, Gdk.KEY_D)):
                 self._delete_selected()
                 return True
             if alt and keyval in (Gdk.KEY_p, Gdk.KEY_P):

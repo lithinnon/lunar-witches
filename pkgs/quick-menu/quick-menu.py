@@ -440,6 +440,12 @@ class QuickMenuApp(Gtk.Application):
         else:
             self.hint_lbl.set_text("Tab / Alt+1–5 Category  ·  ↑/↓ Select  ·  Enter Run  ·  Esc Close")
 
+    def _search_focused(self) -> bool:
+        if self.search is None:
+            return False
+        delegate = self.search.get_delegate()
+        return self.search.has_focus() or (delegate is not None and delegate.has_focus())
+
     def _select_cat(self, idx: int) -> None:
         self.cat_idx = idx % len(CATEGORIES)
         for i, btn in enumerate(self.tab_buttons):
@@ -448,6 +454,8 @@ class QuickMenuApp(Gtk.Application):
             else:
                 btn.remove_css_class("active")
         self._render()
+        if self.search is not None and not self._search_focused():
+            self.search.grab_focus()
 
     def _set_confirm(self, item: dict | None) -> None:
         self.pending_confirm = item
@@ -470,7 +478,7 @@ class QuickMenuApp(Gtk.Application):
             )
             self.quit()
 
-    def _render(self) -> None:
+    def _render(self, keep_idx: int | None = None) -> None:
         if self.listbox is None:
             return
         while (child := self.listbox.get_first_child()) is not None:
@@ -507,10 +515,12 @@ class QuickMenuApp(Gtk.Application):
 
             self.listbox.append(row)
 
-        first = self.listbox.get_row_at_index(0)
-        if first is not None:
-            self.listbox.select_row(first)
-            self._queue_scroll_to_selected()
+        if self.visible:
+            target_idx = 0 if keep_idx is None else max(0, min(len(self.visible) - 1, keep_idx))
+            target = self.listbox.get_row_at_index(target_idx)
+            if target is not None:
+                self.listbox.select_row(target)
+                self._queue_scroll_to_selected()
 
     def _activate_selected(self) -> None:
         if self.listbox is None:
@@ -529,7 +539,9 @@ class QuickMenuApp(Gtk.Application):
         if item["keep_open"]:
             item["action"]()
             self.entries = build_entries()
-            self._render()
+            self._render(keep_idx=idx)
+            if self.search is not None and not self._search_focused():
+                self.search.grab_focus()
             return
         self.post_action = item["action"]
         self.quit()
@@ -587,6 +599,8 @@ class QuickMenuApp(Gtk.Application):
         self, _ctrl: Gtk.EventControllerKey, keyval: int, _keycode: int, state: Gdk.ModifierType
     ) -> bool:
         alt = bool(state & Gdk.ModifierType.ALT_MASK)
+        ctrl = bool(state & Gdk.ModifierType.CONTROL_MASK)
+        sup = bool(state & Gdk.ModifierType.SUPER_MASK)
         if self.pending_confirm is not None:
             if keyval in (Gdk.KEY_Escape, Gdk.KEY_n, Gdk.KEY_N):
                 self._set_confirm(None)
@@ -595,6 +609,12 @@ class QuickMenuApp(Gtk.Application):
                 self._exec_confirm()
                 return True
             return True
+        if ctrl and not alt and not sup and keyval in (Gdk.KEY_a, Gdk.KEY_A) and self.search is not None:
+            if not self._search_focused():
+                self.search.grab_focus()
+                self.search.select_region(0, -1)
+                return True
+            return False
         if keyval == Gdk.KEY_Escape:
             self.quit()
             return True
