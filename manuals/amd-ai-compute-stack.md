@@ -101,7 +101,7 @@ AMD's AI software stack today exists in two paradigms: the **Production Classic 
 ### Proof 1: ROCm TheRock + PyTorch + Flash Attention 2
 * **Toolchain:** Sourced via in-tree [`pkgs/rocm-therock`](../../pkgs/rocm-therock).
 * **Fix Applied:** Eliminated `autoPatchelfHook` on `.so` files to avoid integer underflow in `PT_PHDR` (`0xffffffffffd9d040`), fixing SIGSEGV in `libhipblaslt` and `llama-cli`.
-* **Execution:** Bootstrapped Python 3.14 virtual environment with `torch==2.12.0+rocm10.1.0`, `amd-torch-device-gfx1151`, and compiled Flash Attention 2 with Composable Kernel backend.
+* **Execution:** Bootstrapped Python 3.14 virtual environment with `torch[device-gfx1151]` (`torch==2.12.0+rocm10.1.0`, pulling **both** `amd-torch-device-gfx1151` and the AOTriton family wheel `amd-torch-device-gfx115x` — installing `amd-torch-device-gfx1151` alone omits `amd-torch-device-gfx115x` and crashes default PyTorch SDPA with `hipErrorInvalidImage`, see `ROCm/TheRock#10054` & `#10348`), and compiled Flash Attention 2 with Composable Kernel backend.
 * **Status:** Verified on physical Radeon 8060S with packed and standard QKV attention forward passes.
 
 ### Proof 2: AMD XDNA NPU via XRT & Python IRON
