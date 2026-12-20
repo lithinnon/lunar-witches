@@ -263,6 +263,10 @@ let
     disabled_colors=#ff6c7487, #ff1b1f27, #ff2c3545, #ff232833, #ff101216, #ff262d3a, #ff6c7487, #ff8b93a7, #ff6c7487, #ff14161b, #ff181b22, #ff0d0f12, #ff2c3545, #ff6c7487, #ff549c89, #ff457a6d, #ff1b1f27, #ff14161b, #ff1e222a, #ff8b93a7, #606c7487
     inactive_colors=#ffc5ccd9, #ff1e222a, #ff303746, #ff242a36, #ff101216, #ff29303f, #ffc5ccd9, #ffe6ebf5, #ffc5ccd9, #ff14161b, #ff181b22, #ff0d0f12, #ff2c3545, #ffe6ebf5, #ff84fad8, #ff6bc8b0, #ff1b1f27, #ff14161b, #ff1e222a, #ffe6ebf5, #808b93a7
   '';
+
+  # Use absolute breeze-dark SVG paths because fuzzel's icon.c only searches
+  # Context={applications,apps,legacy} and skips Context={actions,preferences}.
+  breezeDark = "${pkgs.kdePackages.breeze-icons}/share/icons/breeze-dark";
 in
 lib.mkIf enabled {
   home.packages = [
@@ -398,7 +402,7 @@ lib.mkIf enabled {
     genericName = "Power / Idle Menu";
     comment = "Toggle keep awake (timed or indefinite), lock, or screen off";
     exec = "idle-ctl menu";
-    icon = "preferences-system-power-management";
+    icon = "${breezeDark}/preferences/22/preferences-system-power-management.svg";
     terminal = false;
     type = "Application";
     categories = [ "Utility" ];
@@ -410,7 +414,7 @@ lib.mkIf enabled {
     genericName = "Shut down computer";
     comment = "Shut down the system (with confirmation)";
     exec = "power-action poweroff";
-    icon = "system-shutdown";
+    icon = "${breezeDark}/actions/32/system-shutdown.svg";
     terminal = false;
     type = "Application";
     categories = [ "System" ];
@@ -421,7 +425,7 @@ lib.mkIf enabled {
     genericName = "Restart computer";
     comment = "Restart the system (with confirmation)";
     exec = "power-action reboot";
-    icon = "system-reboot";
+    icon = "${breezeDark}/actions/32/system-reboot.svg";
     terminal = false;
     type = "Application";
     categories = [ "System" ];
@@ -432,7 +436,7 @@ lib.mkIf enabled {
     genericName = "Sign out of Niri";
     comment = "Quit the current Niri session (with confirmation)";
     exec = "power-action logout";
-    icon = "system-log-out";
+    icon = "${breezeDark}/actions/32/system-log-out.svg";
     terminal = false;
     type = "Application";
     categories = [ "System" ];
