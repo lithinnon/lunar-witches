@@ -32,38 +32,6 @@ let
     esac
   '';
 
-  cliphistMenuScript = pkgs.writeShellScriptBin "cliphist-menu" ''
-    set -euo pipefail
-    pin_dir="$HOME/.local/share/pinned-clipboards"
-    tmp_list="$(${pkgs.coreutils}/bin/mktemp)"
-    tmp_map="$(${pkgs.coreutils}/bin/mktemp)"
-    trap 'rm -f "$tmp_list" "$tmp_map"' EXIT
-
-    if [ -d "$pin_dir" ]; then
-      for f in "$pin_dir"/*; do
-        [ -f "$f" ] || continue
-        preview="$(${pkgs.coreutils}/bin/tr '\r\n\t' '   ' < "$f" | ${pkgs.gawk}/bin/awk '{ print substr($0, 1, 100) }')"
-        label="[PIN] $preview"
-        printf '%s\n' "$label" >> "$tmp_list"
-        printf '%s\t%s\n' "$label" "$f" >> "$tmp_map"
-      done
-    fi
-
-    ${pkgs.cliphist}/bin/cliphist list >> "$tmp_list" || true
-    selection="$(${pkgs.fuzzel}/bin/fuzzel --dmenu --prompt 'Clip > ' --lines 15 < "$tmp_list" || true)"
-    [ -n "$selection" ] || exit 0
-
-    if [[ "$selection" == "[PIN] "* ]]; then
-      pin_file="$(${pkgs.gawk}/bin/awk -F'\t' -v sel="$selection" '$1 == sel { print $2; exit }' "$tmp_map")"
-      if [ -n "$pin_file" ] && [ -f "$pin_file" ]; then
-        ${pkgs.wl-clipboard}/bin/wl-copy < "$pin_file"
-        exit 0
-      fi
-    fi
-
-    printf '%s' "$selection" | ${pkgs.cliphist}/bin/cliphist decode | ${pkgs.wl-clipboard}/bin/wl-copy
-  '';
-
   screenshotAnnotateScript = pkgs.writeShellScriptBin "screenshot-annotate" ''
     set -euo pipefail
     geom="$(${pkgs.slurp}/bin/slurp || true)"
@@ -289,7 +257,6 @@ in
 lib.mkIf enabled {
   home.packages = [
     lidSyncScript
-    cliphistMenuScript
     screenshotAnnotateScript
     gsrHotkeyScript
     copyPathScript
@@ -833,7 +800,7 @@ lib.mkIf enabled {
         Mod+D hotkey-overlay-title="App Launcher (Fuzzel)" { spawn "fuzzel"; }
         Mod+E hotkey-overlay-title="Files (Nemo)" { spawn "nemo"; }
         Mod+S hotkey-overlay-title="Service Deck Menu" { spawn "service-deck-menu"; }
-        Mod+V hotkey-overlay-title="Clipboard History" { spawn "${cliphistMenuScript}/bin/cliphist-menu"; }
+        Mod+V hotkey-overlay-title="Clipboard History" { spawn "cliphist-menu"; }
         Mod+Period hotkey-overlay-title="Emoji / Kaomoji / Nerd Font" { spawn "rofimoji"; }
         Mod+Alt+L hotkey-overlay-title="LocalSend" { spawn "localsend_app"; }
         Mod+Alt+C hotkey-overlay-title="Google Calendar" { spawn "xdg-open" "https://calendar.google.com"; }

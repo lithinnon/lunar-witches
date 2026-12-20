@@ -102,6 +102,7 @@
           niri-display-osd
           niri-steam-hint
           service-deck-menu
+          cliphist-menu
           quick-menu
 
           # Hardware / desktop tray & controls
