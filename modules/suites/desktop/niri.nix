@@ -15,11 +15,16 @@
       ];
 
       config = {
-        # Upstream swaylock wraps GDK_PIXBUF_MODULE_FILE to librsvg's cache only,
-        # which lacks webp-pixbuf-loader. Match swaybg's postInstall pattern so
-        # Plasma's .webp screen-locker background loads everywhere (system + HM).
+        # - Upstream swaylock wraps GDK_PIXBUF_MODULE_FILE to librsvg's cache only,
+        #   omitting webp-pixbuf-loader. Match swaybg's postInstall pattern so
+        #   Plasma's .webp screen-locker background loads everywhere (system + HM).
+        # - Upstream fuzzel defaults to resvg, which ignores CSS `.ColorScheme-Text`
+        #   and renders breeze-dark's `fill="currentColor"` SVGs as #000000 on dark UI.
         nixpkgs.overlays = [
           (final: prev: {
+            fuzzel = prev.fuzzel.override {
+              svgBackend = "librsvg";
+            };
             swaylock = prev.swaylock.overrideAttrs (old: {
               postInstall = (old.postInstall or "") + ''
                 export GDK_PIXBUF_MODULE_FILE="${
