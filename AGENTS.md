@@ -35,3 +35,12 @@
 - **Graduation Rule:** When adding milestone $N$, cut any milestone $\le N - 3$ from `HANDOFF.md` and append it to `./retrospects/history/<YYYY-MM>-session-ledger.md` (create new monthly archive on month rollover).
 - **Focus Sanitation:** `## 2. In-Flight Focus` tracks only active/pending tasks ($\le 4$ items). Once a milestone covers completed work, remove resolved `[x]` items.
 - **Target Line Ceiling:** Keep `HANDOFF.md` strictly under 45 lines.
+
+---
+
+## 4. Session & Verification Guardrails
+
+- **Consent & Transcript Grounding:** Never add unrequested keybinds, features, or packages; verify prior user requests against raw `transcript.jsonl`, never `/compact` summaries alone.
+- **WM / Keyring Coexistence:** Any session sharing SDDM/Plasma must run `pam_kwallet_init` at startup and verify `busctl --user status org.freedesktop.secrets` points to `ksecretd --pam-login` before opening browsers.
+- **Browser Cookie Safety:** Never advise cancelling keyring prompts or testing `--password-store` flags against a live browser profile; inspect `creation_utc` gaps by prefix (`v10`/`v11`) and back up first.
+- **Compositor Modes & Overlays:** Read exact refresh rates from the active compositor (`niri msg outputs`, never rounded DE tools); check compositor journal warnings after switches; verify overlays clean up PID files on `SIGTERM`/toggle without `LD_PRELOAD` leaking to children.

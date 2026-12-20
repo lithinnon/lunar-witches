@@ -34,8 +34,33 @@ let
 
   cliphistMenuScript = pkgs.writeShellScriptBin "cliphist-menu" ''
     set -euo pipefail
-    selection="$(${pkgs.cliphist}/bin/cliphist list | ${pkgs.fuzzel}/bin/fuzzel --dmenu --prompt 'Clip > ' --lines 15 || true)"
+    pin_dir="$HOME/.local/share/pinned-clipboards"
+    tmp_list="$(${pkgs.coreutils}/bin/mktemp)"
+    tmp_map="$(${pkgs.coreutils}/bin/mktemp)"
+    trap 'rm -f "$tmp_list" "$tmp_map"' EXIT
+
+    if [ -d "$pin_dir" ]; then
+      for f in "$pin_dir"/*; do
+        [ -f "$f" ] || continue
+        preview="$(${pkgs.coreutils}/bin/tr '\r\n\t' '   ' < "$f" | ${pkgs.gawk}/bin/awk '{ print substr($0, 1, 100) }')"
+        label="[PIN] $preview"
+        printf '%s\n' "$label" >> "$tmp_list"
+        printf '%s\t%s\n' "$label" "$f" >> "$tmp_map"
+      done
+    fi
+
+    ${pkgs.cliphist}/bin/cliphist list >> "$tmp_list" || true
+    selection="$(${pkgs.fuzzel}/bin/fuzzel --dmenu --prompt 'Clip > ' --lines 15 < "$tmp_list" || true)"
     [ -n "$selection" ] || exit 0
+
+    if [[ "$selection" == "[PIN] "* ]]; then
+      pin_file="$(${pkgs.gawk}/bin/awk -F'\t' -v sel="$selection" '$1 == sel { print $2; exit }' "$tmp_map")"
+      if [ -n "$pin_file" ] && [ -f "$pin_file" ]; then
+        ${pkgs.wl-clipboard}/bin/wl-copy < "$pin_file"
+        exit 0
+      fi
+    fi
+
     printf '%s' "$selection" | ${pkgs.cliphist}/bin/cliphist decode | ${pkgs.wl-clipboard}/bin/wl-copy
   '';
 
@@ -74,17 +99,20 @@ let
     printf '%s\n' "$@" | ${pkgs.wl-clipboard}/bin/wl-copy
   '';
 
-  powerProfileCycleScript = pkgs.writeShellScriptBin "power-profile-cycle" ''
+  keyringNmStartScript = pkgs.writeShellScriptBin "niri-keyring-nm-start" ''
     set -euo pipefail
-    cur="$(${pkgs.power-profiles-daemon}/bin/powerprofilesctl get)"
-    case "$cur" in
-      power-saver) next="balanced" ;;
-      balanced)    next="performance" ;;
-      performance) next="power-saver" ;;
-      *)           next="balanced" ;;
-    esac
-    ${pkgs.power-profiles-daemon}/bin/powerprofilesctl set "$next"
-    ${pkgs.libnotify}/bin/notify-send -a "Power" -t 2500 "Power Profile" "$next"
+    if [ -n "''${PAM_KWALLET5_LOGIN:-}" ]; then
+      ${pkgs.kdePackages.kwallet-pam}/libexec/pam_kwallet_init || true
+      # Wait briefly for ksecretd --pam-login to claim org.freedesktop.secrets
+      # before nm-applet queries Wi-Fi/802.1x secrets and triggers a D-Bus race.
+      for _ in $(${pkgs.coreutils}/bin/seq 1 40); do
+        if ${pkgs.systemd}/bin/busctl --user status org.freedesktop.secrets >/dev/null 2>&1; then
+          break
+        fi
+        ${pkgs.coreutils}/bin/sleep 0.05
+      done
+    fi
+    exec ${pkgs.networkmanagerapplet}/bin/nm-applet --indicator
   '';
 
   startupHintScript = pkgs.writeShellScriptBin "niri-startup-hint" ''
@@ -102,7 +130,7 @@ lib.mkIf enabled {
     screenshotAnnotateScript
     gsrHotkeyScript
     copyPathScript
-    powerProfileCycleScript
+    keyringNmStartScript
     startupHintScript
   ];
 
@@ -533,13 +561,21 @@ lib.mkIf enabled {
     }
 
     // Companion desktop stack scoped strictly to Niri sessions
+    // Hand PAM_KWALLET5_LOGIN env to SDDM's pre-unlocked ksecretd BEFORE any app calls
+    // org.freedesktop.secrets; otherwise D-Bus spawns a second, locked ksecretd and
+    // Chromium/Brave can purge unreadable v11 cookies on Cancel.
+    ${
+      if osConfig.services.desktopManager.plasma6.enable then
+        ''spawn-at-startup "${keyringNmStartScript}/bin/niri-keyring-nm-start"''
+      else
+        ''spawn-at-startup "nm-applet" "--indicator"''
+    }
     spawn-at-startup "waybar"
     spawn-at-startup "mako"
     spawn-at-startup "${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1"
     spawn-at-startup "wl-paste" "--type" "text" "--watch" "cliphist" "store"
     spawn-at-startup "wl-paste" "--type" "image" "--watch" "cliphist" "store"
     spawn-at-startup "udiskie" "--tray"
-    spawn-at-startup "nm-applet" "--indicator"
     spawn-at-startup "blueman-applet"
     spawn-at-startup "swayidle" "-w" "timeout" "300" "swaylock -f" "timeout" "600" "niri msg action power-off-monitors" "resume" "niri msg action power-on-monitors" "before-sleep" "swaylock -f"
     spawn-at-startup "${startupHintScript}/bin/niri-startup-hint"
@@ -606,7 +642,6 @@ lib.mkIf enabled {
         Mod+Equal hotkey-overlay-title="Widen column 10%" { set-column-width "+10%"; }
         Mod+O repeat=false hotkey-overlay-title="Toggle overview" { toggle-overview; }
         Mod+Q hotkey-overlay-title="Close window" { close-window; }
-        Alt+F4 hotkey-overlay-title="Close window (Alt+F4)" { close-window; }
 
         // Workspaces
         Mod+1 hotkey-overlay-title="Workspace 1" { focus-workspace 1; }
@@ -640,7 +675,6 @@ lib.mkIf enabled {
         // System
         Mod+Shift+Slash hotkey-overlay-title="Keydeck overlay" { spawn "niri-keydeck"; }
         Mod+Alt+Slash hotkey-overlay-title="Native hotkey overlay" { show-hotkey-overlay; }
-        Mod+B hotkey-overlay-title="Cycle power profile" { spawn "${powerProfileCycleScript}/bin/power-profile-cycle"; }
         Mod+Escape hotkey-overlay-title="Lock screen" { spawn "swaylock" "-f"; }
         Mod+Shift+E hotkey-overlay-title="Quit Niri" { quit; }
         XF86AudioRaiseVolume allow-when-locked=true hotkey-overlay-title="Volume +5%" { spawn "wpctl" "set-volume" "-l" "1.0" "@DEFAULT_AUDIO_SINK@" "5%+"; }

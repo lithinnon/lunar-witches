@@ -20,10 +20,11 @@ ctypes.CDLL("@LAYER_SHELL_LIB@", mode=ctypes.RTLD_GLOBAL)
 import gi  # noqa: E402
 
 gi.require_version("Gdk", "4.0")
+gi.require_version("GLibUnix", "2.0")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
 
-from gi.repository import Gdk, GLib, Gtk, Gtk4LayerShell as LayerShell  # noqa: E402
+from gi.repository import Gdk, GLib, GLibUnix, Gtk, Gtk4LayerShell as LayerShell  # noqa: E402
 
 NIRI = "@NIRI@"
 WL_MIRROR = "@WL_MIRROR@"
@@ -438,7 +439,7 @@ def main() -> int:
         return 0
     try:
         app = DisplayOsdApp()
-        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, lambda: (app.quit(), False)[1])
+        GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, lambda: (app.quit(), False)[1])
         rc = app.run(None)
     finally:
         cleanup_pid()

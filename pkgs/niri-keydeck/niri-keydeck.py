@@ -18,11 +18,12 @@ ctypes.CDLL("@LAYER_SHELL_LIB@", mode=ctypes.RTLD_GLOBAL)
 import gi  # noqa: E402
 
 gi.require_version("Gdk", "4.0")
+gi.require_version("GLibUnix", "2.0")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Pango", "1.0")
 gi.require_version("Gtk4LayerShell", "1.0")
 
-from gi.repository import Gdk, GLib, Gtk, Pango, Gtk4LayerShell as LayerShell  # noqa: E402
+from gi.repository import Gdk, GLib, GLibUnix, Gtk, Pango, Gtk4LayerShell as LayerShell  # noqa: E402
 
 PID_FILE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "niri-keydeck.pid"
 
@@ -392,7 +393,7 @@ def main() -> int:
     tabs = parse_config(xdg_cfg / "niri" / "config.kdl")
     try:
         app = KeydeckApp(tabs)
-        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, lambda: (app.quit(), False)[1])
+        GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, lambda: (app.quit(), False)[1])
         return app.run(None)
     finally:
         cleanup_pid()
