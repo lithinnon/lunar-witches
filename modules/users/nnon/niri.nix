@@ -385,18 +385,7 @@ lib.mkIf enabled {
     PYEOF
   '';
 
-  xdg.desktopEntries.quick-menu = {
-    name = "Quick Menu";
-    genericName = "System Toggles & Actions";
-    comment = "Categorized dmenu for toggles (Wi-Fi, Bluetooth, Audio, Idle), menus, power, and apps";
-    exec = "quick-menu";
-    icon = "preferences-system";
-    terminal = false;
-    type = "Application";
-    categories = [ "System" ];
-  };
-
-  # Accessible from fuzzel app launcher (Mod+Space) without adding an unrequested keybind.
+  # Accessible from fuzzel app launcher (Alt+Space) without adding an unrequested keybind.
   xdg.desktopEntries.idle-menu = {
     name = "Idle / Keep Awake";
     genericName = "Power / Idle Menu";
@@ -880,7 +869,8 @@ lib.mkIf enabled {
     binds {
         // Apps
         Mod+Return hotkey-overlay-title="Terminal (Ghostty)" { spawn "ghostty"; }
-        Mod+Space hotkey-overlay-title="App Launcher (Fuzzel)" { spawn "fuzzel"; }
+        Mod+Space hotkey-overlay-title="Quick Menu" { spawn "quick-menu"; }
+        Alt+Space hotkey-overlay-title="App Launcher (Fuzzel)" { spawn "fuzzel"; }
         Mod+D hotkey-overlay-title="App Launcher (Fuzzel)" { spawn "fuzzel"; }
         Mod+E hotkey-overlay-title="Files (Nemo)" { spawn "nemo"; }
         Mod+S hotkey-overlay-title="Service Deck Menu" { spawn "service-deck-menu"; }
