@@ -1,5 +1,5 @@
 # Capability suite: KDE Plasma 6 Desktop Environment, SDDM, Wayland
-{ self, inputs, ... }:
+{ self, ... }:
 
 {
   flake.nixosModules.suite-desktop-plasma =
@@ -11,10 +11,7 @@
     }:
     {
       imports = [
-        self.nixosModules.suite-desktop-audio
-        self.nixosModules.suite-desktop-fonts
-        self.nixosModules.suite-desktop-service-deck
-        inputs.conduct.nixosModules.default
+        self.nixosModules.suite-desktop-common
       ];
 
       options.suites.desktop.plasma = {
@@ -90,21 +87,6 @@
               fi
             done
           '';
-        };
-
-        programs.conduct = {
-          enable = true;
-          enableSudoAskpass = true;
-          enableSshAskpass = true;
-        };
-
-        environment.sessionVariables = {
-          NH_SUDO_ASKPASS = "/run/current-system/sw/bin/conduct";
-          SSH_ASKPASS_REQUIRE = "prefer";
-          NIXOS_OZONE_WL = "1";
-
-          # Client-side Computer Use Agent (CUA) automation driver Wayland protocol backend
-          CUA_DRIVER_RS_ENABLE_WAYLAND = "1";
         };
 
         environment.systemPackages =

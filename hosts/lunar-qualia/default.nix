@@ -39,6 +39,7 @@ let
 
     # 6. Workload Suites
     self.nixosModules.suite-desktop-plasma
+    self.nixosModules.suite-desktop-niri
     self.nixosModules.suite-desktop-apps
     self.nixosModules.suite-education-kafae
     self.nixosModules.suite-gaming

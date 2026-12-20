@@ -84,6 +84,7 @@
             ./development.nix
             ./desktop.nix
             ./plasma.nix
+            ./niri.nix
           ];
 
           xdg.enable = true;

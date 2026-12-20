@@ -7,6 +7,7 @@ let
     asus-power-sync = ./asus-power-sync;
     sd-release = ./sd-release;
     service-deck-helper = ./service-deck-helper;
+    service-deck-menu = ./service-deck-menu;
     plasma-widget-servicedeck = ./plasma-widget-servicedeck;
     radeon-developer-tool-suite = ./radeon-developer-tool-suite;
     tandem = ./tandem;
