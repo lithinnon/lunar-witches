@@ -85,7 +85,7 @@ let
       "Mod+Shift+/ -> Keydeck  ·  Mod+P -> Display  ·  Mod+S -> Deck"
   '';
 
-  # Safe confirm wrapper for top-level Power Off / Reboot / Log Out entries in fuzzel.
+  # Safe confirm wrapper for top-level Power Off / Reboot / Log Out entries in quick-menu (--apps).
   powerActionScript = pkgs.writeShellScriptBin "power-action" ''
     set -euo pipefail
     action="''${1:-}"
@@ -385,7 +385,7 @@ lib.mkIf enabled {
     PYEOF
   '';
 
-  # Accessible from fuzzel app launcher (Alt+Space) without adding an unrequested keybind.
+  # Accessible from quick-menu --apps (Alt+Space / Mod+D) without adding an unrequested keybind.
   xdg.desktopEntries.idle-menu = {
     name = "Idle / Keep Awake";
     genericName = "Power / Idle Menu";
@@ -397,7 +397,7 @@ lib.mkIf enabled {
     categories = [ "Utility" ];
   };
 
-  # Top-level Power Off / Reboot / Log Out entries for fuzzel (Mod+Space / Mod+D).
+  # Top-level Power Off / Reboot / Log Out entries for quick-menu --apps (Alt+Space / Mod+D).
   xdg.desktopEntries.power-off = {
     name = "Power Off";
     genericName = "Shut down computer";
@@ -464,7 +464,7 @@ lib.mkIf enabled {
     };
   };
 
-  # Launcher & dmenu (also powers service-deck-menu)
+  # dmenu frontend (powers service-deck-menu, power-action, idle-ctl menu)
   programs.fuzzel = {
     enable = true;
     settings = {
@@ -870,8 +870,8 @@ lib.mkIf enabled {
         // Apps
         Mod+Return hotkey-overlay-title="Terminal (Ghostty)" { spawn "ghostty"; }
         Mod+Space hotkey-overlay-title="Quick Menu" { spawn "quick-menu"; }
-        Alt+Space hotkey-overlay-title="App Launcher (Fuzzel)" { spawn "fuzzel"; }
-        Mod+D hotkey-overlay-title="App Launcher (Fuzzel)" { spawn "fuzzel"; }
+        Alt+Space hotkey-overlay-title="App Launcher" { spawn "quick-menu" "--apps"; }
+        Mod+D hotkey-overlay-title="App Launcher" { spawn "quick-menu" "--apps"; }
         Mod+E hotkey-overlay-title="Files (Nemo)" { spawn "nemo"; }
         Mod+S hotkey-overlay-title="Service Deck Menu" { spawn "service-deck-menu"; }
         Mod+V hotkey-overlay-title="Clipboard History" { spawn "cliphist-menu"; }

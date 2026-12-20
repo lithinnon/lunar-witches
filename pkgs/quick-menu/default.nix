@@ -6,6 +6,7 @@
   gobject-introspection,
   gtk4,
   gtk4-layer-shell,
+  librsvg,
 }:
 
 let
@@ -13,7 +14,7 @@ let
 in
 stdenvNoCC.mkDerivation {
   pname = "quick-menu";
-  version = "0.2.0";
+  version = "0.3.0";
 
   dontUnpack = true;
 
@@ -25,6 +26,7 @@ stdenvNoCC.mkDerivation {
   buildInputs = [
     gtk4
     gtk4-layer-shell
+    librsvg
     py
   ];
 
@@ -39,7 +41,7 @@ stdenvNoCC.mkDerivation {
   '';
 
   meta = {
-    description = "Tabbed GTK4 layer-shell Quick Menu for toggles, overlays, power actions, and apps";
+    description = "Unified GTK4 layer-shell Quick Menu & App Launcher with Tab-switched persistent state";
     platforms = lib.platforms.linux;
     mainProgram = "quick-menu";
   };

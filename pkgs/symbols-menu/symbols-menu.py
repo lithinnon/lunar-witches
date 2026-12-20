@@ -481,12 +481,38 @@ class SymbolsMenuApp(Gtk.Application):
         LayerShell.init_for_window(win)
         LayerShell.set_namespace(win, "symbols-menu")
         LayerShell.set_layer(win, LayerShell.Layer.OVERLAY)
+        for edge in (LayerShell.Edge.TOP, LayerShell.Edge.BOTTOM, LayerShell.Edge.LEFT, LayerShell.Edge.RIGHT):
+            LayerShell.set_anchor(win, edge, True)
         LayerShell.set_exclusive_zone(win, 0)
         LayerShell.set_keyboard_mode(win, LayerShell.KeyboardMode.EXCLUSIVE)
 
         panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         panel.add_css_class("panel")
+        panel.set_halign(Gtk.Align.CENTER)
+        panel.set_valign(Gtk.Align.CENTER)
         win.set_child(panel)
+
+        click_ctrl = Gtk.GestureClick()
+        click_ctrl.set_button(0)
+        click_ctrl.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+
+        def on_backdrop_click(_g: Gtk.GestureClick, _n: int, x: float, y: float) -> None:
+            ok, b = panel.compute_bounds(win)
+            if ok and not (b.get_x() <= x <= b.get_x() + b.get_width() and b.get_y() <= y <= b.get_y() + b.get_height()):
+                self.quit()
+
+        click_ctrl.connect("pressed", on_backdrop_click)
+        win.add_controller(click_ctrl)
+
+        was_active = [False]
+
+        def on_active(w: Gtk.Window, _pspec: object) -> None:
+            if w.is_active():
+                was_active[0] = True
+            elif was_active[0] and not self.inserting:
+                self.quit()
+
+        win.connect("notify::is-active", on_active)
 
         # Category tabs right above the search bar
         tabs = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
@@ -896,6 +922,12 @@ class SymbolsMenuApp(Gtk.Application):
             return True
         if keyval == Gdk.KEY_Up:
             self._move_sel(-1)
+            return True
+        if keyval == Gdk.KEY_Page_Down:
+            self._move_sel(8)
+            return True
+        if keyval == Gdk.KEY_Page_Up:
+            self._move_sel(-8)
             return True
         if keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
             self._insert_selected()

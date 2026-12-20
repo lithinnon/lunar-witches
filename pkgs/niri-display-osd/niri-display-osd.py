@@ -319,6 +319,8 @@ class DisplayOsdApp(Gtk.Application):
         LayerShell.set_layer(win, LayerShell.Layer.OVERLAY)
         if monitor is not None:
             LayerShell.set_monitor(win, monitor)
+        for edge in (LayerShell.Edge.TOP, LayerShell.Edge.BOTTOM, LayerShell.Edge.LEFT, LayerShell.Edge.RIGHT):
+            LayerShell.set_anchor(win, edge, True)
         LayerShell.set_exclusive_zone(win, 0)
         LayerShell.set_keyboard_mode(
             win,
@@ -327,7 +329,21 @@ class DisplayOsdApp(Gtk.Application):
 
         shell = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
         shell.add_css_class("osd-shell")
+        shell.set_halign(Gtk.Align.CENTER)
+        shell.set_valign(Gtk.Align.CENTER)
         win.set_child(shell)
+
+        click_ctrl = Gtk.GestureClick()
+        click_ctrl.set_button(0)
+        click_ctrl.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+
+        def on_backdrop_click(_g: Gtk.GestureClick, _n: int, x: float, y: float) -> None:
+            ok, b = shell.compute_bounds(win)
+            if ok and not (b.get_x() <= x <= b.get_x() + b.get_width() and b.get_y() <= y <= b.get_y() + b.get_height()):
+                self.quit()
+
+        click_ctrl.connect("pressed", on_backdrop_click)
+        win.add_controller(click_ctrl)
 
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
         title = Gtk.Label(label="DISPLAY MODE")
@@ -349,6 +365,7 @@ class DisplayOsdApp(Gtk.Application):
         for idx, (mode_id, glyph, label, desc, enabled) in enumerate(self.modes):
             btn = Gtk.Button()
             btn.add_css_class("mode-card")
+            btn.set_can_focus(False)
             if mode_id == self.active_mode:
                 btn.add_css_class("active")
             btn.set_sensitive(enabled)
@@ -385,6 +402,7 @@ class DisplayOsdApp(Gtk.Application):
         shell.append(footer)
 
         key_ctrl = Gtk.EventControllerKey()
+        key_ctrl.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
         key_ctrl.connect("key-pressed", self.on_key_pressed)
         win.add_controller(key_ctrl)
 

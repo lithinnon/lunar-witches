@@ -264,15 +264,40 @@ class KeydeckApp(Gtk.Application):
         LayerShell.init_for_window(win)
         LayerShell.set_namespace(win, "niri-keydeck")
         LayerShell.set_layer(win, LayerShell.Layer.OVERLAY)
-        LayerShell.set_anchor(win, LayerShell.Edge.BOTTOM, True)
-        LayerShell.set_margin(win, LayerShell.Edge.BOTTOM, 16)
+        for edge in (LayerShell.Edge.TOP, LayerShell.Edge.BOTTOM, LayerShell.Edge.LEFT, LayerShell.Edge.RIGHT):
+            LayerShell.set_anchor(win, edge, True)
         LayerShell.set_exclusive_zone(win, 0)
         LayerShell.set_keyboard_mode(win, LayerShell.KeyboardMode.EXCLUSIVE)
 
         shell = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         shell.add_css_class("deck-shell")
         shell.set_size_request(1180, -1)
+        shell.set_halign(Gtk.Align.CENTER)
+        shell.set_valign(Gtk.Align.END)
+        shell.set_margin_bottom(16)
         win.set_child(shell)
+
+        click_ctrl = Gtk.GestureClick()
+        click_ctrl.set_button(0)
+        click_ctrl.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+
+        def on_backdrop_click(_g: Gtk.GestureClick, _n: int, x: float, y: float) -> None:
+            ok, b = shell.compute_bounds(win)
+            if ok and not (b.get_x() <= x <= b.get_x() + b.get_width() and b.get_y() <= y <= b.get_y() + b.get_height()):
+                self.quit()
+
+        click_ctrl.connect("pressed", on_backdrop_click)
+        win.add_controller(click_ctrl)
+
+        was_active = [False]
+
+        def on_active(w: Gtk.Window, _pspec: object) -> None:
+            if w.is_active():
+                was_active[0] = True
+            elif was_active[0]:
+                self.quit()
+
+        win.connect("notify::is-active", on_active)
 
         # Header row: title + tabs + hint + close
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
@@ -285,6 +310,7 @@ class KeydeckApp(Gtk.Application):
         for idx, (name, _) in enumerate(self.tabs):
             btn = Gtk.Button(label=f"{idx + 1} {name}")
             btn.add_css_class("tab-btn")
+            btn.set_can_focus(False)
             btn.connect("clicked", lambda _b, i=idx: self.select_tab(i))
             self.tab_buttons.append(btn)
             tab_bar.append(btn)
@@ -296,6 +322,7 @@ class KeydeckApp(Gtk.Application):
 
         close_btn = Gtk.Button(label="×")
         close_btn.add_css_class("close-btn")
+        close_btn.set_can_focus(False)
         close_btn.connect("clicked", lambda _b: self.quit())
         header.append(close_btn)
         shell.append(header)
@@ -335,6 +362,7 @@ class KeydeckApp(Gtk.Application):
         self.select_tab(0)
 
         key_ctrl = Gtk.EventControllerKey()
+        key_ctrl.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
         key_ctrl.connect("key-pressed", self.on_key_pressed)
         win.add_controller(key_ctrl)
 
