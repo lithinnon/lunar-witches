@@ -73,6 +73,27 @@ let
     set -euo pipefail
     printf '%s\n' "$@" | ${pkgs.wl-clipboard}/bin/wl-copy
   '';
+
+  powerProfileCycleScript = pkgs.writeShellScriptBin "power-profile-cycle" ''
+    set -euo pipefail
+    cur="$(${pkgs.power-profiles-daemon}/bin/powerprofilesctl get)"
+    case "$cur" in
+      power-saver) next="balanced" ;;
+      balanced)    next="performance" ;;
+      performance) next="power-saver" ;;
+      *)           next="balanced" ;;
+    esac
+    ${pkgs.power-profiles-daemon}/bin/powerprofilesctl set "$next"
+    ${pkgs.libnotify}/bin/notify-send -a "Power" -t 2500 "Power Profile" "$next"
+  '';
+
+  startupHintScript = pkgs.writeShellScriptBin "niri-startup-hint" ''
+    set -euo pipefail
+    sleep 1
+    ${pkgs.libnotify}/bin/notify-send -a "Niri" -t 7000 \
+      "Keybindings" \
+      "Mod+Shift+/ -> Hotkey overlay  ·  Mod+S -> Service Deck"
+  '';
 in
 lib.mkIf enabled {
   home.packages = [
@@ -81,6 +102,8 @@ lib.mkIf enabled {
     screenshotAnnotateScript
     gsrHotkeyScript
     copyPathScript
+    powerProfileCycleScript
+    startupHintScript
   ];
 
   # Ensure dark mode across GTK4/libadwaita (gnome-text-editor, gnome-calculator, file-roller)
@@ -238,14 +261,14 @@ lib.mkIf enabled {
     };
   };
 
-  # Emoji & symbol picker via fuzzel + wtype
+  # Emoji, kaomoji, Nerd Font, and math picker via fuzzel + wtype (in exact order)
   xdg.configFile."rofimoji.rc".text = ''
     selector = fuzzel
     typer = wtype
     clipboarder = wl-copy
     action = copy
-    files = [emojis]
-    prompt = Emoji > 
+    files = [emojis, kaomoji, nerd_font, math]
+    prompt = Symbol > 
     max-recent = 10
   '';
 
@@ -269,6 +292,7 @@ lib.mkIf enabled {
       "bluetooth"
       "battery"
       "custom/service-deck"
+      "custom/hotkeys"
       "tray"
     ];
     "niri/workspaces" = {
@@ -320,6 +344,11 @@ lib.mkIf enabled {
       format = "DECK";
       tooltip = "Open Service Deck (Mod+S)";
       on-click = "service-deck-menu";
+    };
+    "custom/hotkeys" = {
+      format = "?";
+      tooltip = "Show hotkey overlay (Mod+Shift+/)";
+      on-click = "niri msg action show-hotkey-overlay";
     };
     tray = {
       spacing = 8;
@@ -375,6 +404,7 @@ lib.mkIf enabled {
     #bluetooth,
     #battery,
     #custom-service-deck,
+    #custom-hotkeys,
     #tray {
       background: ${surfaceHex};
       padding: 2px 10px;
@@ -383,7 +413,8 @@ lib.mkIf enabled {
     }
 
     #language,
-    #custom-service-deck {
+    #custom-service-deck,
+    #custom-hotkeys {
       color: ${accentHex};
       font-weight: 600;
     }
@@ -497,6 +528,7 @@ lib.mkIf enabled {
     spawn-at-startup "nm-applet" "--indicator"
     spawn-at-startup "blueman-applet"
     spawn-at-startup "swayidle" "-w" "timeout" "300" "swaylock -f" "timeout" "600" "niri msg action power-off-monitors" "resume" "niri msg action power-on-monitors" "before-sleep" "swaylock -f"
+    spawn-at-startup "${startupHintScript}/bin/niri-startup-hint"
 
     // Floating rules for utility dialogs & transient apps
     window-rule {
@@ -517,9 +549,7 @@ lib.mkIf enabled {
     }
 
     binds {
-        Mod+Shift+Slash { show-hotkey-overlay; }
-
-        // Core apps
+        // Apps
         Mod+Return { spawn "ghostty"; }
         Mod+Space { spawn "fuzzel"; }
         Mod+D { spawn "fuzzel"; }
@@ -527,32 +557,13 @@ lib.mkIf enabled {
         Mod+S { spawn "service-deck-menu"; }
         Mod+V { spawn "${cliphistMenuScript}/bin/cliphist-menu"; }
         Mod+Period { spawn "rofimoji"; }
-        Mod+Escape { spawn "swaylock" "-f"; }
-
-        // Ported custom app shortcuts (Mod+Alt+* avoids colliding with Vim Mod+Shift+H/J/K/L)
         Mod+Alt+L { spawn "localsend_app"; }
         Mod+Alt+C { spawn "xdg-open" "https://calendar.google.com"; }
         Mod+Alt+Q { spawn "gnome-text-editor"; }
         Mod+Alt+D { spawn "gnome-calculator"; }
         XF86Launch3 { spawn "rog-control-center"; }
 
-        // GPU Screen Recorder hotkeys (Alt+1/2/3)
-        Alt+1 { spawn "${gsrHotkeyScript}/bin/gsr-hotkey" "toggle"; }
-        Alt+2 { spawn "${gsrHotkeyScript}/bin/gsr-hotkey" "pause"; }
-        Alt+3 { spawn "${gsrHotkeyScript}/bin/gsr-hotkey" "replay"; }
-
-        // Screenshots (Niri native + satty annotation)
-        Print { screenshot; }
-        Ctrl+Print { screenshot-screen; }
-        Alt+Print { screenshot-window; }
-        Mod+Shift+S { spawn "${screenshotAnnotateScript}/bin/screenshot-annotate"; }
-
-        // Window lifecycle & overview
-        Mod+Q { close-window; }
-        Mod+O repeat=false { toggle-overview; }
-        Mod+Shift+E { quit; }
-
-        // Focus & movement (Vim keys + arrows)
+        // Focus
         Mod+H { focus-column-left; }
         Mod+L { focus-column-right; }
         Mod+J { focus-window-down; }
@@ -561,18 +572,16 @@ lib.mkIf enabled {
         Mod+Right { focus-column-right; }
         Mod+Down { focus-window-down; }
         Mod+Up { focus-window-up; }
-
-        Mod+Shift+H { move-column-left; }
-        Mod+Shift+L { move-column-right; }
-        Mod+Shift+J { move-window-down; }
-        Mod+Shift+K { move-window-up; }
-
         Mod+Home { focus-column-first; }
         Mod+End { focus-column-last; }
         Mod+Ctrl+H { focus-monitor-left; }
         Mod+Ctrl+L { focus-monitor-right; }
 
-        // Sizing & layout
+        // Layout
+        Mod+Shift+H { move-column-left; }
+        Mod+Shift+L { move-column-right; }
+        Mod+Shift+J { move-window-down; }
+        Mod+Shift+K { move-window-up; }
         Mod+R { switch-preset-column-width; }
         Mod+F { maximize-column; }
         Mod+Shift+F { fullscreen-window; }
@@ -581,6 +590,9 @@ lib.mkIf enabled {
         Mod+Ctrl+Period { expel-window-from-column; }
         Mod+Minus { set-column-width "-10%"; }
         Mod+Equal { set-column-width "+10%"; }
+        Mod+O repeat=false { toggle-overview; }
+        Mod+Q { close-window; }
+        Alt+F4 { close-window; }
 
         // Workspaces
         Mod+1 { focus-workspace 1; }
@@ -592,14 +604,26 @@ lib.mkIf enabled {
         Mod+7 { focus-workspace 7; }
         Mod+8 { focus-workspace 8; }
         Mod+9 { focus-workspace 9; }
-
         Mod+Shift+1 { move-column-to-workspace 1; }
         Mod+Shift+2 { move-column-to-workspace 2; }
         Mod+Shift+3 { move-column-to-workspace 3; }
         Mod+Shift+4 { move-column-to-workspace 4; }
         Mod+Shift+5 { move-column-to-workspace 5; }
 
-        // Hardware keys
+        // Capture
+        Print { screenshot; }
+        Ctrl+Print { screenshot-screen; }
+        Alt+Print { screenshot-window; }
+        Mod+Shift+S { spawn "${screenshotAnnotateScript}/bin/screenshot-annotate"; }
+        Alt+1 { spawn "${gsrHotkeyScript}/bin/gsr-hotkey" "toggle"; }
+        Alt+2 { spawn "${gsrHotkeyScript}/bin/gsr-hotkey" "pause"; }
+        Alt+3 { spawn "${gsrHotkeyScript}/bin/gsr-hotkey" "replay"; }
+
+        // System
+        Mod+Shift+Slash { show-hotkey-overlay; }
+        Mod+B { spawn "${powerProfileCycleScript}/bin/power-profile-cycle"; }
+        Mod+Escape { spawn "swaylock" "-f"; }
+        Mod+Shift+E { quit; }
         XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "-l" "1.0" "@DEFAULT_AUDIO_SINK@" "5%+"; }
         XF86AudioLowerVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%-"; }
         XF86AudioMute allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
