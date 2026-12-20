@@ -142,9 +142,10 @@
           networkmanagerapplet
           blueman
 
-          # Dark GTK & Qt6 theming
+          # Dark GTK & Qt6 theming + icons (keeps qt6ct/fuzzel/GTK dark icon theme intact post-Plasma)
           adw-gtk3
           qt6Packages.qt6ct
+          kdePackages.breeze-icons
 
           # Daily GUI applications (WM-friendly replacements)
           ghostty

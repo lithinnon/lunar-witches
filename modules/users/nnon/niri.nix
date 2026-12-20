@@ -85,6 +85,22 @@ let
       "Mod+Shift+/ -> Keydeck  ·  Mod+P -> Display  ·  Mod+S -> Deck"
   '';
 
+  # Safe confirm wrapper for top-level Power Off / Reboot / Log Out entries in fuzzel.
+  powerActionScript = pkgs.writeShellScriptBin "power-action" ''
+    set -euo pipefail
+    action="''${1:-}"
+    case "$action" in
+      poweroff) label="Power Off"; cmd=(${pkgs.systemd}/bin/systemctl poweroff) ;;
+      reboot)   label="Reboot";    cmd=(${pkgs.systemd}/bin/systemctl reboot) ;;
+      logout)   label="Log Out";   cmd=(${pkgs.niri}/bin/niri msg action quit --skip-confirmation) ;;
+      *)        echo "usage: power-action {poweroff|reboot|logout}" >&2; exit 1 ;;
+    esac
+    choice="$(printf '%s\n' "No" "Yes — $label" | ${pkgs.fuzzel}/bin/fuzzel --dmenu --prompt "$label? > " --lines 2 --width 26 || true)"
+    if [ "$choice" = "Yes — $label" ]; then
+      exec "''${cmd[@]}"
+    fi
+  '';
+
   # Single source of truth matching Plasma's built-in defaults (5m lock, 10m display off).
   swayidleArgs = [
     "-w"
@@ -256,6 +272,7 @@ lib.mkIf enabled {
     copyPathScript
     idleCtlScript
     startupHintScript
+    powerActionScript
   ];
 
   # Ensure dark mode across GTK4/libadwaita (gnome-text-editor, gnome-calculator, file-roller)
@@ -264,6 +281,7 @@ lib.mkIf enabled {
     "org/gnome/desktop/interface" = {
       color-scheme = "prefer-dark";
       gtk-theme = "adw-gtk3-dark";
+      icon-theme = "breeze-dark";
       font-name = "Noto Sans 10";
       monospace-font-name = "JetBrainsMono Nerd Font 10";
     };
@@ -380,10 +398,44 @@ lib.mkIf enabled {
     genericName = "Power / Idle Menu";
     comment = "Toggle keep awake (timed or indefinite), lock, or screen off";
     exec = "idle-ctl menu";
-    icon = "preferences-system-power";
+    icon = "preferences-system-power-management";
     terminal = false;
     type = "Application";
     categories = [ "Utility" ];
+  };
+
+  # Top-level Power Off / Reboot / Log Out entries for fuzzel (Mod+Space / Mod+D).
+  xdg.desktopEntries.power-off = {
+    name = "Power Off";
+    genericName = "Shut down computer";
+    comment = "Shut down the system (with confirmation)";
+    exec = "power-action poweroff";
+    icon = "system-shutdown";
+    terminal = false;
+    type = "Application";
+    categories = [ "System" ];
+  };
+
+  xdg.desktopEntries.reboot = {
+    name = "Reboot";
+    genericName = "Restart computer";
+    comment = "Restart the system (with confirmation)";
+    exec = "power-action reboot";
+    icon = "system-reboot";
+    terminal = false;
+    type = "Application";
+    categories = [ "System" ];
+  };
+
+  xdg.desktopEntries.log-out = {
+    name = "Log Out";
+    genericName = "Sign out of Niri";
+    comment = "Quit the current Niri session (with confirmation)";
+    exec = "power-action logout";
+    icon = "system-log-out";
+    terminal = false;
+    type = "Application";
+    categories = [ "System" ];
   };
 
   # Nemo right-click "Copy Location" action
@@ -425,6 +477,7 @@ lib.mkIf enabled {
     settings = {
       main = {
         font = "JetBrainsMono Nerd Font:size=11";
+        icon-theme = "breeze-dark";
         dpi-aware = "yes";
         terminal = "ghostty -e";
         prompt = "> ";
