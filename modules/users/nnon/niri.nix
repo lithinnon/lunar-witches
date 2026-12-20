@@ -36,8 +36,15 @@ let
     set -euo pipefail
     geom="$(${pkgs.slurp}/bin/slurp || true)"
     [ -n "$geom" ] || exit 0
-    ${pkgs.grim}/bin/grim -g "$geom" -t ppm - | ${pkgs.satty}/bin/satty \
-      --filename - \
+    tmp="$(${pkgs.coreutils}/bin/mktemp --suffix=.png)"
+    trap 'rm -f "$tmp"' EXIT
+    ${pkgs.grim}/bin/grim -g "$geom" -t png "$tmp"
+    ${pkgs.wl-clipboard}/bin/wl-copy --type image/png < "$tmp"
+    ${pkgs.satty}/bin/satty \
+      --filename "$tmp" \
+      --resize smart \
+      --floating-hack \
+      --auto-copy \
       --output-filename "$HOME/Pictures/Screenshots/Screenshot-%Y-%m-%d_%H-%M-%S.png" \
       --copy-command "${pkgs.wl-clipboard}/bin/wl-copy"
   '';
@@ -784,6 +791,7 @@ lib.mkIf enabled {
         match app-id=r#"^localsend_app$"#
         match app-id=r#"^org\.gnome\.FileRoller$"#
         match app-id=r#"^bulky\.py$"#
+        match app-id=r#"^com\.gabm\.satty$"#
         open-floating true
     }
 

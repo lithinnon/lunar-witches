@@ -295,6 +295,7 @@ class QuickMenuApp(Gtk.Application):
         self.listbox: Gtk.ListBox | None = None
         self.confirm_bar: Gtk.Box | None = None
         self.confirm_lbl: Gtk.Label | None = None
+        self.hint_lbl: Gtk.Label | None = None
         self.pending_confirm: dict | None = None
         self.post_action: Callable[[], None] | None = None
 
@@ -375,9 +376,10 @@ class QuickMenuApp(Gtk.Application):
         scroller.set_child(lb)
         panel.append(scroller)
 
-        hint = Gtk.Label(label="Tab Category  ·  ↑/↓ Select  ·  Enter Run  ·  Esc Close")
+        hint = Gtk.Label(label="")
         hint.add_css_class("hint")
         hint.set_halign(Gtk.Align.CENTER)
+        self.hint_lbl = hint
         panel.append(hint)
 
         key_ctrl = Gtk.EventControllerKey()
@@ -386,9 +388,18 @@ class QuickMenuApp(Gtk.Application):
         win.add_controller(key_ctrl)
 
         self.entries = build_entries()
+        self._update_hint()
         self._select_cat(0)
         win.present()
         entry.grab_focus()
+
+    def _update_hint(self) -> None:
+        if self.hint_lbl is None:
+            return
+        if self.pending_confirm is not None:
+            self.hint_lbl.set_text("Enter / y Confirm  ·  Esc / n Cancel")
+        else:
+            self.hint_lbl.set_text("Tab / Alt+1–5 Category  ·  ↑/↓ Select  ·  Enter Run  ·  Esc Close")
 
     def _select_cat(self, idx: int) -> None:
         self.cat_idx = idx % len(CATEGORIES)
@@ -405,6 +416,7 @@ class QuickMenuApp(Gtk.Application):
             self.confirm_bar.set_visible(item is not None)
         if item is not None and self.confirm_lbl is not None:
             self.confirm_lbl.set_text(f"Confirm: {item['label']}?")
+        self._update_hint()
 
     def _exec_confirm(self) -> None:
         item = self.pending_confirm
@@ -493,20 +505,31 @@ class QuickMenuApp(Gtk.Application):
             self.listbox.select_row(target)
 
     def _on_key(
-        self, _ctrl: Gtk.EventControllerKey, keyval: int, _keycode: int, _state: Gdk.ModifierType
+        self, _ctrl: Gtk.EventControllerKey, keyval: int, _keycode: int, state: Gdk.ModifierType
     ) -> bool:
-        if keyval == Gdk.KEY_Escape:
-            if self.pending_confirm is not None:
+        alt = bool(state & Gdk.ModifierType.ALT_MASK)
+        if self.pending_confirm is not None:
+            if keyval in (Gdk.KEY_Escape, Gdk.KEY_n, Gdk.KEY_N):
                 self._set_confirm(None)
-            else:
-                self.quit()
+                return True
+            if keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_y, Gdk.KEY_Y):
+                self._exec_confirm()
+                return True
             return True
-        if keyval == Gdk.KEY_Tab:
+        if keyval == Gdk.KEY_Escape:
+            self.quit()
+            return True
+        if keyval == Gdk.KEY_Tab or (alt and keyval == Gdk.KEY_Right):
             self._select_cat(self.cat_idx + 1)
             return True
-        if keyval == Gdk.KEY_ISO_Left_Tab:
+        if keyval == Gdk.KEY_ISO_Left_Tab or (alt and keyval == Gdk.KEY_Left):
             self._select_cat(self.cat_idx - 1)
             return True
+        if alt and Gdk.KEY_1 <= keyval <= Gdk.KEY_5:
+            idx = keyval - Gdk.KEY_1
+            if idx < len(CATEGORIES):
+                self._select_cat(idx)
+                return True
         if keyval == Gdk.KEY_Down:
             self._move_sel(1)
             return True
@@ -514,10 +537,7 @@ class QuickMenuApp(Gtk.Application):
             self._move_sel(-1)
             return True
         if keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
-            if self.pending_confirm is not None:
-                self._exec_confirm()
-            else:
-                self._activate_selected()
+            self._activate_selected()
             return True
         return False
 

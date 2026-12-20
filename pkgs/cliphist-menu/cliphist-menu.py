@@ -228,6 +228,7 @@ class CliphistMenuApp(Gtk.Application):
         self.manage_btn: Gtk.Button | None = None
         self.manage_bar: Gtk.Box | None = None
         self.confirm_bar: Gtk.Box | None = None
+        self.hint_lbl: Gtk.Label | None = None
         self.listbox: Gtk.ListBox | None = None
 
     def do_activate(self) -> None:
@@ -272,7 +273,7 @@ class CliphistMenuApp(Gtk.Application):
 
         # Manage toolbar (shown only when Manage mode is active)
         mbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        pin_cur = Gtk.Button(label="Pin Current Clipboard")
+        pin_cur = Gtk.Button(label="Pin Current [c]")
         pin_cur.add_css_class("toolbar-btn")
         pin_cur.connect("clicked", lambda _b: self._pin_current())
         mbar.append(pin_cur)
@@ -281,7 +282,7 @@ class CliphistMenuApp(Gtk.Application):
         spacer.set_hexpand(True)
         mbar.append(spacer)
 
-        wipe_btn = Gtk.Button(label="Wipe History")
+        wipe_btn = Gtk.Button(label="Wipe History [w]")
         wipe_btn.add_css_class("danger-btn")
         wipe_btn.connect("clicked", lambda _b: self._set_confirm_wipe(True))
         mbar.append(wipe_btn)
@@ -323,9 +324,10 @@ class CliphistMenuApp(Gtk.Application):
         scroller.set_child(listbox)
         panel.append(scroller)
 
-        hint = Gtk.Label(label="↑/↓ Select  ·  Enter Copy  ·  Tab Manage  ·  Esc Close")
+        hint = Gtk.Label(label="")
         hint.add_css_class("hint")
         hint.set_halign(Gtk.Align.CENTER)
+        self.hint_lbl = hint
         panel.append(hint)
 
         key_ctrl = Gtk.EventControllerKey()
@@ -333,13 +335,24 @@ class CliphistMenuApp(Gtk.Application):
         key_ctrl.connect("key-pressed", self._on_key)
         win.add_controller(key_ctrl)
 
+        self._update_hint()
         self._reload()
         win.present()
         entry.grab_focus()
 
-    def _reload(self) -> None:
+    def _update_hint(self) -> None:
+        if self.hint_lbl is None:
+            return
+        if self.confirming_wipe:
+            self.hint_lbl.set_text("Enter / y Confirm Wipe  ·  Esc / n Cancel")
+        elif self.managing:
+            self.hint_lbl.set_text("↑/↓/j/k Select  ·  p Pin/Unpin  ·  d/Del Delete  ·  c Pin Current  ·  w Wipe  ·  / Search  ·  Tab/Esc Done")
+        else:
+            self.hint_lbl.set_text("↑/↓ Select  ·  Enter Copy  ·  Tab Manage  ·  Esc Close")
+
+    def _reload(self, keep_idx: int | None = None) -> None:
         self.entries = load_entries()
-        self._render_list()
+        self._render_list(keep_idx=keep_idx)
 
     def _toggle_manage(self) -> None:
         self.managing = not self.managing
@@ -354,12 +367,33 @@ class CliphistMenuApp(Gtk.Application):
                 self.manage_btn.set_label("Manage")
         if self.manage_bar is not None:
             self.manage_bar.set_visible(self.managing)
-        self._render_list()
+        self._update_hint()
+        cur_idx = self._selected_index()
+        self._render_list(keep_idx=cur_idx)
+        if self.managing and self.listbox is not None:
+            row = self.listbox.get_selected_row()
+            if row is not None:
+                row.grab_focus()
+        elif not self.managing and self.search is not None:
+            self.search.grab_focus()
 
     def _set_confirm_wipe(self, active: bool) -> None:
         self.confirming_wipe = active
         if self.confirm_bar is not None:
             self.confirm_bar.set_visible(active)
+        self._update_hint()
+
+    def _selected_index(self) -> int:
+        if self.listbox is None:
+            return 0
+        row = self.listbox.get_selected_row()
+        return row.get_index() if row is not None else 0
+
+    def _selected_item(self) -> dict | None:
+        idx = self._selected_index()
+        if 0 <= idx < len(self.visible_entries):
+            return self.visible_entries[idx]
+        return None
 
     def _pin_current(self) -> None:
         try:
@@ -377,6 +411,7 @@ class CliphistMenuApp(Gtk.Application):
     def _pin_entry(self, item: dict) -> None:
         if not item.get("raw_line"):
             return
+        idx = self._selected_index()
         try:
             data = subprocess.check_output(
                 [CLIPHIST, "decode"], input=item["raw_line"].encode("utf-8"), stderr=subprocess.DEVNULL
@@ -385,21 +420,41 @@ class CliphistMenuApp(Gtk.Application):
             return
         save_pin_bytes(data)
         notify("Pinned item")
-        self._reload()
+        self._reload(keep_idx=idx)
 
     def _unpin_entry(self, item: dict) -> None:
         path = item.get("path")
         if path and path.is_file():
+            idx = self._selected_index()
             path.unlink(missing_ok=True)
             notify("Unpinned item")
-            self._reload()
+            self._reload(keep_idx=idx)
+
+    def _toggle_pin_selected(self) -> None:
+        item = self._selected_item()
+        if item is None:
+            return
+        if item["kind"] == "pin":
+            self._unpin_entry(item)
+        else:
+            self._pin_entry(item)
 
     def _delete_entry(self, item: dict) -> None:
         raw = item.get("raw_line")
         if not raw:
             return
+        idx = self._selected_index()
         subprocess.run([CLIPHIST, "delete"], input=(raw + "\n").encode("utf-8"), check=False)
-        self._reload()
+        self._reload(keep_idx=idx)
+
+    def _delete_selected(self) -> None:
+        item = self._selected_item()
+        if item is None:
+            return
+        if item["kind"] == "pin":
+            self._unpin_entry(item)
+        else:
+            self._delete_entry(item)
 
     def _wipe_history(self) -> None:
         subprocess.run([CLIPHIST, "wipe"], check=False)
@@ -407,7 +462,7 @@ class CliphistMenuApp(Gtk.Application):
         notify("Cliphist history wiped (pins kept)")
         self._reload()
 
-    def _render_list(self) -> None:
+    def _render_list(self, keep_idx: int | None = None) -> None:
         if self.listbox is None:
             return
         while (child := self.listbox.get_first_child()) is not None:
@@ -434,26 +489,33 @@ class CliphistMenuApp(Gtk.Application):
 
             if self.managing:
                 if item["kind"] == "pin":
-                    ub = Gtk.Button(label="Unpin")
+                    ub = Gtk.Button(label="Unpin [p]")
                     ub.add_css_class("danger-btn")
+                    ub.set_can_focus(False)
                     ub.connect("clicked", lambda _b, it=item: self._unpin_entry(it))
                     row_box.append(ub)
                 else:
-                    pb = Gtk.Button(label="Pin")
+                    pb = Gtk.Button(label="Pin [p]")
                     pb.add_css_class("mini-btn")
+                    pb.set_can_focus(False)
                     pb.connect("clicked", lambda _b, it=item: self._pin_entry(it))
                     row_box.append(pb)
 
-                    db = Gtk.Button(label="Delete")
+                    db = Gtk.Button(label="Delete [d]")
                     db.add_css_class("danger-btn")
+                    db.set_can_focus(False)
                     db.connect("clicked", lambda _b, it=item: self._delete_entry(it))
                     row_box.append(db)
 
             self.listbox.append(row_box)
 
-        first = self.listbox.get_row_at_index(0)
-        if first is not None:
-            self.listbox.select_row(first)
+        if self.visible_entries:
+            target_idx = 0 if keep_idx is None else max(0, min(len(self.visible_entries) - 1, keep_idx))
+            target_row = self.listbox.get_row_at_index(target_idx)
+            if target_row is not None:
+                self.listbox.select_row(target_row)
+                if self.managing and self.search is not None and not self.search.has_focus():
+                    target_row.grab_focus()
 
     def _activate_selected(self) -> None:
         if self.listbox is None:
@@ -496,25 +558,95 @@ class CliphistMenuApp(Gtk.Application):
     def _on_key(
         self, _ctrl: Gtk.EventControllerKey, keyval: int, _keycode: int, state: Gdk.ModifierType
     ) -> bool:
-        if keyval == Gdk.KEY_Escape:
-            if self.confirming_wipe:
+        alt = bool(state & Gdk.ModifierType.ALT_MASK)
+        sup = bool(state & Gdk.ModifierType.SUPER_MASK)
+        in_search = self.search is not None and self.search.has_focus()
+
+        if self.confirming_wipe:
+            if keyval in (Gdk.KEY_Escape, Gdk.KEY_n, Gdk.KEY_N):
                 self._set_confirm_wipe(False)
+                return True
+            if keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_y, Gdk.KEY_Y):
+                self._wipe_history()
+                return True
+            return True
+
+        if keyval == Gdk.KEY_Escape:
+            if self.managing:
+                if in_search and self.listbox is not None:
+                    row = self.listbox.get_selected_row()
+                    if row is not None:
+                        row.grab_focus()
+                        return True
+                self._toggle_manage()
             else:
                 self.quit()
             return True
-        if keyval in (Gdk.KEY_v, Gdk.KEY_V) and (state & Gdk.ModifierType.SUPER_MASK):
+        if keyval in (Gdk.KEY_v, Gdk.KEY_V) and sup:
             self.quit()
             return True
         if keyval == Gdk.KEY_Tab:
             self._toggle_manage()
             return True
         if keyval == Gdk.KEY_Down:
+            if self.managing and in_search and self.listbox is not None:
+                row = self.listbox.get_selected_row()
+                if row is not None:
+                    row.grab_focus()
+                return True
             self._move_sel(1)
             return True
         if keyval == Gdk.KEY_Up:
             self._move_sel(-1)
             return True
-        if keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and not self.managing:
+
+        # Manage-mode actions (single-letter when list focused; Alt+<key> works even in search!)
+        if self.managing:
+            if keyval in (Gdk.KEY_Delete, Gdk.KEY_KP_Delete) or (alt and keyval in (Gdk.KEY_d, Gdk.KEY_D)):
+                self._delete_selected()
+                return True
+            if alt and keyval in (Gdk.KEY_p, Gdk.KEY_P):
+                self._toggle_pin_selected()
+                return True
+            if alt and keyval in (Gdk.KEY_c, Gdk.KEY_C):
+                self._pin_current()
+                return True
+            if alt and keyval in (Gdk.KEY_w, Gdk.KEY_W):
+                self._set_confirm_wipe(True)
+                return True
+            if not in_search:
+                if keyval in (Gdk.KEY_j,):
+                    self._move_sel(1)
+                    return True
+                if keyval in (Gdk.KEY_k,):
+                    self._move_sel(-1)
+                    return True
+                if keyval in (Gdk.KEY_p, Gdk.KEY_P):
+                    self._toggle_pin_selected()
+                    return True
+                if keyval in (Gdk.KEY_d, Gdk.KEY_D, Gdk.KEY_BackSpace):
+                    self._delete_selected()
+                    return True
+                if keyval in (Gdk.KEY_c, Gdk.KEY_C):
+                    self._pin_current()
+                    return True
+                if keyval in (Gdk.KEY_w, Gdk.KEY_W):
+                    self._set_confirm_wipe(True)
+                    return True
+                if keyval == Gdk.KEY_slash and self.search is not None:
+                    self.search.grab_focus()
+                    return True
+                if keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+                    self._toggle_pin_selected()
+                    return True
+            elif keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and self.listbox is not None:
+                row = self.listbox.get_selected_row()
+                if row is not None:
+                    row.grab_focus()
+                return True
+            return False
+
+        if keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
             self._activate_selected()
             return True
         return False
