@@ -21,21 +21,54 @@ let
       fi
       rm -f "$pid_file"
     fi
-    tmp="$(${pkgs.coreutils}/bin/mktemp)"
+    tmpdir="$(${pkgs.coreutils}/bin/mktemp -d)"
+    tmp="$tmpdir/char"
+    old_clip="$tmpdir/old"
+    cur_clip="$tmpdir/cur"
+    old_mime=""
+    has_old=0
+    last_typed=""
     child=""
     printf '%s\n' "$$" > "$pid_file"
+
+    # Snapshot original clipboard once so pasting emojis doesn't clobber it.
+    if types="$(${pkgs.wl-clipboard}/bin/wl-paste --list-types 2>/dev/null)" && [ -n "$types" ]; then
+      for cand in image/png image/jpeg image/webp image/gif 'text/plain;charset=utf-8' text/plain; do
+        if printf '%s\n' "$types" | ${pkgs.gnugrep}/bin/grep -qxF "$cand"; then
+          old_mime="$cand"
+          break
+        fi
+      done
+      if [ -z "$old_mime" ]; then
+        old_mime="$(printf '%s\n' "$types" | ${pkgs.coreutils}/bin/head -n1)"
+      fi
+      if [ -n "$old_mime" ] && ${pkgs.wl-clipboard}/bin/wl-paste --no-newline --type "$old_mime" > "$old_clip" 2>/dev/null; then
+        has_old=1
+      fi
+    fi
+
     cleanup() {
       if [ -n "$child" ]; then
         ${pkgs.procps}/bin/pkill -P "$child" 2>/dev/null || true
         kill -TERM "$child" 2>/dev/null || true
       fi
       ${pkgs.procps}/bin/pkill -P "$$" 2>/dev/null || true
+      # Restore original clipboard only if it still holds the last emoji we inserted
+      # (so an explicit Alt+C copy inside rofimoji isn't clobbered).
+      if [ "$has_old" -eq 1 ] && [ -n "$last_typed" ]; then
+        ${pkgs.coreutils}/bin/sleep 0.15
+        if ${pkgs.wl-clipboard}/bin/wl-paste --no-newline > "$cur_clip" 2>/dev/null \
+          && ${pkgs.diffutils}/bin/cmp -s "$cur_clip" "$tmpdir/last"; then
+          ${pkgs.wl-clipboard}/bin/wl-copy --type "$old_mime" < "$old_clip" || true
+        fi
+      fi
       if [ -f "$pid_file" ] && [ "$(cat "$pid_file" 2>/dev/null || true)" = "$$" ]; then
         rm -f "$pid_file"
       fi
-      rm -f "$tmp"
+      rm -rf "$tmpdir"
     }
     trap cleanup EXIT INT TERM
+
     while :; do
       : > "$tmp"
       ${pkgs.rofimoji}/bin/rofimoji --action print > "$tmp" &
@@ -47,9 +80,15 @@ let
       child=""
       char="$(cat "$tmp")"
       if [ -n "$char" ]; then
+        # Direct wtype typing truncates astral-plane emojis to 16 bits in Chromium/Electron
+        # (e.g. U+1F383 -> U+F383 rectangle, U+1F9E8 -> U+F9E8 CJK char). Use wl-copy +
+        # Shift+Insert (works across Chromium, Electron, GTK, Qt, and Ghostty) instead.
+        printf '%s' "$char" > "$tmpdir/last"
+        ${pkgs.wl-clipboard}/bin/wl-copy --type 'text/plain;charset=utf-8' < "$tmpdir/last"
+        last_typed="$char"
         # fuzzel holds exclusive keyboard grab; wait briefly for Niri to restore app focus
         ${pkgs.coreutils}/bin/sleep 0.05
-        ${pkgs.wtype}/bin/wtype -- "$char"
+        ${pkgs.wtype}/bin/wtype -M shift -P Insert -p Insert -m shift
       fi
     done
   '';
@@ -567,12 +606,13 @@ lib.mkIf enabled {
     };
   };
 
-  # Emoji, kaomoji, Nerd Font, and math picker via fuzzel + wtype (in exact order)
+  # Emoji, kaomoji, Nerd Font, and math picker via fuzzel (Mod+Period uses rofimoji-loop;
+  # action=copy avoids both wtype's 16-bit emoji truncation and rofimoji's wl-paste typo bug)
   xdg.configFile."rofimoji.rc".text = ''
     selector = fuzzel
     typer = wtype
     clipboarder = wl-copy
-    action = type
+    action = copy
     files = [emojis, kaomoji, nerd_font, math]
     prompt = Symbol > 
     max-recent = 10
