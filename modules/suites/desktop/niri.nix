@@ -21,6 +21,30 @@
           useNautilus = false;
         };
 
+        # Propagate Niri's Qt/Wayland theme env into systemd --user BEFORE graphical-session.target
+        # starts XDG autostart apps (KeePassXC, KDE Connect, Equibop, D-Bus activations), which do
+        # NOT inherit niri/config.kdl's `environment { ... }` block. Unset on logout so switching
+        # back to Plasma in Phase 1 never inherits qt6ct.
+        systemd.user.services."niri" = {
+          overrideStrategy = "asDropin";
+          restartIfChanged = false;
+          enableDefaultPath = false;
+          serviceConfig = {
+            ExecStartPre = [
+              (pkgs.writeShellScript "niri-export-theme-env" ''
+                export QT_QPA_PLATFORMTHEME=qt6ct
+                export QT_QPA_PLATFORM="wayland;xcb"
+                export NIXOS_OZONE_WL=1
+                ${config.systemd.package}/bin/systemctl --user import-environment QT_QPA_PLATFORMTHEME QT_QPA_PLATFORM NIXOS_OZONE_WL
+                ${pkgs.dbus}/bin/dbus-update-activation-environment --systemd QT_QPA_PLATFORMTHEME QT_QPA_PLATFORM NIXOS_OZONE_WL
+              '')
+            ];
+            ExecStopPost = [
+              "-${config.systemd.package}/bin/systemctl --user unset-environment QT_QPA_PLATFORMTHEME"
+            ];
+          };
+        };
+
         # Phase 1 side-by-side coexistence with Plasma 6:
         # keep Plasma as default SDDM session and keep kwallet as the sole Secret Service
         # until Phase 2 removes Plasma and enables gnome-keyring cleanly.
