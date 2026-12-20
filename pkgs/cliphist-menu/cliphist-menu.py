@@ -8,6 +8,7 @@ plus `cliphist list`. Toggleable via PID file; exits cleanly on dismiss (0 idle 
 import ctypes
 import datetime
 import os
+import re
 import signal
 import subprocess
 from pathlib import Path
@@ -17,12 +18,13 @@ ctypes.CDLL("@LAYER_SHELL_LIB@", mode=ctypes.RTLD_GLOBAL)
 import gi  # noqa: E402
 
 gi.require_version("Gdk", "4.0")
+gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("GLibUnix", "2.0")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Pango", "1.0")
 gi.require_version("Gtk4LayerShell", "1.0")
 
-from gi.repository import Gdk, GLib, GLibUnix, Gtk, Pango, Gtk4LayerShell as LayerShell  # noqa: E402
+from gi.repository import Gdk, GdkPixbuf, GLib, GLibUnix, Gtk, Pango, Gtk4LayerShell as LayerShell  # noqa: E402
 
 CLIPHIST = "@CLIPHIST@"
 WL_COPY = "@WL_COPY@"
@@ -131,6 +133,17 @@ window { background: transparent; }
     font-family: "JetBrainsMono Nerd Font", monospace;
     font-size: 12px;
 }
+.img-meta {
+    color: #8b93a7;
+    font-family: "JetBrainsMono Nerd Font", monospace;
+    font-size: 11px;
+}
+.thumb-frame {
+    background: #14161b;
+    border: 1px solid #354156;
+    border-radius: 6px;
+    padding: 2px;
+}
 .hint {
     color: #8b93a7;
     font-family: "JetBrainsMono Nerd Font", monospace;
@@ -169,6 +182,71 @@ def single_line_preview(raw: str) -> str:
     return raw.replace("\r", " ").replace("\n", " ⏎ ").replace("\t", " ")[:120]
 
 
+CLIPHIST_IMG_RE = re.compile(
+    r"^\[\[ binary data (.+?) (png|jpe?g|webp|gif|bmp) (\d+)x(\d+) \]\]$",
+    re.IGNORECASE,
+)
+
+
+def sniff_image_format(data: bytes) -> tuple[str, str] | None:
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return ("png", "image/png")
+    if data.startswith(b"\xff\xd8\xff"):
+        return ("jpg", "image/jpeg")
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return ("webp", "image/webp")
+    if data.startswith((b"GIF87a", b"GIF89a")):
+        return ("gif", "image/gif")
+    if data.startswith(b"BM"):
+        return ("bmp", "image/bmp")
+    return None
+
+
+def fmt_bytes(n: int) -> str:
+    if n < 1024:
+        return f"{n} B"
+    if n < 1024 * 1024:
+        return f"{n / 1024:.0f} KiB"
+    return f"{n / (1024 * 1024):.1f} MiB"
+
+
+def bytes_to_thumbnail(data: bytes, max_w: int = 128, max_h: int = 64) -> Gdk.Texture | None:
+    try:
+        loader = GdkPixbuf.PixbufLoader()
+
+        def on_size_prepared(ldr: GdkPixbuf.PixbufLoader, w: int, h: int) -> None:
+            if w > 0 and h > 0:
+                scale = min(max_w / w, max_h / h, 1.0)
+                if scale < 1.0:
+                    ldr.set_size(max(1, round(w * scale)), max(1, round(h * scale)))
+
+        loader.connect("size-prepared", on_size_prepared)
+        loader.write(data)
+        loader.close()
+        pb = loader.get_pixbuf()
+        if pb is None:
+            return None
+        fmt = Gdk.MemoryFormat.R8G8B8A8 if pb.get_has_alpha() else Gdk.MemoryFormat.R8G8B8
+        return Gdk.MemoryTexture.new(
+            pb.get_width(),
+            pb.get_height(),
+            fmt,
+            pb.read_pixel_bytes(),
+            pb.get_rowstride(),
+        )
+    except Exception:
+        return None
+
+
+def decode_cliphist_bytes(raw_line: str) -> bytes | None:
+    try:
+        return subprocess.check_output(
+            [CLIPHIST, "decode"], input=raw_line.encode("utf-8"), stderr=subprocess.DEVNULL
+        )
+    except Exception:
+        return None
+
+
 def load_entries() -> list[dict]:
     items: list[dict] = []
     if PIN_DIR.is_dir():
@@ -176,15 +254,33 @@ def load_entries() -> list[dict]:
             if not f.is_file():
                 continue
             try:
-                text = f.read_text(encoding="utf-8", errors="replace")
+                raw = f.read_bytes()
             except OSError:
                 continue
-            items.append({
-                "kind": "pin",
-                "path": f,
-                "preview": single_line_preview(text),
-                "raw_line": None,
-            })
+            img_info = sniff_image_format(raw)
+            if img_info is not None:
+                ext, mime = img_info
+                items.append({
+                    "kind": "pin",
+                    "path": f,
+                    "is_image": True,
+                    "mime": mime,
+                    "preview": f"Image · {ext.upper()} · {fmt_bytes(len(raw))}",
+                    "search_text": f"image {ext} pin {fmt_bytes(len(raw))}".lower(),
+                    "raw_line": None,
+                })
+            else:
+                text = raw.decode("utf-8", errors="replace")
+                preview = single_line_preview(text)
+                items.append({
+                    "kind": "pin",
+                    "path": f,
+                    "is_image": False,
+                    "mime": None,
+                    "preview": preview,
+                    "search_text": preview.lower(),
+                    "raw_line": None,
+                })
 
     try:
         out = subprocess.check_output([CLIPHIST, "list"], text=True, stderr=subprocess.DEVNULL)
@@ -194,12 +290,32 @@ def load_entries() -> list[dict]:
         if not line:
             continue
         display = line.split("\t", 1)[1] if "\t" in line else line
-        items.append({
-            "kind": "hist",
-            "path": None,
-            "preview": single_line_preview(display),
-            "raw_line": line,
-        })
+        m = CLIPHIST_IMG_RE.match(display.strip())
+        if m:
+            size_str, fmt, w, h = m.groups()
+            fmt_l = fmt.lower()
+            mime = "image/jpeg" if fmt_l in ("jpg", "jpeg") else f"image/{fmt_l}"
+            preview = f"{fmt.upper()} · {w}×{h} · {size_str}"
+            items.append({
+                "kind": "hist",
+                "path": None,
+                "is_image": True,
+                "mime": mime,
+                "preview": preview,
+                "search_text": f"image {fmt_l} {w}x{h} {size_str} {display}".lower(),
+                "raw_line": line,
+            })
+        else:
+            preview = single_line_preview(display)
+            items.append({
+                "kind": "hist",
+                "path": None,
+                "is_image": False,
+                "mime": None,
+                "preview": preview,
+                "search_text": preview.lower(),
+                "raw_line": line,
+            })
     return items
 
 
@@ -207,14 +323,17 @@ def save_pin_bytes(data: bytes) -> Path:
     PIN_DIR.mkdir(parents=True, exist_ok=True)
     os.chmod(PIN_DIR, 0o700)
     ts = datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-    dst = PIN_DIR / f"pin-{ts}.txt"
+    img_info = sniff_image_format(data)
+    ext = img_info[0] if img_info is not None else "txt"
+    dst = PIN_DIR / f"pin-{ts}.{ext}"
     dst.write_bytes(data)
     os.chmod(dst, 0o600)
     return dst
 
 
-def copy_bytes(data: bytes) -> None:
-    subprocess.run([WL_COPY], input=data, check=False)
+def copy_bytes(data: bytes, mime: str | None = None) -> None:
+    cmd = [WL_COPY, "--type", mime] if mime else [WL_COPY]
+    subprocess.run(cmd, input=data, check=False)
 
 
 class CliphistMenuApp(Gtk.Application):
@@ -232,6 +351,7 @@ class CliphistMenuApp(Gtk.Application):
         self.scroller: Gtk.ScrolledWindow | None = None
         self.listbox: Gtk.ListBox | None = None
         self._scroll_tick_id = 0
+        self._thumb_cache: dict[str, Gdk.Texture | None] = {}
 
     def do_activate(self) -> None:
         provider = Gtk.CssProvider()
@@ -353,8 +473,31 @@ class CliphistMenuApp(Gtk.Application):
         else:
             self.hint_lbl.set_text("↑/↓ Select  ·  Enter Copy  ·  Tab Manage  ·  Esc Close")
 
+    def _get_thumbnail(self, item: dict) -> Gdk.Texture | None:
+        key = str(item["path"]) if item.get("path") else str(item.get("raw_line") or "")
+        if not key:
+            return None
+        if key in self._thumb_cache:
+            return self._thumb_cache[key]
+        raw: bytes | None = None
+        if item.get("path"):
+            try:
+                raw = item["path"].read_bytes()
+            except OSError:
+                raw = None
+        elif item.get("raw_line"):
+            raw = decode_cliphist_bytes(item["raw_line"])
+        tex = bytes_to_thumbnail(raw) if raw else None
+        self._thumb_cache[key] = tex
+        return tex
+
     def _reload(self, keep_idx: int | None = None) -> None:
         self.entries = load_entries()
+        live_keys = {
+            str(it["path"]) if it.get("path") else str(it.get("raw_line") or "")
+            for it in self.entries
+        }
+        self._thumb_cache = {k: v for k, v in self._thumb_cache.items() if k in live_keys}
         self._render_list(keep_idx=keep_idx)
 
     def _toggle_manage(self) -> None:
@@ -473,7 +616,7 @@ class CliphistMenuApp(Gtk.Application):
 
         query = (self.search.get_text() if self.search else "").strip().lower()
         self.visible_entries = [
-            it for it in self.entries if not query or query in it["preview"].lower()
+            it for it in self.entries if not query or query in it["search_text"]
         ]
 
         for item in self.visible_entries:
@@ -481,32 +624,57 @@ class CliphistMenuApp(Gtk.Application):
             if item["kind"] == "pin":
                 badge = Gtk.Label(label="PIN")
                 badge.add_css_class("pin-badge")
+                badge.set_valign(Gtk.Align.CENTER)
                 row_box.append(badge)
 
-            lbl = Gtk.Label(label=item["preview"])
-            lbl.add_css_class("clip-text")
-            lbl.set_xalign(0.0)
-            lbl.set_hexpand(True)
-            lbl.set_ellipsize(Pango.EllipsizeMode.END)
-            row_box.append(lbl)
+            if item.get("is_image"):
+                tex = self._get_thumbnail(item)
+                if tex is not None:
+                    frame = Gtk.Frame()
+                    frame.add_css_class("thumb-frame")
+                    frame.set_valign(Gtk.Align.CENTER)
+                    pic = Gtk.Picture.new_for_paintable(tex)
+                    pic.set_can_shrink(True)
+                    pic.set_content_fit(Gtk.ContentFit.CONTAIN)
+                    pic.set_size_request(112, 56)
+                    frame.set_child(pic)
+                    row_box.append(frame)
+
+                lbl = Gtk.Label(label=item["preview"])
+                lbl.add_css_class("img-meta")
+                lbl.set_xalign(0.0)
+                lbl.set_hexpand(True)
+                lbl.set_valign(Gtk.Align.CENTER)
+                lbl.set_ellipsize(Pango.EllipsizeMode.END)
+                row_box.append(lbl)
+            else:
+                lbl = Gtk.Label(label=item["preview"])
+                lbl.add_css_class("clip-text")
+                lbl.set_xalign(0.0)
+                lbl.set_hexpand(True)
+                lbl.set_ellipsize(Pango.EllipsizeMode.END)
+                row_box.append(lbl)
 
             if self.managing:
                 if item["kind"] == "pin":
                     ub = Gtk.Button(label="Unpin [p]")
                     ub.add_css_class("danger-btn")
                     ub.set_can_focus(False)
+                    ub.set_valign(Gtk.Align.CENTER)
                     ub.connect("clicked", lambda _b, it=item: self._unpin_entry(it))
                     row_box.append(ub)
                 else:
                     pb = Gtk.Button(label="Pin [p]")
                     pb.add_css_class("mini-btn")
                     pb.set_can_focus(False)
+                    pb.set_valign(Gtk.Align.CENTER)
                     pb.connect("clicked", lambda _b, it=item: self._pin_entry(it))
                     row_box.append(pb)
 
                     db = Gtk.Button(label="Delete [d]")
                     db.add_css_class("danger-btn")
                     db.set_can_focus(False)
+                    db.set_valign(Gtk.Align.CENTER)
                     db.connect("clicked", lambda _b, it=item: self._delete_entry(it))
                     row_box.append(db)
 
@@ -535,17 +703,14 @@ class CliphistMenuApp(Gtk.Application):
         if self.managing:
             return
         if item["kind"] == "pin" and item["path"]:
-            copy_bytes(item["path"].read_bytes())
+            raw = item["path"].read_bytes()
+            img_info = sniff_image_format(raw)
+            copy_bytes(raw, mime=img_info[1] if img_info is not None else None)
         elif item["raw_line"]:
-            try:
-                data = subprocess.check_output(
-                    [CLIPHIST, "decode"],
-                    input=item["raw_line"].encode("utf-8"),
-                    stderr=subprocess.DEVNULL,
-                )
-                copy_bytes(data)
-            except Exception:
-                pass
+            data = decode_cliphist_bytes(item["raw_line"])
+            if data is not None:
+                img_info = sniff_image_format(data)
+                copy_bytes(data, mime=img_info[1] if img_info is not None else item.get("mime"))
         self.quit()
 
     def _scroll_to_selected(self) -> bool:

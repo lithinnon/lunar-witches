@@ -329,6 +329,57 @@ lib.mkIf enabled {
     general="Noto Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
   '';
 
+  # nomacs defaults to Light-Theme.css and hardcodes #f8f8f8 canvas/icon RGBA colors,
+  # ignoring qt6ct's palette. Patch only [DisplaySettings] so window state stays writable.
+  home.activation.nomacsDarkTheme = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    ${pkgs.python3}/bin/python3 - <<'PYEOF'
+    from pathlib import Path
+
+    cfg = Path("${osConfig.users.users.nnon.home}/.config/nomacs/Image Lounge.conf")
+    cfg.parent.mkdir(parents=True, exist_ok=True)
+    # ARGB uint32 values matching lunar-dark palette (#14161b bg, #e6ebf5 fg, #84fad8 accent)
+    updates = {
+        "themeName312": "Dark-Theme.css",
+        "bgColorNoMacsRGBA": "4279506459",
+        "bgColorWidgetRGBA": "2852126720",
+        "fgColorNoMacsRGBA": "4293323765",
+        "highlightColorRGBA": "4286905048",
+        "iconColorRGBA": "4293323765",
+    }
+    lines = cfg.read_text(encoding="utf-8", errors="surrogateescape").splitlines() if cfg.exists() else []
+    out, seen, in_sec, found_sec = [], set(), False, False
+    for line in lines:
+        s = line.strip()
+        if s.startswith("[") and s.endswith("]"):
+            if in_sec:
+                for k, v in updates.items():
+                    if k not in seen:
+                        out.append(f"{k}={v}")
+            in_sec = (s == "[DisplaySettings]")
+            found_sec = found_sec or in_sec
+            out.append(line)
+            continue
+        if in_sec and "=" in line:
+            key = line.split("=", 1)[0].strip()
+            if key in updates:
+                out.append(f"{key}={updates[key]}")
+                seen.add(key)
+                continue
+        out.append(line)
+    if in_sec:
+        for k, v in updates.items():
+            if k not in seen:
+                out.append(f"{k}={v}")
+    elif not found_sec:
+        if out and out[-1] != "":
+            out.append("")
+        out.append("[DisplaySettings]")
+        for k, v in updates.items():
+            out.append(f"{k}={v}")
+    cfg.write_text("\n".join(out) + "\n", encoding="utf-8", errors="surrogateescape")
+    PYEOF
+  '';
+
   xdg.desktopEntries.quick-menu = {
     name = "Quick Menu";
     genericName = "System Toggles & Actions";
