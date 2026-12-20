@@ -262,7 +262,7 @@ def build_entries() -> list[dict]:
         mk("Menu", "Display Mode OSD", "Ext/Mir/Only", lambda: spawn_detached(["niri-display-osd"])),
         mk("Menu", "Keydeck (Hotkeys)", "", lambda: spawn_detached(["niri-keydeck"])),
         mk("Menu", "Clipboard History", "Pins+Hist", lambda: spawn_detached(["cliphist-menu"])),
-        mk("Menu", "Symbols Picker", "Emoji/Kaomoji", lambda: spawn_detached(["rofimoji"])),
+        mk("Menu", "Symbols Picker", "Emoji/Kaomoji", lambda: spawn_detached(["rofimoji-loop"])),
         mk("Menu", "Idle / Keep Awake Options", "", lambda: spawn_detached(["idle-ctl", "menu"])),
         # Power
         mk("Power", "Lock Screen", "", lambda: spawn_detached(["swaylock", "-f"])),

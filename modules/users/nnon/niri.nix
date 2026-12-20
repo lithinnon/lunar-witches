@@ -9,6 +9,51 @@
 let
   enabled = osConfig.programs.niri.enable or false;
 
+  rofimojiLoopScript = pkgs.writeShellScriptBin "rofimoji-loop" ''
+    set -euo pipefail
+    pid_file="''${XDG_RUNTIME_DIR:-/tmp}/rofimoji-loop.pid"
+    if [ -f "$pid_file" ]; then
+      old_pid="$(cat "$pid_file" 2>/dev/null || true)"
+      if [ -n "$old_pid" ] && [ "$old_pid" != "$$" ] && kill -0 "$old_pid" 2>/dev/null; then
+        kill -TERM "$old_pid" 2>/dev/null || true
+        rm -f "$pid_file"
+        exit 0
+      fi
+      rm -f "$pid_file"
+    fi
+    tmp="$(${pkgs.coreutils}/bin/mktemp)"
+    child=""
+    printf '%s\n' "$$" > "$pid_file"
+    cleanup() {
+      if [ -n "$child" ]; then
+        ${pkgs.procps}/bin/pkill -P "$child" 2>/dev/null || true
+        kill -TERM "$child" 2>/dev/null || true
+      fi
+      ${pkgs.procps}/bin/pkill -P "$$" 2>/dev/null || true
+      if [ -f "$pid_file" ] && [ "$(cat "$pid_file" 2>/dev/null || true)" = "$$" ]; then
+        rm -f "$pid_file"
+      fi
+      rm -f "$tmp"
+    }
+    trap cleanup EXIT INT TERM
+    while :; do
+      : > "$tmp"
+      ${pkgs.rofimoji}/bin/rofimoji --action print > "$tmp" &
+      child=$!
+      if ! wait "$child"; then
+        child=""
+        break
+      fi
+      child=""
+      char="$(cat "$tmp")"
+      if [ -n "$char" ]; then
+        # fuzzel holds exclusive keyboard grab; wait briefly for Niri to restore app focus
+        ${pkgs.coreutils}/bin/sleep 0.05
+        ${pkgs.wtype}/bin/wtype -- "$char"
+      fi
+    done
+  '';
+
   # Mint accent matching kdeglobals (132,250,216)
   accentHex = "#84fad8";
   bgHex = "#14161b";
@@ -273,6 +318,7 @@ lib.mkIf enabled {
     keyringNmStartScript
     idleCtlScript
     startupHintScript
+    rofimojiLoopScript
   ];
 
   # Ensure dark mode across GTK4/libadwaita (gnome-text-editor, gnome-calculator, file-roller)
@@ -526,7 +572,7 @@ lib.mkIf enabled {
     selector = fuzzel
     typer = wtype
     clipboarder = wl-copy
-    action = copy
+    action = type
     files = [emojis, kaomoji, nerd_font, math]
     prompt = Symbol > 
     max-recent = 10
@@ -865,7 +911,7 @@ lib.mkIf enabled {
         Mod+E hotkey-overlay-title="Files (Nemo)" { spawn "nemo"; }
         Mod+S hotkey-overlay-title="Service Deck Menu" { spawn "service-deck-menu"; }
         Mod+V hotkey-overlay-title="Clipboard History" { spawn "cliphist-menu"; }
-        Mod+Period hotkey-overlay-title="Emoji / Kaomoji / Nerd Font" { spawn "rofimoji"; }
+        Mod+Period hotkey-overlay-title="Emoji / Kaomoji / Nerd Font" { spawn "rofimoji-loop"; }
         Mod+Alt+L hotkey-overlay-title="LocalSend" { spawn "localsend_app"; }
         Mod+Alt+C hotkey-overlay-title="Google Calendar" { spawn "xdg-open" "https://calendar.google.com"; }
         Mod+Alt+Q hotkey-overlay-title="Notes (Text Editor)" { spawn "gnome-text-editor"; }
