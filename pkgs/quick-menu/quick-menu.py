@@ -39,7 +39,7 @@ window { background: transparent; }
     border-radius: 14px;
     padding: 14px 16px;
     color: #e6ebf5;
-    min-width: 580px;
+    min-width: 680px;
 }
 .tab-btn {
     background: #1e222a;
@@ -123,6 +123,20 @@ window { background: transparent; }
     font-weight: 700;
     min-height: 0;
 }
+.danger-btn:hover { border-color: #ff6b7a; background: #3b2228; }
+.top-pwr-btn {
+    background: #24191d;
+    color: #ff9e64;
+    border: 1px solid #59352b;
+    border-radius: 7px;
+    padding: 4px 9px;
+    font-family: "JetBrainsMono Nerd Font", monospace;
+    font-size: 11px;
+    font-weight: 700;
+    min-height: 0;
+}
+.top-pwr-btn:hover { border-color: #ff6b7a; color: #ff6b7a; }
+.top-pwr-btn.shutdown { color: #ff6b7a; border-color: #593039; }
 .hint {
     color: #8b93a7;
     font-family: "JetBrainsMono Nerd Font", monospace;
@@ -322,7 +336,7 @@ class QuickMenuApp(Gtk.Application):
         panel.add_css_class("panel")
         win.set_child(panel)
 
-        # Category pills right above the search bar
+        # Category pills + top-level power actions (Log Out | Reboot | Power Off)
         tabs = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         for i, name in enumerate(CATEGORIES):
             btn = Gtk.Button(label=name)
@@ -330,6 +344,28 @@ class QuickMenuApp(Gtk.Application):
             btn.connect("clicked", lambda _b, idx=i: self._select_cat(idx))
             self.tab_buttons.append(btn)
             tabs.append(btn)
+
+        spacer = Gtk.Box()
+        spacer.set_hexpand(True)
+        tabs.append(spacer)
+
+        for lbl, cmd, is_danger in (
+            ("Log Out", ["niri", "msg", "action", "quit", "--skip-confirmation"], False),
+            ("Reboot", ["systemctl", "reboot"], False),
+            ("Power Off", ["systemctl", "poweroff"], True),
+        ):
+            pb = Gtk.Button(label=lbl)
+            pb.add_css_class("top-pwr-btn")
+            if is_danger:
+                pb.add_css_class("shutdown")
+            pb.set_can_focus(False)
+            pb.connect(
+                "clicked",
+                lambda _b, l=lbl, c=cmd: self._set_confirm(
+                    {"cat": "Power", "label": l, "state": "", "action": lambda: None, "keep_open": False, "confirm": c}
+                ),
+            )
+            tabs.append(pb)
         panel.append(tabs)
 
         search_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)

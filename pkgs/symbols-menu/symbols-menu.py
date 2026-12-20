@@ -35,14 +35,162 @@ NOTIFY = "@NOTIFY@"
 PID_FILE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "symbols-menu.pid"
 FRECENCY_FILE = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "symbols-menu/frecency.json"
 LEGACY_FRECENCY = Path.home() / ".local/share/rofimoji/frecency"
+LEGACY_RECENT_DIR = Path.home() / ".local/share/rofimoji/recent"
 MAX_RENDER = 120
+MAX_RECENT_ROWS = 2
 
 TABS = (
+    ("All", "*all*"),
     ("Emoji", "emojis_*.csv"),
     ("Kaomoji", "kaomoji.csv"),
     ("Nerd Font", "nerd_font.csv"),
     ("Math", "math.csv"),
+    ("LaTeX", "*latex*"),
 )
+
+# Curated high-signal LaTeX commands (inserts the LaTeX command itself; Unicode glyph shown as preview)
+LATEX_ENTRIES: list[tuple[str, str, str]] = [
+    # Greek lowercase
+    (r"\alpha", "α greek lowercase alpha", ""),
+    (r"\beta", "β greek lowercase beta", ""),
+    (r"\gamma", "γ greek lowercase gamma", ""),
+    (r"\delta", "δ greek lowercase delta", ""),
+    (r"\epsilon", "ϵ greek lowercase epsilon", ""),
+    (r"\varepsilon", "ε greek lowercase varepsilon", ""),
+    (r"\zeta", "ζ greek lowercase zeta", ""),
+    (r"\eta", "η greek lowercase eta", ""),
+    (r"\theta", "θ greek lowercase theta", ""),
+    (r"\vartheta", "ϑ greek lowercase vartheta", ""),
+    (r"\iota", "ι greek lowercase iota", ""),
+    (r"\kappa", "κ greek lowercase kappa", ""),
+    (r"\lambda", "λ greek lowercase lambda", ""),
+    (r"\mu", "μ greek lowercase mu", ""),
+    (r"\nu", "ν greek lowercase nu", ""),
+    (r"\xi", "ξ greek lowercase xi", ""),
+    (r"\pi", "π greek lowercase pi", ""),
+    (r"\rho", "ρ greek lowercase rho", ""),
+    (r"\sigma", "σ greek lowercase sigma", ""),
+    (r"\tau", "τ greek lowercase tau", ""),
+    (r"\upsilon", "υ greek lowercase upsilon", ""),
+    (r"\phi", "ϕ greek lowercase phi", ""),
+    (r"\varphi", "φ greek lowercase varphi", ""),
+    (r"\chi", "χ greek lowercase chi", ""),
+    (r"\psi", "ψ greek lowercase psi", ""),
+    (r"\omega", "ω greek lowercase omega", ""),
+    # Greek uppercase
+    (r"\Gamma", "Γ greek uppercase Gamma", ""),
+    (r"\Delta", "Δ greek uppercase Delta", ""),
+    (r"\Theta", "Θ greek uppercase Theta", ""),
+    (r"\Lambda", "Λ greek uppercase Lambda", ""),
+    (r"\Xi", "Ξ greek uppercase Xi", ""),
+    (r"\Pi", "Π greek uppercase Pi", ""),
+    (r"\Sigma", "Σ greek uppercase Sigma", ""),
+    (r"\Upsilon", "Υ greek uppercase Upsilon", ""),
+    (r"\Phi", "Φ greek uppercase Phi", ""),
+    (r"\Psi", "Ψ greek uppercase Psi", ""),
+    (r"\Omega", "Ω greek uppercase Omega", ""),
+    # Relations & equality
+    (r"\neq", "≠ not equal", ""),
+    (r"\leq", "≤ less than or equal", ""),
+    (r"\geq", "≥ greater than or equal", ""),
+    (r"\ll", "≪ much less than", ""),
+    (r"\gg", "≫ much greater than", ""),
+    (r"\approx", "≈ approximately equal", ""),
+    (r"\equiv", "≡ equivalent / congruent", ""),
+    (r"\sim", "∼ similar / distributed as", ""),
+    (r"\simeq", "≃ asymptotically equal", ""),
+    (r"\cong", "≅ congruent / isomorphic", ""),
+    (r"\propto", "∝ proportional to", ""),
+    (r"\perp", "⊥ perpendicular / orthogonal", ""),
+    (r"\parallel", "∥ parallel", ""),
+    (r"\mid", "∣ divides / such that", ""),
+    # Sets & logic
+    (r"\in", "∈ element of", ""),
+    (r"\notin", "∉ not element of", ""),
+    (r"\subset", "⊂ proper subset", ""),
+    (r"\subseteq", "⊆ subset or equal", ""),
+    (r"\supset", "⊃ proper superset", ""),
+    (r"\supseteq", "⊇ superset or equal", ""),
+    (r"\cup", "∪ union", ""),
+    (r"\cap", "∩ intersection", ""),
+    (r"\setminus", "∖ set difference", ""),
+    (r"\emptyset", "∅ empty set", ""),
+    (r"\varnothing", "∅ empty set variant", ""),
+    (r"\forall", "∀ for all", ""),
+    (r"\exists", "∃ there exists", ""),
+    (r"\nexists", "∄ does not exist", ""),
+    (r"\neg", "¬ logical not", ""),
+    (r"\land", "∧ logical and", ""),
+    (r"\lor", "∨ logical or", ""),
+    (r"\oplus", "⊕ xor / direct sum", ""),
+    (r"\otimes", "⊗ tensor product", ""),
+    # Arrows
+    (r"\to", "→ right arrow / maps to", ""),
+    (r"\leftarrow", "← left arrow", ""),
+    (r"\leftrightarrow", "↔ double arrow", ""),
+    (r"\implies", "⟹ implies", ""),
+    (r"\impliedby", "⟸ implied by", ""),
+    (r"\iff", "⟺ if and only if", ""),
+    (r"\mapsto", "↦ maps to", ""),
+    (r"\uparrow", "↑ up arrow", ""),
+    (r"\downarrow", "↓ down arrow", ""),
+    # Operators & calculus
+    (r"\pm", "± plus-minus", ""),
+    (r"\mp", "∓ minus-plus", ""),
+    (r"\times", "× times / cross product", ""),
+    (r"\cdot", "⋅ dot / scalar product", ""),
+    (r"\div", "÷ division", ""),
+    (r"\infty", "∞ infinity", ""),
+    (r"\partial", "∂ partial derivative", ""),
+    (r"\nabla", "∇ nabla / gradient", ""),
+    (r"\sum", "∑ summation", ""),
+    (r"\prod", "∏ product", ""),
+    (r"\int", "∫ integral", ""),
+    (r"\iint", "∬ double integral", ""),
+    (r"\iiint", "∭ triple integral", ""),
+    (r"\oint", "∮ contour integral", ""),
+    (r"\lim", "lim limit", ""),
+    (r"\sup", "sup supremum", ""),
+    (r"\inf", "inf infimum", ""),
+    (r"\arg\min", "argmin argument minimum", ""),
+    (r"\arg\max", "argmax argument maximum", ""),
+    (r"\ldots", "… horizontal ellipsis", ""),
+    (r"\cdots", "⋯ centered ellipsis", ""),
+    (r"\vdots", "⋮ vertical ellipsis", ""),
+    (r"\ddots", "⋱ diagonal ellipsis", ""),
+    (r"\angle", "∠ angle", ""),
+    (r"\degree", "° degree", ""),
+    (r"\prime", "′ prime", ""),
+    (r"\checkmark", "✓ checkmark", ""),
+    (r"\therefore", "∴ therefore", ""),
+    (r"\because", "∵ because", ""),
+    (r"\square", "□ QED square", ""),
+    (r"\blacksquare", "■ QED filled square", ""),
+    # Structures & fonts
+    (r"\frac{a}{b}", "fraction a over b", ""),
+    (r"\sqrt{x}", "√ square root", ""),
+    (r"\vec{x}", "vector arrow accent", ""),
+    (r"\hat{x}", "hat / estimator accent", ""),
+    (r"\bar{x}", "bar / mean accent", ""),
+    (r"\tilde{x}", "tilde accent", ""),
+    (r"\dot{x}", "time derivative dot", ""),
+    (r"\mathbb{N}", "ℕ natural numbers", ""),
+    (r"\mathbb{Z}", "ℤ integers", ""),
+    (r"\mathbb{Q}", "ℚ rationals", ""),
+    (r"\mathbb{R}", "ℝ real numbers", ""),
+    (r"\mathbb{C}", "ℂ complex numbers", ""),
+    (r"\mathbb{E}", "𝔼 expectation", ""),
+    (r"\mathbb{P}", "ℙ probability", ""),
+    (r"\mathcal{O}", "𝒪 big-O complexity", ""),
+    (r"\left(  \right)", "auto-sized parentheses", ""),
+    (r"\left[  \right]", "auto-sized brackets", ""),
+    (r"\left\{  \right\}", "auto-sized braces", ""),
+    (r"\left\|  \right\|", "auto-sized norm bars", ""),
+    (r"\begin{cases}  \end{cases}", "piecewise cases block", ""),
+    (r"\begin{pmatrix}  \end{pmatrix}", "parenthesized matrix", ""),
+    (r"\begin{bmatrix}  \end{bmatrix}", "bracketed matrix", ""),
+]
+LATEX_ENTRIES = [(cmd, desc, f"{cmd} {desc} latex".lower()) for cmd, desc, _ in LATEX_ENTRIES]
 
 SMALL_TAG_RE = re.compile(r"</?small>")
 
@@ -104,6 +252,31 @@ window { background: transparent; }
     font-size: 13px;
     min-width: 110px;
 }
+.glyph.latex {
+    color: #84fad8;
+    font-family: "JetBrainsMono Nerd Font", monospace;
+    font-size: 12px;
+    min-width: 150px;
+}
+.recent-tag {
+    background: rgba(132, 250, 216, 0.14);
+    color: #84fad8;
+    border: 1px solid rgba(132, 250, 216, 0.45);
+    border-radius: 5px;
+    padding: 1px 6px;
+    font-family: "JetBrainsMono Nerd Font", monospace;
+    font-size: 9px;
+    font-weight: 700;
+}
+.slist row.sep-row {
+    padding: 4px 10px;
+    margin: 2px 0;
+    background: transparent;
+}
+.sep-line {
+    background-color: rgba(132, 250, 216, 0.25);
+    min-height: 1px;
+}
 .desc {
     color: #c5ccd9;
     font-family: "Noto Sans", sans-serif;
@@ -139,16 +312,21 @@ def cleanup_pid() -> None:
         pass
 
 
-def load_frecency() -> dict[str, int]:
+def load_state() -> tuple[dict[str, int], list[str]]:
     if FRECENCY_FILE.is_file():
         try:
             raw = json.loads(FRECENCY_FILE.read_text(encoding="utf-8"))
             if isinstance(raw, dict):
-                return {str(k): int(v) for k, v in raw.items()}
+                if "frecency" in raw or "recent" in raw:
+                    freq = {str(k): int(v) for k, v in (raw.get("frecency") or {}).items()}
+                    rec = [str(x) for x in (raw.get("recent") or []) if x]
+                    return freq, rec
+                return {str(k): int(v) for k, v in raw.items()}, []
         except (OSError, ValueError, TypeError):
             pass
-    # One-time seed from rofimoji frecency if present
+    # One-time seed from rofimoji frecency & recent history if present
     counts: dict[str, int] = {}
+    recent: list[str] = []
     if LEGACY_FRECENCY.is_file():
         try:
             for line in LEGACY_FRECENCY.read_text(encoding="utf-8").splitlines():
@@ -157,13 +335,28 @@ def load_frecency() -> dict[str, int]:
                     counts[parts[1]] = int(parts[0])
         except OSError:
             pass
-    return counts
+    if LEGACY_RECENT_DIR.is_dir():
+        for rf in sorted(LEGACY_RECENT_DIR.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True):
+            if not rf.is_file():
+                continue
+            try:
+                for line in rf.read_text(encoding="utf-8").splitlines():
+                    g = line.strip()
+                    if g and g not in recent:
+                        recent.append(g)
+            except OSError:
+                continue
+            break
+    return counts, recent[:20]
 
 
-def save_frecency(counts: dict[str, int]) -> None:
+def save_state(counts: dict[str, int], recent: list[str]) -> None:
     try:
         FRECENCY_FILE.parent.mkdir(parents=True, exist_ok=True)
-        FRECENCY_FILE.write_text(json.dumps(counts, ensure_ascii=False), encoding="utf-8")
+        FRECENCY_FILE.write_text(
+            json.dumps({"frecency": counts, "recent": recent[:20]}, ensure_ascii=False),
+            encoding="utf-8",
+        )
     except OSError:
         pass
 
@@ -244,8 +437,9 @@ class SymbolsMenuApp(Gtk.Application):
         super().__init__(application_id="dev.lunar.symbols-menu")
         self.tab_idx = 0
         self.tab_data: dict[int, list[tuple[str, str, str]]] = {}
-        self.visible_entries: list[tuple[str, str, str]] = []
-        self.frecency = load_frecency()
+        self.glyph_lookup: dict[str, tuple[str, str, str]] = {}
+        self.row_glyphs: list[str | None] = []
+        self.frecency, self.recent = load_state()
         self.old_clip = snapshot_clipboard()
         self.last_typed: bytes | None = None
         self.inserting = False
@@ -292,7 +486,7 @@ class SymbolsMenuApp(Gtk.Application):
         search_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         search_row.add_css_class("search-row")
         entry = Gtk.Entry()
-        entry.set_placeholder_text("Search emojis, kaomoji, Nerd Font, math…")
+        entry.set_placeholder_text("Search all symbols, emojis, kaomoji, Nerd Font, math, LaTeX…")
         entry.add_css_class("search-entry")
         entry.set_hexpand(True)
         entry.connect("changed", lambda _e: self._render())
@@ -330,9 +524,27 @@ class SymbolsMenuApp(Gtk.Application):
         entry.grab_focus()
 
     def _get_tab_entries(self, idx: int) -> list[tuple[str, str, str]]:
-        if idx not in self.tab_data:
-            self.tab_data[idx] = load_tab_entries(TABS[idx][1])
-        return self.tab_data[idx]
+        if idx in self.tab_data:
+            return self.tab_data[idx]
+        _name, pat = TABS[idx]
+        if pat == "*latex*":
+            data = list(LATEX_ENTRIES)
+        elif pat == "*all*":
+            seen: set[str] = set()
+            data = []
+            for sub_idx in range(len(TABS)):
+                if TABS[sub_idx][1] == "*all*":
+                    continue
+                for entry in self._get_tab_entries(sub_idx):
+                    if entry[0] not in seen:
+                        seen.add(entry[0])
+                        data.append(entry)
+        else:
+            data = load_tab_entries(pat)
+        for entry in data:
+            self.glyph_lookup.setdefault(entry[0], entry)
+        self.tab_data[idx] = data
+        return data
 
     def _select_tab(self, idx: int) -> None:
         self.tab_idx = idx % len(TABS)
@@ -345,12 +557,39 @@ class SymbolsMenuApp(Gtk.Application):
         if self.search is not None:
             self.search.grab_focus()
 
+    def _make_symbol_row(self, glyph: str, desc: str, is_kaomoji: bool, is_latex: bool, is_recent: bool = False) -> Gtk.Box:
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        gl = Gtk.Label(label=glyph)
+        gl.add_css_class("glyph")
+        if is_latex:
+            gl.add_css_class("latex")
+        elif is_kaomoji:
+            gl.add_css_class("kaomoji")
+        gl.set_xalign(0.0 if (is_kaomoji or is_latex) else 0.5)
+        row.append(gl)
+
+        dl = Gtk.Label(label=desc)
+        dl.add_css_class("desc")
+        dl.set_xalign(0.0)
+        dl.set_hexpand(True)
+        dl.set_ellipsize(Pango.EllipsizeMode.END)
+        row.append(dl)
+
+        if is_recent:
+            tag = Gtk.Label(label="RECENT")
+            tag.add_css_class("recent-tag")
+            tag.set_valign(Gtk.Align.CENTER)
+            row.append(tag)
+        return row
+
     def _render(self) -> None:
         if self.listbox is None:
             return
         while (child := self.listbox.get_first_child()) is not None:
             self.listbox.remove(child)
+        self.row_glyphs = []
 
+        tab_name = TABS[self.tab_idx][0]
         query = (self.search.get_text() if self.search else "").strip().lower()
         source = self._get_tab_entries(self.tab_idx)
         if query:
@@ -361,36 +600,52 @@ class SymbolsMenuApp(Gtk.Application):
         # Float frequently used items to the top; keep original order for ties.
         matches.sort(key=lambda e: -self.frecency.get(e[0], 0))
         total = len(matches)
-        self.visible_entries = matches[:MAX_RENDER]
-        is_kaomoji = TABS[self.tab_idx][0] == "Kaomoji"
+        is_kaomoji = tab_name == "Kaomoji"
+        is_latex = tab_name == "LaTeX"
 
-        for glyph, desc, _blob in self.visible_entries:
-            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-            gl = Gtk.Label(label=glyph)
-            gl.add_css_class("glyph")
-            if is_kaomoji:
-                gl.add_css_class("kaomoji")
-            gl.set_xalign(0.0 if is_kaomoji else 0.5)
-            row.append(gl)
+        recent_shown: list[str] = []
+        if tab_name == "All" and not query and self.recent:
+            for g in self.recent:
+                if g in self.glyph_lookup and g not in recent_shown:
+                    recent_shown.append(g)
+                if len(recent_shown) >= MAX_RECENT_ROWS:
+                    break
+            if recent_shown:
+                for g in recent_shown:
+                    _g, desc, _blob = self.glyph_lookup[g]
+                    self.listbox.append(
+                        self._make_symbol_row(
+                            g, desc, is_kaomoji=(len(g) > 2 and not g.startswith("\\")), is_latex=g.startswith("\\"), is_recent=True
+                        )
+                    )
+                    self.row_glyphs.append(g)
+                sep_row = Gtk.ListBoxRow()
+                sep_row.set_selectable(False)
+                sep_row.set_activatable(False)
+                sep_row.add_css_class("sep-row")
+                sep = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+                sep.add_css_class("sep-line")
+                sep_row.set_child(sep)
+                self.listbox.append(sep_row)
+                self.row_glyphs.append(None)
 
-            dl = Gtk.Label(label=desc)
-            dl.add_css_class("desc")
-            dl.set_xalign(0.0)
-            dl.set_hexpand(True)
-            dl.set_ellipsize(Pango.EllipsizeMode.END)
-            row.append(dl)
-
-            self.listbox.append(row)
+        recent_set = set(recent_shown)
+        body = [e for e in matches if e[0] not in recent_set][:MAX_RENDER]
+        for glyph, desc, _blob in body:
+            row_is_latex = is_latex or (tab_name == "All" and glyph.startswith("\\"))
+            row_is_kaomoji = is_kaomoji or (tab_name == "All" and len(glyph) > 2 and not row_is_latex)
+            self.listbox.append(self._make_symbol_row(glyph, desc, row_is_kaomoji, row_is_latex))
+            self.row_glyphs.append(glyph)
 
         if self.hint_lbl is not None:
-            shown = len(self.visible_entries)
+            shown = len(body)
             count = f"{shown}/{total}" if total > shown else f"{total}"
             self.hint_lbl.set_text(
-                f"Tab / Alt+1–4 Group  ·  ↑/↓ Select  ·  Enter Insert  ·  Alt+c Copy  ·  Esc Close  ·  {count}"
+                f"Tab / Alt+1–{len(TABS)} Group  ·  ↑/↓ Select  ·  Enter Insert  ·  Alt+c Copy  ·  Esc Close  ·  {count}"
             )
 
         first = self.listbox.get_row_at_index(0)
-        if first is not None:
+        if first is not None and self.row_glyphs and self.row_glyphs[0] is not None:
             self.listbox.select_row(first)
             self._queue_scroll_to_selected()
 
@@ -432,11 +687,15 @@ class SymbolsMenuApp(Gtk.Application):
         self._scroll_tick_id = self.listbox.add_tick_callback(on_tick)
 
     def _move_sel(self, delta: int) -> None:
-        if self.listbox is None or not self.visible_entries:
+        if self.listbox is None or not self.row_glyphs:
             return
         row = self.listbox.get_selected_row()
         cur = row.get_index() if row is not None else -1
-        nxt = max(0, min(len(self.visible_entries) - 1, cur + delta))
+        nxt = cur + delta
+        while 0 <= nxt < len(self.row_glyphs) and self.row_glyphs[nxt] is None:
+            nxt += delta
+        if not (0 <= nxt < len(self.row_glyphs)):
+            return
         target = self.listbox.get_row_at_index(nxt)
         if target is not None:
             self.listbox.select_row(target)
@@ -445,7 +704,9 @@ class SymbolsMenuApp(Gtk.Application):
 
     def _bump_frecency(self, glyph: str) -> None:
         self.frecency[glyph] = self.frecency.get(glyph, 0) + 1
-        save_frecency(self.frecency)
+        self.recent = [glyph] + [g for g in self.recent if g != glyph]
+        self.recent = self.recent[:20]
+        save_state(self.frecency, self.recent)
 
     def _copy_selected(self) -> None:
         if self.listbox is None:
@@ -454,8 +715,8 @@ class SymbolsMenuApp(Gtk.Application):
         if row is None:
             return
         idx = row.get_index()
-        if 0 <= idx < len(self.visible_entries):
-            glyph = self.visible_entries[idx][0]
+        if 0 <= idx < len(self.row_glyphs) and self.row_glyphs[idx] is not None:
+            glyph = self.row_glyphs[idx]
             copy_utf8(glyph)
             self.last_typed = None  # Explicit copy: don't restore old clipboard on exit
             self._bump_frecency(glyph)
@@ -469,10 +730,12 @@ class SymbolsMenuApp(Gtk.Application):
             self._insert_index(row.get_index())
 
     def _insert_index(self, idx: int) -> None:
-        if self.inserting or self.win is None or idx < 0 or idx >= len(self.visible_entries):
+        if self.inserting or self.win is None or idx < 0 or idx >= len(self.row_glyphs):
+            return
+        glyph = self.row_glyphs[idx]
+        if glyph is None:
             return
         self.inserting = True
-        glyph = self.visible_entries[idx][0]
         copy_utf8(glyph)
         self.last_typed = glyph.encode("utf-8")
         self._bump_frecency(glyph)
@@ -511,9 +774,11 @@ class SymbolsMenuApp(Gtk.Application):
         if keyval == Gdk.KEY_ISO_Left_Tab or (alt and keyval == Gdk.KEY_Left):
             self._select_tab(self.tab_idx - 1)
             return True
-        if alt and Gdk.KEY_1 <= keyval <= Gdk.KEY_4:
-            self._select_tab(keyval - Gdk.KEY_1)
-            return True
+        if alt and Gdk.KEY_1 <= keyval <= Gdk.KEY_6:
+            idx = keyval - Gdk.KEY_1
+            if idx < len(TABS):
+                self._select_tab(idx)
+                return True
         if alt and keyval in (Gdk.KEY_c, Gdk.KEY_C):
             self._copy_selected()
             return True
