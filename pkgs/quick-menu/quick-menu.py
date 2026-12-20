@@ -50,7 +50,6 @@ FRECENCY_FILE = (
 TERMINAL_CMD = ["ghostty", "-e"]
 MAX_APPS_RENDER = 80
 FIELD_CODES = {"%f", "%F", "%u", "%U", "%d", "%D", "%n", "%N", "%i", "%c", "%k", "%v", "%m"}
-CATEGORIES = ("All", "Toggle", "Menu", "Power", "App")
 
 CSS = """
 window { background: transparent; }
@@ -85,28 +84,14 @@ window { background: transparent; }
     font-size: 10px;
     padding: 0 2px;
 }
-.tab-btn {
-    background: #1e222a;
-    color: #8b93a7;
-    border: 1px solid #2c3545;
-    border-radius: 7px;
-    padding: 4px 11px;
-    font-family: "JetBrainsMono Nerd Font", monospace;
-    font-size: 11px;
-    font-weight: 700;
-    min-height: 0;
-}
-.tab-btn:hover { color: #e6ebf5; border-color: rgba(132, 250, 216, 0.45); }
-.tab-btn.active {
-    background: rgba(132, 250, 216, 0.14);
-    color: #84fad8;
-    border-color: #84fad8;
-}
 .search-row {
     background: #1e222a;
     border: 1px solid #354156;
     border-radius: 9px;
     padding: 4px 10px;
+}
+.search-row:focus-within {
+    border-color: rgba(132, 250, 216, 0.72);
 }
 .prompt {
     color: #84fad8;
@@ -114,10 +99,12 @@ window { background: transparent; }
     font-size: 14px;
     font-weight: 700;
 }
-.search-entry {
+.search-entry,
+.search-entry:focus-within {
     background: transparent;
     border: none;
     box-shadow: none;
+    outline: none;
     color: #e6ebf5;
     font-family: "JetBrainsMono Nerd Font", monospace;
     font-size: 13px;
@@ -357,15 +344,6 @@ def build_quick_entries() -> list[dict]:
         mk("Power", "Quit Niri", "", lambda: None, confirm=["niri", "msg", "action", "quit", "--skip-confirmation"]),
         mk("Power", "Reboot", "", lambda: None, confirm=["systemctl", "reboot"]),
         mk("Power", "Shutdown", "", lambda: None, confirm=["systemctl", "poweroff"]),
-        # Curated App shortcuts
-        mk("App", "Terminal (Ghostty)", "", lambda: spawn_detached(["ghostty"])),
-        mk("App", "Files (Nemo)", "", lambda: spawn_detached(["nemo"])),
-        mk("App", "Notes (GNOME Text Editor)", "", lambda: spawn_detached(["gnome-text-editor"])),
-        mk("App", "Calculator (GNOME Calculator)", "", lambda: spawn_detached(["gnome-calculator"])),
-        mk("App", "Audio Mixer (pavucontrol)", "", lambda: spawn_detached(["pavucontrol"])),
-        mk("App", "Network Settings", "", lambda: spawn_detached(["nm-connection-editor"])),
-        mk("App", "Bluetooth Manager", "", lambda: spawn_detached(["blueman-manager"])),
-        mk("App", "ROG Control Center", "", lambda: spawn_detached(["rog-control-center"])),
     ]
 
 
@@ -493,10 +471,8 @@ class QuickMenuApp(Gtk.Application):
         self._entry_state: dict[str, tuple[int, int | None, int | None]] = {}
 
         # Quick Menu page state
-        self.cat_idx = 0
         self.quick_entries: list[dict] = []
         self.quick_visible: list[dict] = []
-        self.tab_buttons: list[Gtk.Button] = []
         self.quick_search: Gtk.Entry | None = None
         self.quick_scroller: Gtk.ScrolledWindow | None = None
         self.quick_listbox: Gtk.ListBox | None = None
@@ -581,16 +557,17 @@ class QuickMenuApp(Gtk.Application):
         spacer.set_hexpand(True)
         top_bar.append(spacer)
 
-        for lbl, key_hint, cmd, is_danger in (
-            ("Log Out", "Alt+L", ["niri", "msg", "action", "quit", "--skip-confirmation"], False),
-            ("Reboot", "Alt+R", ["systemctl", "reboot"], False),
-            ("Power Off", "Alt+P", ["systemctl", "poweroff"], True),
+        for lbl, short_lbl, key_hint, cmd, is_danger in (
+            ("Log Out", "Log Out", "L", ["niri", "msg", "action", "quit", "--skip-confirmation"], False),
+            ("Reboot", "Reboot", "R", ["systemctl", "reboot"], False),
+            ("Power Off", "Power", "P", ["systemctl", "poweroff"], True),
         ):
-            pb = Gtk.Button(label=f"{lbl} [{key_hint}]")
+            pb = Gtk.Button(label=f"{short_lbl} [{key_hint}]")
             pb.add_css_class("top-pwr-btn")
             if is_danger:
                 pb.add_css_class("shutdown")
             pb.set_can_focus(False)
+            pb.set_tooltip_text(f"{lbl} (Alt+{key_hint})")
             pb.connect(
                 "clicked",
                 lambda _b, l=lbl, c=cmd: self._open_power_confirm(l, c),
@@ -643,7 +620,7 @@ class QuickMenuApp(Gtk.Application):
 
         self.quick_entries = build_quick_entries()
         self.apps = load_apps()
-        self._select_cat(0)
+        self._render_quick()
         self._render_apps()
         self._apply_mode(self.mode, save_prev=False)
         win.present()
@@ -652,20 +629,14 @@ class QuickMenuApp(Gtk.Application):
     def _build_quick_page(self) -> Gtk.Box:
         page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
 
-        tabs = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        for i, name in enumerate(CATEGORIES):
-            btn = Gtk.Button(label=f"{i + 1} {name}")
-            btn.add_css_class("tab-btn")
-            btn.set_can_focus(False)
-            btn.connect("clicked", lambda _b, idx=i: self._select_cat(idx))
-            self.tab_buttons.append(btn)
-            tabs.append(btn)
-        page.append(tabs)
-
         search_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         search_row.add_css_class("search-row")
+        prompt = Gtk.Label(label=">")
+        prompt.add_css_class("prompt")
+        search_row.append(prompt)
+
         entry = Gtk.Entry()
-        entry.set_placeholder_text("Search toggles, menus, power, apps…")
+        entry.set_placeholder_text("Search toggles, menus, power…")
         entry.add_css_class("search-entry")
         entry.set_hexpand(True)
         entry.connect("changed", lambda _e: self._render_quick())
@@ -796,23 +767,12 @@ class QuickMenuApp(Gtk.Application):
             shown = len(self.apps_visible)
             count = f"{shown}/{self.apps_total}" if self.apps_total > shown else f"{self.apps_total}"
             self.hint_lbl.set_text(
-                f"Tab Quick  ·  ↑/↓ Select  ·  Enter Launch  ·  Ctrl+A Select All  ·  Esc Close  ·  {count}"
+                f"Tab Quick  ·  Alt+L/R/P Power  ·  ↑/↓ Select  ·  Enter Launch  ·  Esc Close  ·  {count}"
             )
         else:
             self.hint_lbl.set_text(
-                "Tab Apps  ·  Alt+1–5 Category  ·  ↑/↓ Select  ·  Enter Run  ·  Esc Close"
+                "Tab Apps  ·  Alt+L/R/P Power  ·  ↑/↓ Select  ·  Enter Run  ·  Esc Close"
             )
-
-    def _select_cat(self, idx: int) -> None:
-        self.cat_idx = idx % len(CATEGORIES)
-        for i, btn in enumerate(self.tab_buttons):
-            if i == self.cat_idx:
-                btn.add_css_class("active")
-            else:
-                btn.remove_css_class("active")
-        self._render_quick()
-        if self.mode == "quick" and self.quick_search is not None and not entry_is_focused(self.quick_search):
-            self.quick_search.grab_focus()
 
     def _set_confirm(self, item: dict | None) -> None:
         self.pending_confirm = item
@@ -835,13 +795,11 @@ class QuickMenuApp(Gtk.Application):
         while (child := self.quick_listbox.get_first_child()) is not None:
             self.quick_listbox.remove(child)
 
-        cat = CATEGORIES[self.cat_idx]
         query = (self.quick_search.get_text() if self.quick_search else "").strip().lower()
         self.quick_visible = [
             e
             for e in self.quick_entries
-            if (cat == "All" or e["cat"] == cat)
-            and (not query or query in f"{e['cat']} {e['label']} {e['state']}".lower())
+            if not query or query in f"{e['cat']} {e['label']} {e['state']}".lower()
         ]
 
         for item in self.quick_visible:
@@ -1073,20 +1031,6 @@ class QuickMenuApp(Gtk.Application):
         if keyval in (Gdk.KEY_Tab, Gdk.KEY_ISO_Left_Tab):
             self._switch_mode("apps" if self.mode == "quick" else "quick")
             return True
-
-        # Quick Menu category switching (Alt+1..5 / Alt+Left / Alt+Right)
-        if self.mode == "quick":
-            if alt and keyval == Gdk.KEY_Right:
-                self._select_cat(self.cat_idx + 1)
-                return True
-            if alt and keyval == Gdk.KEY_Left:
-                self._select_cat(self.cat_idx - 1)
-                return True
-            if alt and Gdk.KEY_1 <= keyval <= Gdk.KEY_5:
-                idx = keyval - Gdk.KEY_1
-                if idx < len(CATEGORIES):
-                    self._select_cat(idx)
-                    return True
 
         if keyval == Gdk.KEY_Down:
             self._move_sel(1)

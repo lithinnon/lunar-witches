@@ -228,10 +228,15 @@ window { background: transparent; }
     border-radius: 9px;
     padding: 4px 10px;
 }
-.search-entry {
+.search-row:focus-within {
+    border-color: rgba(132, 250, 216, 0.72);
+}
+.search-entry,
+.search-entry:focus-within {
     background: transparent;
     border: none;
     box-shadow: none;
+    outline: none;
     color: #e6ebf5;
     font-family: "JetBrainsMono Nerd Font", monospace;
     font-size: 13px;
