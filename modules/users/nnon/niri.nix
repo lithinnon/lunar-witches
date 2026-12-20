@@ -123,6 +123,160 @@ let
       "Mod+Shift+/ -> Keydeck  ·  Mod+P -> Display  ·  Mod+S -> Deck"
   '';
 
+  # Single source of truth matching Plasma's built-in defaults (5m lock, 10m display off).
+  swayidleArgs = [
+    "-w"
+    "timeout"
+    "300"
+    "swaylock -f"
+    "timeout"
+    "600"
+    "niri msg action power-off-monitors"
+    "resume"
+    "niri msg action power-on-monitors"
+    "before-sleep"
+    "swaylock -f"
+  ];
+
+  # Signal-driven keep-awake / idle controller (Waybar custom/idle pill + fuzzel dmenu).
+  # Zero polling daemons: Waybar uses interval="once" + RTMIN+8; timed holds auto-expire.
+  idleCtlScript = pkgs.writeShellScriptBin "idle-ctl" ''
+    set -euo pipefail
+    runtime="''${XDG_RUNTIME_DIR:-/tmp}"
+    state_file="$runtime/idle-awake.state"
+    cmd="''${1:-status}"
+
+    refresh_bar() {
+      ${pkgs.procps}/bin/pkill -RTMIN+8 waybar 2>/dev/null || true
+    }
+
+    ensure_swayidle() {
+      if ! ${pkgs.procps}/bin/pgrep -x swayidle >/dev/null 2>&1; then
+        ${pkgs.coreutils}/bin/nohup ${pkgs.swayidle}/bin/swayidle ${lib.escapeShellArgs swayidleArgs} \
+          >/dev/null 2>&1 </dev/null &
+      fi
+    }
+
+    is_active() {
+      [ -f "$state_file" ] || return 1
+      local pid
+      pid="$(${pkgs.coreutils}/bin/cut -d' ' -f1 "$state_file" 2>/dev/null || true)"
+      [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
+    }
+
+    stop_hold() {
+      if [ -f "$state_file" ]; then
+        local pid
+        pid="$(${pkgs.coreutils}/bin/cut -d' ' -f1 "$state_file" 2>/dev/null || true)"
+        rm -f "$state_file"
+        if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+          kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+        fi
+      fi
+    }
+
+    start_hold() {
+      local mins="''${1:-0}"
+      local token secs label until_epoch
+      stop_hold
+      ${pkgs.procps}/bin/pkill -x swayidle 2>/dev/null || true
+      token="$$-$(${pkgs.coreutils}/bin/date +%s%N)"
+
+      if [ "$mins" -gt 0 ] 2>/dev/null; then
+        secs=$((mins * 60))
+        until_epoch=$(( $(${pkgs.coreutils}/bin/date +%s) + secs ))
+        label="''${mins}m"
+      else
+        secs="infinity"
+        until_epoch=0
+        label="indefinite"
+      fi
+
+      ${pkgs.util-linux}/bin/setsid ${pkgs.bash}/bin/bash -c '
+        token="$1"; secs="$2"; state_file="$3"; self="$4"
+        trap "exit 0" TERM INT
+        ${pkgs.systemd}/bin/systemd-inhibit --what=idle:sleep --who="idle-ctl" --why="Keep Awake" \
+          ${pkgs.coreutils}/bin/sleep "$secs"
+        if [ -f "$state_file" ] && [ "$(${pkgs.coreutils}/bin/cut -d" " -f3 "$state_file" 2>/dev/null || true)" = "$token" ]; then
+          rm -f "$state_file"
+          "$self" _ensure-swayidle
+          ${pkgs.procps}/bin/pkill -RTMIN+8 waybar 2>/dev/null || true
+          ${pkgs.libnotify}/bin/notify-send -a "Idle" -t 2500 "Keep Awake Ended" "Normal idle resumed (5m lock / 10m off)"
+        fi
+      ' _ "$token" "$secs" "$state_file" "$0" >/dev/null 2>&1 </dev/null &
+      local hold_pid=$!
+      printf '%s %s %s %s\n' "$hold_pid" "$until_epoch" "$token" "$label" > "$state_file"
+      refresh_bar
+      if [ "$until_epoch" -gt 0 ]; then
+        local until_hm
+        until_hm="$(${pkgs.coreutils}/bin/date -d "@$until_epoch" +%H:%M)"
+        ${pkgs.libnotify}/bin/notify-send -a "Idle" -t 2500 "Keep Awake" "Active for $label (until $until_hm)"
+      else
+        ${pkgs.libnotify}/bin/notify-send -a "Idle" -t 2500 "Keep Awake" "Active until turned off"
+      fi
+    }
+
+    case "$cmd" in
+      _ensure-swayidle)
+        ensure_swayidle
+        ;;
+      status)
+        if is_active; then
+          read -r _pid until_epoch _token label < "$state_file"
+          if [ "$until_epoch" -gt 0 ] 2>/dev/null; then
+            until_hm="$(${pkgs.coreutils}/bin/date -d "@$until_epoch" +%H:%M)"
+            printf '{"text":"AWAKE ->%s","tooltip":"Keep Awake until %s · Click: off · Right-click: menu","class":"awake"}\n' "$until_hm" "$until_hm"
+          else
+            printf '{"text":"AWAKE","tooltip":"Keep Awake (indefinite) · Click: off · Right-click: menu","class":"awake"}\n'
+          fi
+        else
+          rm -f "$state_file"
+          printf '{"text":"IDLE","tooltip":"Normal idle (5m lock / 10m off) · Click: keep awake · Right-click: menu","class":"idle"}\n'
+        fi
+        ;;
+      on)
+        start_hold "''${2:-0}"
+        ;;
+      off)
+        stop_hold
+        ensure_swayidle
+        refresh_bar
+        ${pkgs.libnotify}/bin/notify-send -a "Idle" -t 2500 "Normal Idle" "5m lock / 10m screen off"
+        ;;
+      toggle)
+        if is_active; then
+          "$0" off
+        else
+          "$0" on 0
+        fi
+        ;;
+      menu)
+        choice="$(printf '%s\n' \
+          "Keep Awake (until turned off)" \
+          "Keep Awake — 30 min" \
+          "Keep Awake — 1 hour" \
+          "Keep Awake — 2 hours" \
+          "Resume Normal Idle" \
+          "Lock Now" \
+          "Screen Off" \
+          | ${pkgs.fuzzel}/bin/fuzzel --dmenu --prompt 'Idle > ' --lines 7 || true)"
+        case "$choice" in
+          "Keep Awake (until turned off)") "$0" on 0 ;;
+          "Keep Awake — 30 min")           "$0" on 30 ;;
+          "Keep Awake — 1 hour")           "$0" on 60 ;;
+          "Keep Awake — 2 hours")          "$0" on 120 ;;
+          "Resume Normal Idle")            "$0" off ;;
+          "Lock Now")                      exec ${pkgs.swaylock}/bin/swaylock -f ;;
+          "Screen Off")                    exec ${pkgs.niri}/bin/niri msg action power-off-monitors ;;
+        esac
+        ;;
+      *)
+        echo "usage: idle-ctl {status|on [minutes]|off|toggle|menu}" >&2
+        exit 1
+        ;;
+    esac
+  '';
+
   # Qt6ct dark palette matching Waybar/Fuzzel/Mako/Ghostty (#14161b / #1e222a / #84fad8).
   # Columns follow QPalette::ColorRole order (21 entries).
   lunarDarkQtColors = pkgs.writeText "lunar-dark.conf" ''
@@ -140,6 +294,7 @@ lib.mkIf enabled {
     gsrHotkeyScript
     copyPathScript
     keyringNmStartScript
+    idleCtlScript
     startupHintScript
   ];
 
@@ -196,6 +351,18 @@ lib.mkIf enabled {
     fixed="JetBrainsMono Nerd Font,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
     general="Noto Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
   '';
+
+  # Accessible from fuzzel app launcher (Mod+Space) without adding an unrequested keybind.
+  xdg.desktopEntries.idle-menu = {
+    name = "Idle / Keep Awake";
+    genericName = "Power / Idle Menu";
+    comment = "Toggle keep awake (timed or indefinite), lock, or screen off";
+    exec = "idle-ctl menu";
+    icon = "preferences-system-power";
+    terminal = false;
+    type = "Application";
+    categories = [ "Utility" ];
+  };
 
   # Nemo right-click "Copy Location" action
   xdg.dataFile."nemo/actions/copy-path.nemo_action".text = ''
@@ -343,6 +510,7 @@ lib.mkIf enabled {
       "network"
       "bluetooth"
       "battery"
+      "custom/idle"
       "custom/display"
       "custom/service-deck"
       "custom/hotkeys"
@@ -392,6 +560,14 @@ lib.mkIf enabled {
       format-charging = "CHG {capacity}%";
       format-plugged = "AC {capacity}%";
       tooltip-format = "{timeTo} · {power:.1f}W";
+    };
+    "custom/idle" = {
+      exec = "idle-ctl status";
+      return-type = "json";
+      interval = "once";
+      signal = 8;
+      on-click = "idle-ctl toggle";
+      on-click-right = "idle-ctl menu";
     };
     "custom/display" = {
       format = "DISP";
@@ -461,6 +637,7 @@ lib.mkIf enabled {
     #network,
     #bluetooth,
     #battery,
+    #custom-idle,
     #custom-display,
     #custom-service-deck,
     #custom-hotkeys,
@@ -472,11 +649,16 @@ lib.mkIf enabled {
     }
 
     #language,
+    #custom-idle.awake,
     #custom-display,
     #custom-service-deck,
     #custom-hotkeys {
       color: ${accentHex};
       font-weight: 600;
+    }
+
+    #custom-idle.idle {
+      color: ${mutedHex};
     }
 
     #pulseaudio.muted,
@@ -603,7 +785,7 @@ lib.mkIf enabled {
     spawn-at-startup "wl-paste" "--type" "image" "--watch" "cliphist" "store"
     spawn-at-startup "udiskie" "--tray"
     spawn-at-startup "blueman-applet"
-    spawn-at-startup "swayidle" "-w" "timeout" "300" "swaylock -f" "timeout" "600" "niri msg action power-off-monitors" "resume" "niri msg action power-on-monitors" "before-sleep" "swaylock -f"
+    spawn-at-startup "swayidle" ${lib.concatMapStringsSep " " (a: ''"${a}"'') swayidleArgs}
     spawn-at-startup "${startupHintScript}/bin/niri-startup-hint"
 
     // Floating rules for utility dialogs & transient apps
