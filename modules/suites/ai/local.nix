@@ -140,8 +140,8 @@
           );
           default = {
             "coding/inkling-2-mini" = {
-              target = "Inkling-2-Mini-Uncensored-Ortho-GSQ-RCO-Loom-KVarN-K4V2";
-              modelPath = "inkling-2-mini-uncensored-ortho-gsq-rco-loom-kvarn-k4v2";
+              target = "Inkling-2-Mini-Uncensored-Ortho-GSQ-RCO-Loom";
+              modelPath = "inkling-2-mini-uncensored-ortho-gsq-rco-loom";
               preset = "chat-128k";
               device = "amdgpu";
               memoryBytes = 20500000000;
