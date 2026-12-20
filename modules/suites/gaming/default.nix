@@ -21,6 +21,7 @@
     {
       imports = [
         inputs.aagl.nixosModules.default
+        ./stream.nix
       ];
 
       programs.steam = {

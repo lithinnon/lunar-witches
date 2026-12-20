@@ -215,6 +215,18 @@
           }
         ];
       }
+      {
+        id = "gaming";
+        name = "Gaming";
+        icon = "applications-games";
+        services = [
+          {
+            id = "game-stream.service";
+            name = "Game Stream";
+            scope = "user";
+          }
+        ];
+      }
     ];
   };
 
