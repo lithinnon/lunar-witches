@@ -28,3 +28,7 @@
     - Added `creative/artemis-31b-v1.2` (`TheDrummer/Artemis-31B-v1.2-GSQ-RCO`, `chat`, `filters.stripParams = "reasoning, reasoning_effort"`) alongside `coding/inkling-2-mini` in exclusive `generative` group (`swap: true`, `exclusive: true`); resolved `modelPath` via `$XDG_DATA_HOME/loom/models` (no hardcoded `/home/nnon`). Gen 384 live.
 154. **Configure Local Loom Provider (`coding/inkling-2-mini`) in Pi (`b3a8810`):**
     - Added `providers.local` (`http://127.0.0.1:8080/v1`, `coding/inkling-2-mini`, 131K ctx / 32K maxTokens, full 7-level `thinkingLevelMap`) to `modules/suites/ai/pi.nix`; verified live with `pi --provider local --model coding/inkling-2-mini`. Gen 386 live.
+155. **Setup Google AI Studio Key via SOPS as env Vars (`3af214f`, `e13de54`):**
+    - Added encrypted `gemini_api_key` in spirit-world (bump spirit world; public commit `3af214f`/`e13de54`); fish/bash load `GEMINI_API_KEY` (and `GOOGLE_API_KEY` mirror) from `/run/secrets/gemini_api_key`. Verified live in fish and interactive bash (Gen 388).
+156. **Bump Package Pins: Usage Monitor 1.6.1, Atom 1.2.4, Tandem 0.10.0 (`flake.lock`):**
+    - `nix flake update` (uplifts: antigravity 2.38→2.39, linux 7.3.7→7.3.8, rtsx-subsystem-ids, claude-code ext); then three in-tree pins — usage-monitor 1.5.9→1.6.1, atom 1.2.3-unstable→1.2.4, tandem 0.9.2→0.10.0. Full `nh os build` green: PATHS 3430 unchanged, 44.7→44.6 GiB (-121 MiB).
