@@ -12,6 +12,7 @@
   home.packages = [
     inputs.bullvpn.packages.${pkgs.stdenv.hostPlatform.system}.default
     pkgs.espresso
+    pkgs.browser-backup
   ];
 
   xdg.userDirs = {
@@ -241,6 +242,32 @@
       pkgs.kdePackages.plasma-browser-integration
       pkgs.keepassxc
     ];
+  };
+
+  # Daily CoW + SQLite-consistent backups of Brave, Waterfox (Flatpak), and matching
+  # KWallet/GNOME Keyring databases into ~/.local/share/browser-backups/ (14 retained).
+  systemd.user.services."browser-backup" = {
+    Unit = {
+      Description = "Back up browser logins, storage, and keyring databases";
+    };
+    Service = {
+      Type = "oneshot";
+      ExecStart = "${pkgs.browser-backup}/bin/browser-backup backup --keep 14";
+    };
+  };
+
+  systemd.user.timers."browser-backup" = {
+    Unit = {
+      Description = "Daily browser login/storage/keyring backup";
+    };
+    Timer = {
+      OnCalendar = "daily";
+      Persistent = true;
+      RandomizedDelaySec = "15m";
+    };
+    Install = {
+      WantedBy = [ "timers.target" ];
+    };
   };
 
   home.file.".digital.cfg".text = ''
