@@ -352,6 +352,17 @@ lib.mkIf enabled {
     general="Noto Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
   '';
 
+  xdg.desktopEntries.quick-menu = {
+    name = "Quick Menu";
+    genericName = "System Toggles & Actions";
+    comment = "Categorized dmenu for toggles (Wi-Fi, Bluetooth, Audio, Idle), menus, power, and apps";
+    exec = "quick-menu";
+    icon = "preferences-system";
+    terminal = false;
+    type = "Application";
+    categories = [ "System" ];
+  };
+
   # Accessible from fuzzel app launcher (Mod+Space) without adding an unrequested keybind.
   xdg.desktopEntries.idle-menu = {
     name = "Idle / Keep Awake";
@@ -514,6 +525,7 @@ lib.mkIf enabled {
       "custom/display"
       "custom/service-deck"
       "custom/hotkeys"
+      "custom/quick-menu"
       "tray"
     ];
     "niri/workspaces" = {
@@ -584,6 +596,11 @@ lib.mkIf enabled {
       tooltip = "Open Keydeck (Mod+Shift+/)";
       on-click = "niri-keydeck";
     };
+    "custom/quick-menu" = {
+      format = "≡";
+      tooltip = "Quick Menu (toggles, menus, power, apps)";
+      on-click = "quick-menu";
+    };
     tray = {
       spacing = 8;
       icon-size = 16;
@@ -641,6 +658,7 @@ lib.mkIf enabled {
     #custom-display,
     #custom-service-deck,
     #custom-hotkeys,
+    #custom-quick-menu,
     #tray {
       background: ${surfaceHex};
       padding: 2px 10px;
@@ -652,7 +670,8 @@ lib.mkIf enabled {
     #custom-idle.awake,
     #custom-display,
     #custom-service-deck,
-    #custom-hotkeys {
+    #custom-hotkeys,
+    #custom-quick-menu {
       color: ${accentHex};
       font-weight: 600;
     }
@@ -787,6 +806,7 @@ lib.mkIf enabled {
     spawn-at-startup "blueman-applet"
     spawn-at-startup "swayidle" ${lib.concatMapStringsSep " " (a: ''"${a}"'') swayidleArgs}
     spawn-at-startup "${startupHintScript}/bin/niri-startup-hint"
+    spawn-at-startup "niri-steam-hint"
 
     // Floating rules for utility dialogs & transient apps
     window-rule {

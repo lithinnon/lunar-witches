@@ -100,7 +100,9 @@
           wl-mirror
           niri-keydeck
           niri-display-osd
+          niri-steam-hint
           service-deck-menu
+          quick-menu
 
           # Hardware / desktop tray & controls
           brightnessctl

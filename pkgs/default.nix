@@ -8,9 +8,11 @@ let
     sd-release = ./sd-release;
     service-deck-helper = ./service-deck-helper;
     service-deck-menu = ./service-deck-menu;
+    quick-menu = ./quick-menu;
     browser-backup = ./browser-backup;
     niri-keydeck = ./niri-keydeck;
     niri-display-osd = ./niri-display-osd;
+    niri-steam-hint = ./niri-steam-hint;
     plasma-widget-servicedeck = ./plasma-widget-servicedeck;
     radeon-developer-tool-suite = ./radeon-developer-tool-suite;
     tandem = ./tandem;
