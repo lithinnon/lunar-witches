@@ -39,13 +39,13 @@ let
 in
 stdenv.mkDerivation rec {
   pname = "tandem";
-  version = "0.10.0";
+  version = "0.10.1";
 
   src = fetchFromGitHub {
     owner = "saharshbaiju";
     repo = "tandem";
     rev = "v${version}";
-    hash = "sha256-5UiPCpqPHgh1NKT6MPBJcHaHkDRpbnIbtVDZUudAifY=";
+    hash = "sha256-/NJ9XuCMfzhQtSDO6EyXIzx0NsNsnP/OooJbdAzqdwk=";
   };
 
   nativeBuildInputs = [

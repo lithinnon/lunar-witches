@@ -6,13 +6,13 @@
 
 stdenvNoCC.mkDerivation {
   pname = "antigravity-atom";
-  version = "1.2.4";
+  version = "1.2.4-unstable-2026-12-15";
 
   src = fetchFromGitHub {
     owner = "Arnav8452";
     repo = "atom";
-    rev = "41971e8f34d1f6fb8a3ed4fb718307717e902033";
-    hash = "sha256-y9MXk2LtV8dq+Lnv0boDbORODQD3G5s77mhV+G03gEo=";
+    rev = "c7cec4082f8a5d168f2ed60ecb4cbe38f6fc1ac4";
+    hash = "sha256-IRZnEODViZ6afn2NGepfLWQ9auFLxvxFnv1HNCmj6Oc=";
   };
 
   dontBuild = true;
