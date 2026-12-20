@@ -26,7 +26,7 @@
       antigravityPkgs = inputs.antigravity-flake.packages.${pkgs.stdenv.hostPlatform.system};
 
       google-antigravity-raw = wrapWithKeyringBypass {
-        pkg = antigravityPkgs.antigravity;
+        pkg = pkgs.antigravity-hub;
         binName = "antigravity";
         extraArgs = ''--add-flags "--password-store=gnome-libsecret"'';
       };

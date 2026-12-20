@@ -12,6 +12,7 @@ let
     tandem = ./tandem;
     antigravity-usage-monitor = ./antigravity-usage-monitor;
     antigravity-atom = ./antigravity-atom;
+    antigravity-hub = ./antigravity-hub;
   };
 in
 {
