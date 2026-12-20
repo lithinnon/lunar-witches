@@ -8,6 +8,8 @@ let
     sd-release = ./sd-release;
     service-deck-helper = ./service-deck-helper;
     service-deck-menu = ./service-deck-menu;
+    niri-keydeck = ./niri-keydeck;
+    niri-display-osd = ./niri-display-osd;
     plasma-widget-servicedeck = ./plasma-widget-servicedeck;
     radeon-developer-tool-suite = ./radeon-developer-tool-suite;
     tandem = ./tandem;

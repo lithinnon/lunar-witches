@@ -92,7 +92,7 @@ let
     sleep 1
     ${pkgs.libnotify}/bin/notify-send -a "Niri" -t 7000 \
       "Keybindings" \
-      "Mod+Shift+/ -> Hotkey overlay  ·  Mod+S -> Service Deck"
+      "Mod+Shift+/ -> Keydeck  ·  Mod+P -> Display  ·  Mod+S -> Deck"
   '';
 in
 lib.mkIf enabled {
@@ -291,6 +291,7 @@ lib.mkIf enabled {
       "network"
       "bluetooth"
       "battery"
+      "custom/display"
       "custom/service-deck"
       "custom/hotkeys"
       "tray"
@@ -340,6 +341,11 @@ lib.mkIf enabled {
       format-plugged = "AC {capacity}%";
       tooltip-format = "{timeTo} · {power:.1f}W";
     };
+    "custom/display" = {
+      format = "DISP";
+      tooltip = "Display mode OSD (Mod+P)";
+      on-click = "niri-display-osd";
+    };
     "custom/service-deck" = {
       format = "DECK";
       tooltip = "Open Service Deck (Mod+S)";
@@ -347,8 +353,8 @@ lib.mkIf enabled {
     };
     "custom/hotkeys" = {
       format = "?";
-      tooltip = "Show hotkey overlay (Mod+Shift+/)";
-      on-click = "niri msg action show-hotkey-overlay";
+      tooltip = "Open Keydeck (Mod+Shift+/)";
+      on-click = "niri-keydeck";
     };
     tray = {
       spacing = 8;
@@ -403,6 +409,7 @@ lib.mkIf enabled {
     #network,
     #bluetooth,
     #battery,
+    #custom-display,
     #custom-service-deck,
     #custom-hotkeys,
     #tray {
@@ -413,6 +420,7 @@ lib.mkIf enabled {
     }
 
     #language,
+    #custom-display,
     #custom-service-deck,
     #custom-hotkeys {
       color: ${accentHex};
@@ -459,9 +467,10 @@ lib.mkIf enabled {
         }
     }
 
-    // Home ultrawide (Xiaomi 34") — explicit 99.99Hz because EDID marks 50Hz preferred!
+    // Home ultrawide (Xiaomi 34") — exact 99.992Hz because EDID marks 50Hz preferred
+    // and Niri falls back to 50Hz if the refresh rate doesn't match the mode list!
     output "HDMI-A-1" {
-        mode "3440x1440@99.990"
+        mode "3440x1440@99.992"
         scale 1.0
         position x=0 y=0
     }
@@ -508,6 +517,11 @@ lib.mkIf enabled {
     prefer-no-csd
     screenshot-path "~/Pictures/Screenshots/Screenshot-%Y-%m-%d_%H-%M-%S.png"
 
+    hotkey-overlay {
+        skip-at-startup
+        hide-not-bound
+    }
+
     xwayland-satellite {
         path "xwayland-satellite"
     }
@@ -550,89 +564,94 @@ lib.mkIf enabled {
 
     binds {
         // Apps
-        Mod+Return { spawn "ghostty"; }
-        Mod+Space { spawn "fuzzel"; }
-        Mod+D { spawn "fuzzel"; }
-        Mod+E { spawn "nemo"; }
-        Mod+S { spawn "service-deck-menu"; }
-        Mod+V { spawn "${cliphistMenuScript}/bin/cliphist-menu"; }
-        Mod+Period { spawn "rofimoji"; }
-        Mod+Alt+L { spawn "localsend_app"; }
-        Mod+Alt+C { spawn "xdg-open" "https://calendar.google.com"; }
-        Mod+Alt+Q { spawn "gnome-text-editor"; }
-        Mod+Alt+D { spawn "gnome-calculator"; }
-        XF86Launch3 { spawn "rog-control-center"; }
+        Mod+Return hotkey-overlay-title="Terminal (Ghostty)" { spawn "ghostty"; }
+        Mod+Space hotkey-overlay-title="App Launcher (Fuzzel)" { spawn "fuzzel"; }
+        Mod+D hotkey-overlay-title="App Launcher (Fuzzel)" { spawn "fuzzel"; }
+        Mod+E hotkey-overlay-title="Files (Nemo)" { spawn "nemo"; }
+        Mod+S hotkey-overlay-title="Service Deck Menu" { spawn "service-deck-menu"; }
+        Mod+V hotkey-overlay-title="Clipboard History" { spawn "${cliphistMenuScript}/bin/cliphist-menu"; }
+        Mod+Period hotkey-overlay-title="Emoji / Kaomoji / Nerd Font" { spawn "rofimoji"; }
+        Mod+Alt+L hotkey-overlay-title="LocalSend" { spawn "localsend_app"; }
+        Mod+Alt+C hotkey-overlay-title="Google Calendar" { spawn "xdg-open" "https://calendar.google.com"; }
+        Mod+Alt+Q hotkey-overlay-title="Notes (Text Editor)" { spawn "gnome-text-editor"; }
+        Mod+Alt+D hotkey-overlay-title="Calculator" { spawn "gnome-calculator"; }
+        XF86Launch3 hotkey-overlay-title="ROG Control Center" { spawn "rog-control-center"; }
 
         // Focus
-        Mod+H { focus-column-left; }
-        Mod+L { focus-column-right; }
-        Mod+J { focus-window-down; }
-        Mod+K { focus-window-up; }
-        Mod+Left { focus-column-left; }
-        Mod+Right { focus-column-right; }
-        Mod+Down { focus-window-down; }
-        Mod+Up { focus-window-up; }
-        Mod+Home { focus-column-first; }
-        Mod+End { focus-column-last; }
-        Mod+Ctrl+H { focus-monitor-left; }
-        Mod+Ctrl+L { focus-monitor-right; }
+        Mod+H hotkey-overlay-title="Focus column left" { focus-column-left; }
+        Mod+L hotkey-overlay-title="Focus column right" { focus-column-right; }
+        Mod+J hotkey-overlay-title="Focus window down" { focus-window-down; }
+        Mod+K hotkey-overlay-title="Focus window up" { focus-window-up; }
+        Mod+Left hotkey-overlay-title=null { focus-column-left; }
+        Mod+Right hotkey-overlay-title=null { focus-column-right; }
+        Mod+Down hotkey-overlay-title=null { focus-window-down; }
+        Mod+Up hotkey-overlay-title=null { focus-window-up; }
+        Mod+Home hotkey-overlay-title="First column" { focus-column-first; }
+        Mod+End hotkey-overlay-title="Last column" { focus-column-last; }
+        Mod+Ctrl+H hotkey-overlay-title="Focus monitor left" { focus-monitor-left; }
+        Mod+Ctrl+L hotkey-overlay-title="Focus monitor right" { focus-monitor-right; }
 
         // Layout
-        Mod+Shift+H { move-column-left; }
-        Mod+Shift+L { move-column-right; }
-        Mod+Shift+J { move-window-down; }
-        Mod+Shift+K { move-window-up; }
-        Mod+R { switch-preset-column-width; }
-        Mod+F { maximize-column; }
-        Mod+Shift+F { fullscreen-window; }
-        Mod+W { toggle-window-floating; }
-        Mod+Comma { consume-window-into-column; }
-        Mod+Ctrl+Period { expel-window-from-column; }
-        Mod+Minus { set-column-width "-10%"; }
-        Mod+Equal { set-column-width "+10%"; }
-        Mod+O repeat=false { toggle-overview; }
-        Mod+Q { close-window; }
-        Alt+F4 { close-window; }
+        Mod+Shift+H hotkey-overlay-title="Move column left" { move-column-left; }
+        Mod+Shift+L hotkey-overlay-title="Move column right" { move-column-right; }
+        Mod+Shift+J hotkey-overlay-title="Move window down" { move-window-down; }
+        Mod+Shift+K hotkey-overlay-title="Move window up" { move-window-up; }
+        Mod+R hotkey-overlay-title="Cycle column width" { switch-preset-column-width; }
+        Mod+F hotkey-overlay-title="Maximize column" { maximize-column; }
+        Mod+Shift+F hotkey-overlay-title="Fullscreen window" { fullscreen-window; }
+        Mod+W hotkey-overlay-title="Toggle floating" { toggle-window-floating; }
+        Mod+Comma hotkey-overlay-title="Consume into column" { consume-window-into-column; }
+        Mod+Ctrl+Period hotkey-overlay-title="Expel from column" { expel-window-from-column; }
+        Mod+Minus hotkey-overlay-title="Shrink column 10%" { set-column-width "-10%"; }
+        Mod+Equal hotkey-overlay-title="Widen column 10%" { set-column-width "+10%"; }
+        Mod+O repeat=false hotkey-overlay-title="Toggle overview" { toggle-overview; }
+        Mod+Q hotkey-overlay-title="Close window" { close-window; }
+        Alt+F4 hotkey-overlay-title="Close window (Alt+F4)" { close-window; }
 
         // Workspaces
-        Mod+1 { focus-workspace 1; }
-        Mod+2 { focus-workspace 2; }
-        Mod+3 { focus-workspace 3; }
-        Mod+4 { focus-workspace 4; }
-        Mod+5 { focus-workspace 5; }
-        Mod+6 { focus-workspace 6; }
-        Mod+7 { focus-workspace 7; }
-        Mod+8 { focus-workspace 8; }
-        Mod+9 { focus-workspace 9; }
-        Mod+Shift+1 { move-column-to-workspace 1; }
-        Mod+Shift+2 { move-column-to-workspace 2; }
-        Mod+Shift+3 { move-column-to-workspace 3; }
-        Mod+Shift+4 { move-column-to-workspace 4; }
-        Mod+Shift+5 { move-column-to-workspace 5; }
+        Mod+1 hotkey-overlay-title="Workspace 1" { focus-workspace 1; }
+        Mod+2 hotkey-overlay-title="Workspace 2" { focus-workspace 2; }
+        Mod+3 hotkey-overlay-title="Workspace 3" { focus-workspace 3; }
+        Mod+4 hotkey-overlay-title="Workspace 4" { focus-workspace 4; }
+        Mod+5 hotkey-overlay-title="Workspace 5" { focus-workspace 5; }
+        Mod+6 hotkey-overlay-title="Workspace 6" { focus-workspace 6; }
+        Mod+7 hotkey-overlay-title="Workspace 7" { focus-workspace 7; }
+        Mod+8 hotkey-overlay-title="Workspace 8" { focus-workspace 8; }
+        Mod+9 hotkey-overlay-title="Workspace 9" { focus-workspace 9; }
+        Mod+Shift+1 hotkey-overlay-title="Move to workspace 1" { move-column-to-workspace 1; }
+        Mod+Shift+2 hotkey-overlay-title="Move to workspace 2" { move-column-to-workspace 2; }
+        Mod+Shift+3 hotkey-overlay-title="Move to workspace 3" { move-column-to-workspace 3; }
+        Mod+Shift+4 hotkey-overlay-title="Move to workspace 4" { move-column-to-workspace 4; }
+        Mod+Shift+5 hotkey-overlay-title="Move to workspace 5" { move-column-to-workspace 5; }
+
+        // Display
+        Mod+P hotkey-overlay-title="Display mode OSD" { spawn "niri-display-osd"; }
+        XF86Display hotkey-overlay-title="Display mode OSD" { spawn "niri-display-osd"; }
 
         // Capture
-        Print { screenshot; }
-        Ctrl+Print { screenshot-screen; }
-        Alt+Print { screenshot-window; }
-        Mod+Shift+S { spawn "${screenshotAnnotateScript}/bin/screenshot-annotate"; }
-        Alt+1 { spawn "${gsrHotkeyScript}/bin/gsr-hotkey" "toggle"; }
-        Alt+2 { spawn "${gsrHotkeyScript}/bin/gsr-hotkey" "pause"; }
-        Alt+3 { spawn "${gsrHotkeyScript}/bin/gsr-hotkey" "replay"; }
+        Print hotkey-overlay-title="Screenshot (region)" { screenshot; }
+        Ctrl+Print hotkey-overlay-title="Screenshot (screen)" { screenshot-screen; }
+        Alt+Print hotkey-overlay-title="Screenshot (window)" { screenshot-window; }
+        Mod+Shift+S hotkey-overlay-title="Screenshot + Annotate (Satty)" { spawn "${screenshotAnnotateScript}/bin/screenshot-annotate"; }
+        Alt+1 hotkey-overlay-title="GSR record toggle" { spawn "${gsrHotkeyScript}/bin/gsr-hotkey" "toggle"; }
+        Alt+2 hotkey-overlay-title="GSR pause / resume" { spawn "${gsrHotkeyScript}/bin/gsr-hotkey" "pause"; }
+        Alt+3 hotkey-overlay-title="GSR save replay" { spawn "${gsrHotkeyScript}/bin/gsr-hotkey" "replay"; }
 
         // System
-        Mod+Shift+Slash { show-hotkey-overlay; }
-        Mod+B { spawn "${powerProfileCycleScript}/bin/power-profile-cycle"; }
-        Mod+Escape { spawn "swaylock" "-f"; }
-        Mod+Shift+E { quit; }
-        XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "-l" "1.0" "@DEFAULT_AUDIO_SINK@" "5%+"; }
-        XF86AudioLowerVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%-"; }
-        XF86AudioMute allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
-        XF86AudioMicMute allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
-        XF86AudioPlay allow-when-locked=true { spawn "playerctl" "play-pause"; }
-        XF86AudioNext allow-when-locked=true { spawn "playerctl" "next"; }
-        XF86AudioPrev allow-when-locked=true { spawn "playerctl" "previous"; }
-        XF86MonBrightnessUp allow-when-locked=true { spawn "brightnessctl" "set" "5%+"; }
-        XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "set" "5%-"; }
+        Mod+Shift+Slash hotkey-overlay-title="Keydeck overlay" { spawn "niri-keydeck"; }
+        Mod+Alt+Slash hotkey-overlay-title="Native hotkey overlay" { show-hotkey-overlay; }
+        Mod+B hotkey-overlay-title="Cycle power profile" { spawn "${powerProfileCycleScript}/bin/power-profile-cycle"; }
+        Mod+Escape hotkey-overlay-title="Lock screen" { spawn "swaylock" "-f"; }
+        Mod+Shift+E hotkey-overlay-title="Quit Niri" { quit; }
+        XF86AudioRaiseVolume allow-when-locked=true hotkey-overlay-title="Volume +5%" { spawn "wpctl" "set-volume" "-l" "1.0" "@DEFAULT_AUDIO_SINK@" "5%+"; }
+        XF86AudioLowerVolume allow-when-locked=true hotkey-overlay-title="Volume -5%" { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%-"; }
+        XF86AudioMute allow-when-locked=true hotkey-overlay-title="Mute audio" { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
+        XF86AudioMicMute allow-when-locked=true hotkey-overlay-title="Mute microphone" { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
+        XF86AudioPlay allow-when-locked=true hotkey-overlay-title="Play / Pause" { spawn "playerctl" "play-pause"; }
+        XF86AudioNext allow-when-locked=true hotkey-overlay-title="Next track" { spawn "playerctl" "next"; }
+        XF86AudioPrev allow-when-locked=true hotkey-overlay-title="Previous track" { spawn "playerctl" "previous"; }
+        XF86MonBrightnessUp allow-when-locked=true hotkey-overlay-title="Brightness +5%" { spawn "brightnessctl" "set" "5%+"; }
+        XF86MonBrightnessDown allow-when-locked=true hotkey-overlay-title="Brightness -5%" { spawn "brightnessctl" "set" "5%-"; }
     }
   '';
 }

@@ -71,6 +71,9 @@
           swayidle
           swaylock
           udiskie
+          wl-mirror
+          niri-keydeck
+          niri-display-osd
           service-deck-menu
 
           # Hardware / desktop tray & controls
