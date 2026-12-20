@@ -77,7 +77,7 @@ in
         myriad-dreamin.tinymist
         geequlim.godot-tools
         pkgs.vscode-marketplace.badvoic3.cedt-grader-submit
-        pkgs.vscode-marketplace.anthropic.claude-code
+        # pkgs.vscode-marketplace.anthropic.claude-code
         pkgs.vscode-marketplace.piotrpalarz.vscode-gitignore-generator
       ];
     };
