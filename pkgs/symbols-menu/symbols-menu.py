@@ -1,0 +1,548 @@
+#!@PYTHON@
+"""Tabbed GTK4 layer-shell symbol picker (Emoji | Kaomoji | Nerd Font | Math).
+
+Inserts immediately via wl-copy + Shift+Insert (avoiding Chromium/Electron's 16-bit
+wtype keysym truncation on astral-plane emojis) while staying open across picks.
+Restores the original clipboard on close unless the user explicitly copied (Alt+c).
+Toggleable via PID file (0 idle RAM).
+"""
+
+import ctypes
+import json
+import os
+import re
+import signal
+import subprocess
+from pathlib import Path
+
+ctypes.CDLL("@LAYER_SHELL_LIB@", mode=ctypes.RTLD_GLOBAL)
+
+import gi  # noqa: E402
+
+gi.require_version("Gdk", "4.0")
+gi.require_version("GLibUnix", "2.0")
+gi.require_version("Gtk", "4.0")
+gi.require_version("Pango", "1.0")
+gi.require_version("Gtk4LayerShell", "1.0")
+
+from gi.repository import Gdk, GLib, GLibUnix, Gtk, Pango, Gtk4LayerShell as LayerShell  # noqa: E402
+
+DATA_DIR = Path("@DATA_DIR@")
+WL_COPY = "@WL_COPY@"
+WL_PASTE = "@WL_PASTE@"
+WTYPE = "@WTYPE@"
+NOTIFY = "@NOTIFY@"
+PID_FILE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "symbols-menu.pid"
+FRECENCY_FILE = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "symbols-menu/frecency.json"
+LEGACY_FRECENCY = Path.home() / ".local/share/rofimoji/frecency"
+MAX_RENDER = 120
+
+TABS = (
+    ("Emoji", "emojis_*.csv"),
+    ("Kaomoji", "kaomoji.csv"),
+    ("Nerd Font", "nerd_font.csv"),
+    ("Math", "math.csv"),
+)
+
+SMALL_TAG_RE = re.compile(r"</?small>")
+
+CSS = """
+window { background: transparent; }
+.panel {
+    background-color: rgba(20, 22, 27, 0.95);
+    border: 2px solid rgba(132, 250, 216, 0.72);
+    border-radius: 14px;
+    padding: 14px 16px;
+    color: #e6ebf5;
+    min-width: 560px;
+}
+.tab-btn {
+    background: #1e222a;
+    color: #8b93a7;
+    border: 1px solid #2c3545;
+    border-radius: 7px;
+    padding: 4px 11px;
+    font-family: "JetBrainsMono Nerd Font", monospace;
+    font-size: 11px;
+    font-weight: 700;
+    min-height: 0;
+}
+.tab-btn:hover { color: #e6ebf5; border-color: rgba(132, 250, 216, 0.45); }
+.tab-btn.active {
+    background: rgba(132, 250, 216, 0.14);
+    color: #84fad8;
+    border-color: #84fad8;
+}
+.search-row {
+    background: #1e222a;
+    border: 1px solid #354156;
+    border-radius: 9px;
+    padding: 4px 10px;
+}
+.search-entry {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    color: #e6ebf5;
+    font-family: "JetBrainsMono Nerd Font", monospace;
+    font-size: 13px;
+}
+.slist { background: transparent; }
+.slist row {
+    border-radius: 8px;
+    padding: 6px 10px;
+    margin: 1px 0;
+}
+.slist row:selected { background: #262d3a; }
+.glyph {
+    color: #e6ebf5;
+    font-family: "JetBrainsMono Nerd Font", "Noto Color Emoji", "Noto Sans", sans-serif;
+    font-size: 16px;
+    min-width: 34px;
+}
+.glyph.kaomoji {
+    font-size: 13px;
+    min-width: 110px;
+}
+.desc {
+    color: #c5ccd9;
+    font-family: "Noto Sans", sans-serif;
+    font-size: 12px;
+}
+.hint {
+    color: #8b93a7;
+    font-family: "JetBrainsMono Nerd Font", monospace;
+    font-size: 10px;
+}
+"""
+
+
+def toggle_existing() -> bool:
+    if PID_FILE.exists():
+        try:
+            old_pid = int(PID_FILE.read_text().strip())
+            if old_pid != os.getpid():
+                os.kill(old_pid, signal.SIGTERM)
+                PID_FILE.unlink(missing_ok=True)
+                return True
+        except (ValueError, ProcessLookupError, PermissionError):
+            PID_FILE.unlink(missing_ok=True)
+    PID_FILE.write_text(str(os.getpid()))
+    return False
+
+
+def cleanup_pid() -> None:
+    try:
+        if PID_FILE.exists() and PID_FILE.read_text().strip() == str(os.getpid()):
+            PID_FILE.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
+def load_frecency() -> dict[str, int]:
+    if FRECENCY_FILE.is_file():
+        try:
+            raw = json.loads(FRECENCY_FILE.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                return {str(k): int(v) for k, v in raw.items()}
+        except (OSError, ValueError, TypeError):
+            pass
+    # One-time seed from rofimoji frecency if present
+    counts: dict[str, int] = {}
+    if LEGACY_FRECENCY.is_file():
+        try:
+            for line in LEGACY_FRECENCY.read_text(encoding="utf-8").splitlines():
+                parts = line.split(" ", 1)
+                if len(parts) == 2 and parts[0].isdigit():
+                    counts[parts[1]] = int(parts[0])
+        except OSError:
+            pass
+    return counts
+
+
+def save_frecency(counts: dict[str, int]) -> None:
+    try:
+        FRECENCY_FILE.parent.mkdir(parents=True, exist_ok=True)
+        FRECENCY_FILE.write_text(json.dumps(counts, ensure_ascii=False), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def load_tab_entries(pattern: str) -> list[tuple[str, str, str]]:
+    """Return list of (glyph, description, search_blob) tuples."""
+    seen: set[str] = set()
+    out: list[tuple[str, str, str]] = []
+    for path in sorted(DATA_DIR.glob(pattern)):
+        if path.name.endswith(".additional.csv"):
+            continue
+        try:
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            if not line or " " not in line:
+                continue
+            glyph, raw_desc = line.split(" ", 1)
+            if not glyph or glyph in seen:
+                continue
+            desc = SMALL_TAG_RE.sub("", raw_desc).strip()
+            if not desc:
+                continue
+            seen.add(glyph)
+            out.append((glyph, desc, f"{glyph} {desc}".lower()))
+    return out
+
+
+def snapshot_clipboard() -> tuple[str, bytes] | None:
+    try:
+        types_out = subprocess.check_output(
+            [WL_PASTE, "--list-types"], text=True, stderr=subprocess.DEVNULL
+        )
+    except Exception:
+        return None
+    types = [t.strip() for t in types_out.splitlines() if t.strip()]
+    if not types:
+        return None
+    chosen = ""
+    for cand in ("image/png", "image/jpeg", "image/webp", "image/gif", "text/plain;charset=utf-8", "text/plain"):
+        if cand in types:
+            chosen = cand
+            break
+    if not chosen:
+        chosen = types[0]
+    try:
+        data = subprocess.check_output(
+            [WL_PASTE, "--no-newline", "--type", chosen], stderr=subprocess.DEVNULL
+        )
+        return (chosen, data)
+    except Exception:
+        return None
+
+
+def copy_utf8(text: str) -> None:
+    subprocess.run(
+        [WL_COPY, "--type", "text/plain;charset=utf-8"],
+        input=text.encode("utf-8"),
+        check=False,
+    )
+
+
+def restore_clipboard_if_unchanged(old: tuple[str, bytes] | None, last_typed: bytes | None) -> None:
+    if old is None or not last_typed:
+        return
+    try:
+        cur = subprocess.check_output([WL_PASTE, "--no-newline"], stderr=subprocess.DEVNULL)
+    except Exception:
+        return
+    if cur == last_typed:
+        old_mime, old_bytes = old
+        subprocess.run([WL_COPY, "--type", old_mime], input=old_bytes, check=False)
+
+
+class SymbolsMenuApp(Gtk.Application):
+    def __init__(self) -> None:
+        super().__init__(application_id="dev.lunar.symbols-menu")
+        self.tab_idx = 0
+        self.tab_data: dict[int, list[tuple[str, str, str]]] = {}
+        self.visible_entries: list[tuple[str, str, str]] = []
+        self.frecency = load_frecency()
+        self.old_clip = snapshot_clipboard()
+        self.last_typed: bytes | None = None
+        self.inserting = False
+        self.win: Gtk.ApplicationWindow | None = None
+        self.tab_buttons: list[Gtk.Button] = []
+        self.search: Gtk.Entry | None = None
+        self.scroller: Gtk.ScrolledWindow | None = None
+        self.listbox: Gtk.ListBox | None = None
+        self.hint_lbl: Gtk.Label | None = None
+        self._scroll_tick_id = 0
+
+    def do_activate(self) -> None:
+        provider = Gtk.CssProvider()
+        provider.load_from_data(CSS.encode("utf-8"))
+        Gtk.StyleContext.add_provider_for_display(
+            Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+        )
+
+        win = Gtk.ApplicationWindow(application=self)
+        win.set_title("symbols-menu")
+        win.set_decorated(False)
+        self.win = win
+
+        LayerShell.init_for_window(win)
+        LayerShell.set_namespace(win, "symbols-menu")
+        LayerShell.set_layer(win, LayerShell.Layer.OVERLAY)
+        LayerShell.set_exclusive_zone(win, 0)
+        LayerShell.set_keyboard_mode(win, LayerShell.KeyboardMode.EXCLUSIVE)
+
+        panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        panel.add_css_class("panel")
+        win.set_child(panel)
+
+        # Category tabs right above the search bar
+        tabs = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        for i, (name, _pat) in enumerate(TABS):
+            btn = Gtk.Button(label=f"{i + 1} {name}")
+            btn.add_css_class("tab-btn")
+            btn.connect("clicked", lambda _b, idx=i: self._select_tab(idx))
+            self.tab_buttons.append(btn)
+            tabs.append(btn)
+        panel.append(tabs)
+
+        search_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        search_row.add_css_class("search-row")
+        entry = Gtk.Entry()
+        entry.set_placeholder_text("Search emojis, kaomoji, Nerd Font, math…")
+        entry.add_css_class("search-entry")
+        entry.set_hexpand(True)
+        entry.connect("changed", lambda _e: self._render())
+        entry.connect("activate", lambda _e: self._insert_selected())
+        self.search = entry
+        search_row.append(entry)
+        panel.append(search_row)
+
+        scroller = Gtk.ScrolledWindow()
+        scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroller.set_min_content_height(340)
+        scroller.set_max_content_height(460)
+        self.scroller = scroller
+        lb = Gtk.ListBox()
+        lb.add_css_class("slist")
+        lb.set_selection_mode(Gtk.SelectionMode.SINGLE)
+        lb.connect("row-activated", lambda _lb, row: self._insert_index(row.get_index()))
+        self.listbox = lb
+        scroller.set_child(lb)
+        panel.append(scroller)
+
+        hint = Gtk.Label(label="")
+        hint.add_css_class("hint")
+        hint.set_halign(Gtk.Align.CENTER)
+        self.hint_lbl = hint
+        panel.append(hint)
+
+        key_ctrl = Gtk.EventControllerKey()
+        key_ctrl.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+        key_ctrl.connect("key-pressed", self._on_key)
+        win.add_controller(key_ctrl)
+
+        self._select_tab(0)
+        win.present()
+        entry.grab_focus()
+
+    def _get_tab_entries(self, idx: int) -> list[tuple[str, str, str]]:
+        if idx not in self.tab_data:
+            self.tab_data[idx] = load_tab_entries(TABS[idx][1])
+        return self.tab_data[idx]
+
+    def _select_tab(self, idx: int) -> None:
+        self.tab_idx = idx % len(TABS)
+        for i, btn in enumerate(self.tab_buttons):
+            if i == self.tab_idx:
+                btn.add_css_class("active")
+            else:
+                btn.remove_css_class("active")
+        self._render()
+        if self.search is not None:
+            self.search.grab_focus()
+
+    def _render(self) -> None:
+        if self.listbox is None:
+            return
+        while (child := self.listbox.get_first_child()) is not None:
+            self.listbox.remove(child)
+
+        query = (self.search.get_text() if self.search else "").strip().lower()
+        source = self._get_tab_entries(self.tab_idx)
+        if query:
+            matches = [e for e in source if query in e[2]]
+        else:
+            matches = list(source)
+
+        # Float frequently used items to the top; keep original order for ties.
+        matches.sort(key=lambda e: -self.frecency.get(e[0], 0))
+        total = len(matches)
+        self.visible_entries = matches[:MAX_RENDER]
+        is_kaomoji = TABS[self.tab_idx][0] == "Kaomoji"
+
+        for glyph, desc, _blob in self.visible_entries:
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+            gl = Gtk.Label(label=glyph)
+            gl.add_css_class("glyph")
+            if is_kaomoji:
+                gl.add_css_class("kaomoji")
+            gl.set_xalign(0.0 if is_kaomoji else 0.5)
+            row.append(gl)
+
+            dl = Gtk.Label(label=desc)
+            dl.add_css_class("desc")
+            dl.set_xalign(0.0)
+            dl.set_hexpand(True)
+            dl.set_ellipsize(Pango.EllipsizeMode.END)
+            row.append(dl)
+
+            self.listbox.append(row)
+
+        if self.hint_lbl is not None:
+            shown = len(self.visible_entries)
+            count = f"{shown}/{total}" if total > shown else f"{total}"
+            self.hint_lbl.set_text(
+                f"Tab / Alt+1–4 Group  ·  ↑/↓ Select  ·  Enter Insert  ·  Alt+c Copy  ·  Esc Close  ·  {count}"
+            )
+
+        first = self.listbox.get_row_at_index(0)
+        if first is not None:
+            self.listbox.select_row(first)
+            self._queue_scroll_to_selected()
+
+    def _scroll_to_selected(self) -> bool:
+        if self.scroller is None or self.listbox is None:
+            return False
+        row = self.listbox.get_selected_row()
+        if row is None or not row.get_mapped():
+            return False
+        adj = self.scroller.get_vadjustment()
+        if adj is None or adj.get_page_size() <= 0:
+            return False
+        if row.get_index() == 0:
+            adj.set_value(adj.get_lower())
+            return True
+        if row.get_height() <= 0:
+            return False
+        ok, bounds = row.compute_bounds(self.listbox)
+        if not ok or bounds.get_height() <= 0:
+            return False
+        pad = 2.0
+        top = max(adj.get_lower(), bounds.get_y() - pad)
+        bottom = min(adj.get_upper(), bounds.get_y() + bounds.get_height() + pad)
+        adj.clamp_page(top, bottom)
+        return True
+
+    def _queue_scroll_to_selected(self) -> None:
+        if self.listbox is None or self._scroll_tick_id:
+            return
+        attempts = [0]
+
+        def on_tick(_widget: Gtk.Widget, _clock: Gdk.FrameClock) -> bool:
+            attempts[0] += 1
+            if self._scroll_to_selected() or attempts[0] >= 6:
+                self._scroll_tick_id = 0
+                return GLib.SOURCE_REMOVE
+            return GLib.SOURCE_CONTINUE
+
+        self._scroll_tick_id = self.listbox.add_tick_callback(on_tick)
+
+    def _move_sel(self, delta: int) -> None:
+        if self.listbox is None or not self.visible_entries:
+            return
+        row = self.listbox.get_selected_row()
+        cur = row.get_index() if row is not None else -1
+        nxt = max(0, min(len(self.visible_entries) - 1, cur + delta))
+        target = self.listbox.get_row_at_index(nxt)
+        if target is not None:
+            self.listbox.select_row(target)
+            if not self._scroll_to_selected():
+                self._queue_scroll_to_selected()
+
+    def _bump_frecency(self, glyph: str) -> None:
+        self.frecency[glyph] = self.frecency.get(glyph, 0) + 1
+        save_frecency(self.frecency)
+
+    def _copy_selected(self) -> None:
+        if self.listbox is None:
+            return
+        row = self.listbox.get_selected_row()
+        if row is None:
+            return
+        idx = row.get_index()
+        if 0 <= idx < len(self.visible_entries):
+            glyph = self.visible_entries[idx][0]
+            copy_utf8(glyph)
+            self.last_typed = None  # Explicit copy: don't restore old clipboard on exit
+            self._bump_frecency(glyph)
+            subprocess.run([NOTIFY, "-a", "Symbols", "-t", "1500", "Copied", glyph], check=False)
+
+    def _insert_selected(self) -> None:
+        if self.listbox is None:
+            return
+        row = self.listbox.get_selected_row()
+        if row is not None:
+            self._insert_index(row.get_index())
+
+    def _insert_index(self, idx: int) -> None:
+        if self.inserting or self.win is None or idx < 0 or idx >= len(self.visible_entries):
+            return
+        self.inserting = True
+        glyph = self.visible_entries[idx][0]
+        copy_utf8(glyph)
+        self.last_typed = glyph.encode("utf-8")
+        self._bump_frecency(glyph)
+
+        # Release keyboard grab temporarily so Shift+Insert pastes into the target app
+        # while keeping the picker open and visible.
+        LayerShell.set_keyboard_mode(self.win, LayerShell.KeyboardMode.NONE)
+
+        def do_paste() -> bool:
+            subprocess.run([WTYPE, "-M", "shift", "-P", "Insert", "-p", "Insert", "-m", "shift"], check=False)
+
+            def restore_focus() -> bool:
+                if self.win is not None:
+                    LayerShell.set_keyboard_mode(self.win, LayerShell.KeyboardMode.EXCLUSIVE)
+                    if self.search is not None:
+                        self.search.grab_focus()
+                self.inserting = False
+                return False
+
+            GLib.timeout_add(45, restore_focus)
+            return False
+
+        GLib.timeout_add(45, do_paste)
+
+    def _on_key(
+        self, _ctrl: Gtk.EventControllerKey, keyval: int, _keycode: int, state: Gdk.ModifierType
+    ) -> bool:
+        alt = bool(state & Gdk.ModifierType.ALT_MASK)
+        sup = bool(state & Gdk.ModifierType.SUPER_MASK)
+        if keyval == Gdk.KEY_Escape or (sup and keyval == Gdk.KEY_period):
+            self.quit()
+            return True
+        if keyval == Gdk.KEY_Tab or (alt and keyval == Gdk.KEY_Right):
+            self._select_tab(self.tab_idx + 1)
+            return True
+        if keyval == Gdk.KEY_ISO_Left_Tab or (alt and keyval == Gdk.KEY_Left):
+            self._select_tab(self.tab_idx - 1)
+            return True
+        if alt and Gdk.KEY_1 <= keyval <= Gdk.KEY_4:
+            self._select_tab(keyval - Gdk.KEY_1)
+            return True
+        if alt and keyval in (Gdk.KEY_c, Gdk.KEY_C):
+            self._copy_selected()
+            return True
+        if keyval == Gdk.KEY_Down:
+            self._move_sel(1)
+            return True
+        if keyval == Gdk.KEY_Up:
+            self._move_sel(-1)
+            return True
+        if keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+            self._insert_selected()
+            return True
+        return False
+
+
+def main() -> int:
+    if toggle_existing():
+        return 0
+    app = SymbolsMenuApp()
+    try:
+        GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, lambda: (app.quit(), False)[1])
+        return app.run(None)
+    finally:
+        if app.last_typed is not None:
+            import time
+            time.sleep(0.15)
+            restore_clipboard_if_unchanged(app.old_clip, app.last_typed)
+        cleanup_pid()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

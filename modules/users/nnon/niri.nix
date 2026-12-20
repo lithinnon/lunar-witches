@@ -9,90 +9,6 @@
 let
   enabled = osConfig.programs.niri.enable or false;
 
-  rofimojiLoopScript = pkgs.writeShellScriptBin "rofimoji-loop" ''
-    set -euo pipefail
-    pid_file="''${XDG_RUNTIME_DIR:-/tmp}/rofimoji-loop.pid"
-    if [ -f "$pid_file" ]; then
-      old_pid="$(cat "$pid_file" 2>/dev/null || true)"
-      if [ -n "$old_pid" ] && [ "$old_pid" != "$$" ] && kill -0 "$old_pid" 2>/dev/null; then
-        kill -TERM "$old_pid" 2>/dev/null || true
-        rm -f "$pid_file"
-        exit 0
-      fi
-      rm -f "$pid_file"
-    fi
-    tmpdir="$(${pkgs.coreutils}/bin/mktemp -d)"
-    tmp="$tmpdir/char"
-    old_clip="$tmpdir/old"
-    cur_clip="$tmpdir/cur"
-    old_mime=""
-    has_old=0
-    last_typed=""
-    child=""
-    printf '%s\n' "$$" > "$pid_file"
-
-    # Snapshot original clipboard once so pasting emojis doesn't clobber it.
-    if types="$(${pkgs.wl-clipboard}/bin/wl-paste --list-types 2>/dev/null)" && [ -n "$types" ]; then
-      for cand in image/png image/jpeg image/webp image/gif 'text/plain;charset=utf-8' text/plain; do
-        if printf '%s\n' "$types" | ${pkgs.gnugrep}/bin/grep -qxF "$cand"; then
-          old_mime="$cand"
-          break
-        fi
-      done
-      if [ -z "$old_mime" ]; then
-        old_mime="$(printf '%s\n' "$types" | ${pkgs.coreutils}/bin/head -n1)"
-      fi
-      if [ -n "$old_mime" ] && ${pkgs.wl-clipboard}/bin/wl-paste --no-newline --type "$old_mime" > "$old_clip" 2>/dev/null; then
-        has_old=1
-      fi
-    fi
-
-    cleanup() {
-      if [ -n "$child" ]; then
-        ${pkgs.procps}/bin/pkill -P "$child" 2>/dev/null || true
-        kill -TERM "$child" 2>/dev/null || true
-      fi
-      ${pkgs.procps}/bin/pkill -P "$$" 2>/dev/null || true
-      # Restore original clipboard only if it still holds the last emoji we inserted
-      # (so an explicit Alt+C copy inside rofimoji isn't clobbered).
-      if [ "$has_old" -eq 1 ] && [ -n "$last_typed" ]; then
-        ${pkgs.coreutils}/bin/sleep 0.15
-        if ${pkgs.wl-clipboard}/bin/wl-paste --no-newline > "$cur_clip" 2>/dev/null \
-          && ${pkgs.diffutils}/bin/cmp -s "$cur_clip" "$tmpdir/last"; then
-          ${pkgs.wl-clipboard}/bin/wl-copy --type "$old_mime" < "$old_clip" || true
-        fi
-      fi
-      if [ -f "$pid_file" ] && [ "$(cat "$pid_file" 2>/dev/null || true)" = "$$" ]; then
-        rm -f "$pid_file"
-      fi
-      rm -rf "$tmpdir"
-    }
-    trap cleanup EXIT INT TERM
-
-    while :; do
-      : > "$tmp"
-      ${pkgs.rofimoji}/bin/rofimoji --action print > "$tmp" &
-      child=$!
-      if ! wait "$child"; then
-        child=""
-        break
-      fi
-      child=""
-      char="$(cat "$tmp")"
-      if [ -n "$char" ]; then
-        # Direct wtype typing truncates astral-plane emojis to 16 bits in Chromium/Electron
-        # (e.g. U+1F383 -> U+F383 rectangle, U+1F9E8 -> U+F9E8 CJK char). Use wl-copy +
-        # Shift+Insert (works across Chromium, Electron, GTK, Qt, and Ghostty) instead.
-        printf '%s' "$char" > "$tmpdir/last"
-        ${pkgs.wl-clipboard}/bin/wl-copy --type 'text/plain;charset=utf-8' < "$tmpdir/last"
-        last_typed="$char"
-        # fuzzel holds exclusive keyboard grab; wait briefly for Niri to restore app focus
-        ${pkgs.coreutils}/bin/sleep 0.05
-        ${pkgs.wtype}/bin/wtype -M shift -P Insert -p Insert -m shift
-      fi
-    done
-  '';
-
   # Mint accent matching kdeglobals (132,250,216)
   accentHex = "#84fad8";
   bgHex = "#14161b";
@@ -159,22 +75,6 @@ let
   copyPathScript = pkgs.writeShellScriptBin "nemo-copy-path" ''
     set -euo pipefail
     printf '%s\n' "$@" | ${pkgs.wl-clipboard}/bin/wl-copy
-  '';
-
-  keyringNmStartScript = pkgs.writeShellScriptBin "niri-keyring-nm-start" ''
-    set -euo pipefail
-    if [ -n "''${PAM_KWALLET5_LOGIN:-}" ]; then
-      ${pkgs.kdePackages.kwallet-pam}/libexec/pam_kwallet_init || true
-      # Wait briefly for ksecretd --pam-login to claim org.freedesktop.secrets
-      # before nm-applet queries Wi-Fi/802.1x secrets and triggers a D-Bus race.
-      for _ in $(${pkgs.coreutils}/bin/seq 1 40); do
-        if ${pkgs.systemd}/bin/busctl --user status org.freedesktop.secrets >/dev/null 2>&1; then
-          break
-        fi
-        ${pkgs.coreutils}/bin/sleep 0.05
-      done
-    fi
-    exec ${pkgs.networkmanagerapplet}/bin/nm-applet --indicator
   '';
 
   startupHintScript = pkgs.writeShellScriptBin "niri-startup-hint" ''
@@ -354,10 +254,8 @@ lib.mkIf enabled {
     screenshotAnnotateScript
     gsrHotkeyScript
     copyPathScript
-    keyringNmStartScript
     idleCtlScript
     startupHintScript
-    rofimojiLoopScript
   ];
 
   # Ensure dark mode across GTK4/libadwaita (gnome-text-editor, gnome-calculator, file-roller)
@@ -521,7 +419,7 @@ lib.mkIf enabled {
     };
   };
 
-  # Launcher & dmenu (also powers service-deck-menu, cliphist-menu, rofimoji)
+  # Launcher & dmenu (also powers service-deck-menu)
   programs.fuzzel = {
     enable = true;
     settings = {
@@ -605,18 +503,6 @@ lib.mkIf enabled {
       ignore-empty-password = true;
     };
   };
-
-  # Emoji, kaomoji, Nerd Font, and math picker via fuzzel (Mod+Period uses rofimoji-loop;
-  # action=copy avoids both wtype's 16-bit emoji truncation and rofimoji's wl-paste typo bug)
-  xdg.configFile."rofimoji.rc".text = ''
-    selector = fuzzel
-    typer = wtype
-    clipboarder = wl-copy
-    action = copy
-    files = [emojis, kaomoji, nerd_font, math]
-    prompt = Symbol > 
-    max-recent = 10
-  '';
 
   # Waybar config (launched by Niri spawn-at-startup only)
   xdg.configFile."waybar/config.jsonc".text = builtins.toJSON {
@@ -902,24 +788,15 @@ lib.mkIf enabled {
         XDG_CURRENT_DESKTOP "niri"
     }
 
-    // Companion desktop stack scoped strictly to Niri sessions
-    // Hand PAM_KWALLET5_LOGIN env to SDDM's pre-unlocked ksecretd BEFORE any app calls
-    // org.freedesktop.secrets; otherwise D-Bus spawns a second, locked ksecretd and
-    // Chromium/Brave can purge unreadable v11 cookies on Cancel.
-    ${
-      if osConfig.services.desktopManager.plasma6.enable then
-        ''spawn-at-startup "${keyringNmStartScript}/bin/niri-keyring-nm-start"''
-      else
-        ''spawn-at-startup "nm-applet" "--indicator"''
-    }
+    // Companion desktop stack scoped strictly to Niri sessions.
+    // nm-applet, blueman-applet, and polkit-gnome-authentication-agent-1 are owned
+    // by XDG autostart (avoiding duplicate spawns/races now that greetd PAM unlocks gnome-keyring).
     spawn-at-startup "swaybg" "-m" "fill" "-i" "${wallpaperPath}"
     spawn-at-startup "waybar"
     spawn-at-startup "mako"
-    spawn-at-startup "${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1"
     spawn-at-startup "wl-paste" "--type" "text" "--watch" "cliphist" "store"
     spawn-at-startup "wl-paste" "--type" "image" "--watch" "cliphist" "store"
     spawn-at-startup "udiskie" "--tray"
-    spawn-at-startup "blueman-applet"
     spawn-at-startup "swayidle" ${lib.concatMapStringsSep " " (a: ''"${a}"'') swayidleArgs}
     spawn-at-startup "${startupHintScript}/bin/niri-startup-hint"
     spawn-at-startup "niri-steam-hint"
@@ -951,7 +828,7 @@ lib.mkIf enabled {
         Mod+E hotkey-overlay-title="Files (Nemo)" { spawn "nemo"; }
         Mod+S hotkey-overlay-title="Service Deck Menu" { spawn "service-deck-menu"; }
         Mod+V hotkey-overlay-title="Clipboard History" { spawn "cliphist-menu"; }
-        Mod+Period hotkey-overlay-title="Emoji / Kaomoji / Nerd Font" { spawn "rofimoji-loop"; }
+        Mod+Period hotkey-overlay-title="Symbols (Emoji / Kaomoji / Nerd / Math)" { spawn "symbols-menu"; }
         Mod+Alt+L hotkey-overlay-title="LocalSend" { spawn "localsend_app"; }
         Mod+Alt+C hotkey-overlay-title="Google Calendar" { spawn "xdg-open" "https://calendar.google.com"; }
         Mod+Alt+Q hotkey-overlay-title="Notes (Text Editor)" { spawn "gnome-text-editor"; }

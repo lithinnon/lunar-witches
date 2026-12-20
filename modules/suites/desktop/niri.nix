@@ -67,17 +67,25 @@
           };
         };
 
-        # Phase 1 side-by-side coexistence with Plasma 6:
-        # keep Plasma as default SDDM session and keep kwallet as the sole Secret Service
-        # until Phase 2 removes Plasma and enables gnome-keyring cleanly.
-        services.displayManager.defaultSession = lib.mkIf config.services.desktopManager.plasma6.enable (
-          lib.mkForce "plasma"
-        );
-        services.gnome.gnome-keyring.enable = lib.mkIf config.services.desktopManager.plasma6.enable (
-          lib.mkForce false
-        );
-        xdg.portal.config.niri."org.freedesktop.impl.portal.Secret" =
-          lib.mkIf config.services.desktopManager.plasma6.enable (lib.mkForce "kwallet");
+        # Phase 2 cutover: greetd + tuigreet launching Niri, with gnome-keyring
+        # unlocked via PAM as the sole org.freedesktop.secrets provider.
+        services.greetd = {
+          enable = true;
+          useTextGreeter = true;
+          settings = {
+            default_session = {
+              command = "${pkgs.tuigreet}/bin/tuigreet --time --remember --cmd niri-session";
+              user = "greeter";
+            };
+          };
+        };
+        services.gnome.gnome-keyring.enable = true;
+        # Keep core's hardened OpenSSH agent (ADR 0013) instead of GNOME's gcr-ssh-agent
+        services.gnome.gcr-ssh-agent.enable = false;
+        security.pam.services.greetd.enableGnomeKeyring = true;
+        security.pam.services.login.enableGnomeKeyring = true;
+        security.pam.services.swaylock = { };
+        xdg.portal.config.niri."org.freedesktop.impl.portal.Secret" = "gnome-keyring";
 
         # Match powerdevil's AC/LidAction = 0 when docked on AC (e.g. external ultrawide).
         services.logind.settings.Login.HandleLidSwitchExternalPower = lib.mkDefault "ignore";
@@ -109,7 +117,7 @@
           libnotify
           wl-clipboard
           cliphist
-          rofimoji
+          symbols-menu
           wtype
           grim
           slurp

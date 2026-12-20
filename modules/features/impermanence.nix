@@ -240,12 +240,12 @@
           ++ lib.optionals config.services.accounts-daemon.enable [
             "/var/lib/AccountsService"
           ]
-          ++ lib.optionals config.services.displayManager.sddm.enable [
+          ++ lib.optionals config.services.greetd.enable [
             {
-              directory = "/var/lib/sddm";
-              user = "sddm";
-              group = "sddm";
-              mode = "0700";
+              directory = "/var/cache/tuigreet";
+              user = "greeter";
+              group = "greeter";
+              mode = "0755";
             }
           ]
           ++ lib.optionals config.hardware.bluetooth.enable [

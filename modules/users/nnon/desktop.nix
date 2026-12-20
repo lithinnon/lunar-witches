@@ -239,7 +239,6 @@
     enable = true;
     package = null;
     nativeMessagingHosts = [
-      pkgs.kdePackages.plasma-browser-integration
       pkgs.keepassxc
     ];
   };

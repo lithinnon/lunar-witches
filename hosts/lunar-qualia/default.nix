@@ -38,7 +38,6 @@ let
     self.nixosModules.feature-impermanence
 
     # 6. Workload Suites
-    self.nixosModules.suite-desktop-plasma
     self.nixosModules.suite-desktop-niri
     self.nixosModules.suite-desktop-apps
     self.nixosModules.suite-education-kafae
@@ -70,7 +69,7 @@ let
 
       users.users.nnon.linger = true;
 
-      # Compile th_TH.UTF-8 alongside default locales for KDE regional formats (~/.config/plasma-localerc)
+      # Compile th_TH.UTF-8 alongside default locales for Niri regional formats (i18n.extraLocaleSettings)
       i18n.extraLocales = [ "th_TH.UTF-8/UTF-8" ];
 
       # Optimized CachyOS Zen 4 Kernel with Clang ThinLTO via Chaotic Nyx
@@ -133,8 +132,6 @@ let
       suites.ai.comfyui.customNodes.ComfyUI-Anima-Triton-AdaLN = ../../pkgs/comfyui/anima-triton-adaln;
       suites.ai.comfyui.customNodes.ComfyUI-Anima-29B-LLLite-Remap =
         ../../pkgs/comfyui/anima-29b-lllite-remap;
-
-      suites.desktop.plasma.sddm.background = ./assets/sddm-wallpaper.png;
     })
   ];
 in

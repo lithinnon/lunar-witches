@@ -74,16 +74,11 @@
             };
           };
 
-        home-manager.sharedModules = [
-          inputs.plasma-manager.homeModules.plasma-manager
-        ];
-
         home-manager.users.nnon = {
           imports = [
             ./shell.nix
             ./development.nix
             ./desktop.nix
-            ./plasma.nix
             ./niri.nix
           ];
 

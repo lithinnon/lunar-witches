@@ -4,7 +4,6 @@
 {
   imports = [
     ./desktop/common.nix
-    ./desktop/plasma.nix
     ./desktop/niri.nix
     ./desktop/audio.nix
     ./desktop/fonts.nix

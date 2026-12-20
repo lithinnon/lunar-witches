@@ -52,10 +52,21 @@ def copy_file(src: Path, dst: Path) -> None:
 
 
 def backup_sqlite(src: Path, dst: Path) -> None:
-    """Crash-consistent SQLite backup; falls back to temp copy if live DB is exclusively locked."""
+    """Crash-consistent SQLite backup without blocking on live browser locks.
+
+    Python's sqlite3.Connection.backup() retries indefinitely against exclusive
+    locks (e.g. Chromium's Login Data). Copy the DB + WAL/SHM/journal sidecars
+    to a private temp dir first and run SQLite backup() on the local copy.
+    """
     dst.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        src_con = sqlite3.connect(f"file:{src}?mode=ro", uri=True, timeout=5.0)
+    with tempfile.TemporaryDirectory() as td:
+        tmp_db = Path(td) / src.name
+        shutil.copy2(src, tmp_db)
+        for suffix in ("-wal", "-shm", "-journal"):
+            side = src.with_name(src.name + suffix)
+            if side.exists():
+                shutil.copy2(side, tmp_db.with_name(tmp_db.name + suffix))
+        src_con = sqlite3.connect(f"file:{tmp_db}?mode=ro", uri=True, timeout=5.0)
         try:
             dst_con = sqlite3.connect(str(dst))
             try:
@@ -64,23 +75,6 @@ def backup_sqlite(src: Path, dst: Path) -> None:
                 dst_con.close()
         finally:
             src_con.close()
-    except sqlite3.OperationalError:
-        with tempfile.TemporaryDirectory() as td:
-            tmp_db = Path(td) / src.name
-            shutil.copy2(src, tmp_db)
-            for suffix in ("-wal", "-shm", "-journal"):
-                side = src.with_name(src.name + suffix)
-                if side.exists():
-                    shutil.copy2(side, tmp_db.with_name(tmp_db.name + suffix))
-            src_con = sqlite3.connect(f"file:{tmp_db}?mode=ro", uri=True)
-            try:
-                dst_con = sqlite3.connect(str(dst))
-                try:
-                    src_con.backup(dst_con)
-                finally:
-                    dst_con.close()
-            finally:
-                src_con.close()
     try:
         os.chmod(dst, 0o600)
     except OSError:

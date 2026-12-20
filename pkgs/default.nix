@@ -10,6 +10,7 @@ let
     service-deck-menu = ./service-deck-menu;
     cliphist-menu = ./cliphist-menu;
     quick-menu = ./quick-menu;
+    symbols-menu = ./symbols-menu;
     browser-backup = ./browser-backup;
     niri-keydeck = ./niri-keydeck;
     niri-display-osd = ./niri-display-osd;

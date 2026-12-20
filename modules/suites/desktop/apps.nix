@@ -34,10 +34,9 @@
         }
       ];
 
-      # Expose /nix/store so font symlinks resolve and grant Waterfox Plasma browser integration
+      # Expose /nix/store so font symlinks resolve inside Flatpak sandboxes
       overrides.settings = {
         global.Context.filesystems = [ "/nix/store:ro" ];
-        "net.waterfox.waterfox"."Session Bus Policy"."org.kde.plasma.browser.integration" = "talk";
       };
     };
 
@@ -187,7 +186,6 @@
       # Plain runner — deliberately no extra FHS packages (no webkit chain):
       # only AppImages whose libs the base env provides will run.
       appimage-run
-      kdePackages.kcalc
       foliate
       poppler-utils
       tandem
