@@ -58,13 +58,10 @@ window {
     background: transparent;
 }
 .deck-shell {
-    background-color: rgba(20, 22, 27, 0.94);
-    border-top: 2px solid #84fad8;
-    border-left: 1px solid rgba(132, 250, 216, 0.30);
-    border-right: 1px solid rgba(132, 250, 216, 0.30);
-    border-top-left-radius: 14px;
-    border-top-right-radius: 14px;
-    padding: 14px 20px 18px 20px;
+    background-color: rgba(20, 22, 27, 0.95);
+    border: 2px solid rgba(132, 250, 216, 0.72);
+    border-radius: 14px;
+    padding: 14px 20px 16px 20px;
     color: #e6ebf5;
 }
 .deck-title {
@@ -268,15 +265,13 @@ class KeydeckApp(Gtk.Application):
         LayerShell.set_namespace(win, "niri-keydeck")
         LayerShell.set_layer(win, LayerShell.Layer.OVERLAY)
         LayerShell.set_anchor(win, LayerShell.Edge.BOTTOM, True)
-        LayerShell.set_anchor(win, LayerShell.Edge.LEFT, True)
-        LayerShell.set_anchor(win, LayerShell.Edge.RIGHT, True)
+        LayerShell.set_margin(win, LayerShell.Edge.BOTTOM, 16)
         LayerShell.set_exclusive_zone(win, 0)
         LayerShell.set_keyboard_mode(win, LayerShell.KeyboardMode.EXCLUSIVE)
 
         shell = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         shell.add_css_class("deck-shell")
-        shell.set_margin_start(36)
-        shell.set_margin_end(36)
+        shell.set_size_request(1180, -1)
         win.set_child(shell)
 
         # Header row: title + tabs + hint + close
@@ -295,7 +290,7 @@ class KeydeckApp(Gtk.Application):
             tab_bar.append(btn)
         header.append(tab_bar)
 
-        hint = Gtk.Label(label="←/→ Tab  ·  1–9 Jump  ·  Esc Close")
+        hint = Gtk.Label(label=f"←/→ Tab  ·  1–{len(self.tabs)} Jump  ·  Esc Close")
         hint.add_css_class("deck-hint")
         header.append(hint)
 
@@ -318,7 +313,7 @@ class KeydeckApp(Gtk.Application):
             flow.set_row_spacing(8)
             flow.set_column_spacing(10)
             flow.set_min_children_per_line(2)
-            flow.set_max_children_per_line(4)
+            flow.set_max_children_per_line(3)
             flow.set_valign(Gtk.Align.START)
 
             for key, desc in items:
