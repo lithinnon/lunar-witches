@@ -8,5 +8,6 @@
     ./openssh.nix
     ./sops.nix
     ./tailscale.nix
+    ./impermanence.nix
   ];
 }

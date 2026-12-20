@@ -27,6 +27,7 @@
         );
 
         users.users.nnon = {
+          uid = 1000;
           isNormalUser = true;
           description = "nnon";
           hashedPasswordFile = lib.mkIf (

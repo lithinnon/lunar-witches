@@ -35,6 +35,7 @@ let
     self.nixosModules.feature-openssh
     self.nixosModules.feature-sops
     self.nixosModules.feature-tailscale
+    self.nixosModules.feature-impermanence
 
     # 6. Workload Suites
     self.nixosModules.suite-desktop-plasma

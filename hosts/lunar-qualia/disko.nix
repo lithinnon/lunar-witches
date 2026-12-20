@@ -52,6 +52,13 @@
                   "noatime"
                 ];
               };
+              "@persist" = {
+                mountpoint = "/persist";
+                mountOptions = [
+                  "compress=zstd:1"
+                  "noatime"
+                ];
+              };
               "@snapshots" = {
                 mountpoint = "/.snapshots";
                 mountOptions = [
