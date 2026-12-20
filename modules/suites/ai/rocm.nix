@@ -48,6 +48,20 @@
           gfx = lib.optional (cfg.gfx != null) cfg.gfx;
           inherit (cfg) version;
         };
+
+        # Temporary workaround for Strix Halo (gfx1151) post-s2idle GPU timer reset:
+        # CP/MEC AQL clock resets to 0 on resume while AMDKFD_IOC_GET_CLOCK_COUNTERS
+        # keeps CLOCK_BOOTTIME, causing ROCR TranslateTime / hipEventElapsedTime to
+        # return <= 0 and MIOpen EvaluateInvokers to fail every conv1d/conv2d with
+        # miopenStatusUnknownError. MIOPEN_FIND_MODE=2 (FAST) skips event timing while
+        # keeping MIOpen active.
+        # Remove once fixed upstream:
+        #   - https://github.com/ROCm/rocm-systems/issues/18330
+        #   - https://github.com/ROCm/MIOpen/issues/3964
+        #   - https://github.com/ROCm/rocm-systems/issues/9018
+        environment.sessionVariables = lib.mkIf (cfg.gfx == "gfx1151") {
+          MIOPEN_FIND_MODE = "2";
+        };
       };
     };
 }
