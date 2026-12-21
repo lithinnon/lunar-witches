@@ -1,0 +1,16 @@
+[package]
+name = "service-deck-menu"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+cairo-rs.workspace = true
+calloop.workspace = true
+calloop-wayland-source.workspace = true
+menu-core = { path = "../menu-core" }
+pango.workspace = true
+pangocairo.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+smithay-client-toolkit.workspace = true
+wayland-client.workspace = true

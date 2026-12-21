@@ -5,6 +5,8 @@ members = [
     "crates/quick-menu",
     "crates/cliphist-menu",
     "crates/symbols-menu",
+    "crates/service-deck-menu",
+    "crates/niri-dmenu",
 ]
 
 [workspace.package]

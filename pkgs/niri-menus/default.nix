@@ -53,7 +53,7 @@ rustPlatform.buildRustPackage {
   NOTIFY_BIN = "${libnotify}/bin/notify-send";
 
   meta = {
-    description = "Instant native Rust Wayland (wlr-layer-shell) + Cairo/Pango overlays for Niri (quick-menu, cliphist-menu, symbols-menu)";
+    description = "Instant native Rust Wayland (wlr-layer-shell) + Cairo/Pango overlays for Niri (quick-menu, cliphist-menu, symbols-menu, service-deck-menu, niri-dmenu)";
     platforms = lib.platforms.linux;
   };
 }

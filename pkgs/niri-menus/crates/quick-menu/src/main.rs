@@ -10,7 +10,7 @@ use std::env;
 use std::thread;
 
 use calloop::channel::{self, Sender};
-use calloop::EventLoop;
+use calloop::{EventLoop, LoopHandle};
 use calloop_wayland_source::WaylandSource;
 use menu_core::draw::{present_shm, Rect};
 use menu_core::input::TextInput;
@@ -80,6 +80,7 @@ struct App {
     layer: LayerSurface,
     keyboard: Option<wl_keyboard::WlKeyboard>,
     pointer: Option<wl_pointer::WlPointer>,
+    loop_handle: LoopHandle<'static, App>,
 
     width: u32,
     height: u32,
@@ -364,7 +365,19 @@ impl SeatHandler for App {
     fn new_seat(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat) {}
     fn new_capability(&mut self, _: &Connection, qh: &QueueHandle<Self>, seat: wl_seat::WlSeat, cap: Capability) {
         if cap == Capability::Keyboard && self.keyboard.is_none() {
-            self.keyboard = self.seat_state.get_keyboard(qh, &seat, None).ok();
+            let qh_rep = qh.clone();
+            self.keyboard = self
+                .seat_state
+                .get_keyboard_with_repeat(
+                    qh,
+                    &seat,
+                    None,
+                    self.loop_handle.clone(),
+                    Box::new(move |app, _kbd, ev| {
+                        app.handle_key(&qh_rep, ev, true);
+                    }),
+                )
+                .ok();
         }
         if cap == Capability::Pointer && self.pointer.is_none() {
             self.pointer = self.seat_state.get_pointer(qh, &seat).ok();
@@ -386,10 +399,22 @@ impl KeyboardHandler for App {
     }
 
     fn press_key(&mut self, _: &Connection, qh: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, ev: KeyEvent) {
+        self.handle_key(qh, ev, false);
+    }
+
+    fn release_key(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, _: KeyEvent) {}
+    fn update_modifiers(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, m: Modifiers, _: u32) {
+        self.modifiers = m;
+    }
+}
+
+impl App {
+    fn handle_key(&mut self, qh: &QueueHandle<Self>, ev: KeyEvent, is_repeat: bool) {
         let ks = ev.keysym;
         let (ctrl, alt, sup, shift) = (self.modifiers.ctrl, self.modifiers.alt, self.modifiers.logo, self.modifiers.shift);
 
         if self.pending_confirm.is_some() {
+            if is_repeat { return; }
             match ks {
                 Keysym::Escape | Keysym::n | Keysym::N => { self.pending_confirm = None; self.dirty = true; }
                 Keysym::Return | Keysym::KP_Enter | Keysym::y | Keysym::Y => self.exec_confirm(),
@@ -400,11 +425,12 @@ impl KeyboardHandler for App {
         }
 
         if ks == Keysym::Escape || (alt && ks == Keysym::space) || (sup && matches!(ks, Keysym::space | Keysym::d | Keysym::D)) {
-            self.exit = true;
+            if !is_repeat { self.exit = true; }
             return;
         }
 
         if alt && !ctrl && !sup {
+            if is_repeat { return; }
             match ks {
                 Keysym::l | Keysym::L => { self.open_power_confirm("Log Out", &["niri", "msg", "action", "quit", "--skip-confirmation"]); self.draw(qh); return; }
                 Keysym::r | Keysym::R => { self.open_power_confirm("Reboot", &["systemctl", "reboot"]); self.draw(qh); return; }
@@ -414,8 +440,10 @@ impl KeyboardHandler for App {
         }
 
         if matches!(ks, Keysym::Tab | Keysym::ISO_Left_Tab) {
-            self.switch_mode(if self.mode == Mode::Quick { Mode::Apps } else { Mode::Quick });
-            self.draw(qh);
+            if !is_repeat {
+                self.switch_mode(if self.mode == Mode::Quick { Mode::Apps } else { Mode::Quick });
+                self.draw(qh);
+            }
             return;
         }
 
@@ -432,8 +460,10 @@ impl KeyboardHandler for App {
             self.move_sel(-8); self.draw(qh); return;
         }
         if matches!(ks, Keysym::Return | Keysym::KP_Enter) {
-            self.activate_selected();
-            if self.dirty && !self.exit { self.draw(qh); }
+            if !is_repeat {
+                self.activate_selected();
+                if self.dirty && !self.exit { self.draw(qh); }
+            }
             return;
         }
 
@@ -442,22 +472,28 @@ impl KeyboardHandler for App {
             match ks {
                 Keysym::a | Keysym::A => { self.page_mut().input.select_all(); self.dirty = true; }
                 Keysym::c | Keysym::C => {
-                    if let Some((s, e)) = self.page().input.selection() {
-                        wl_copy_text(WL_COPY, &self.page().input.text[s..e]);
+                    if !is_repeat {
+                        if let Some((s, e)) = self.page().input.selection() {
+                            wl_copy_text(WL_COPY, &self.page().input.text[s..e]);
+                        }
                     }
                 }
                 Keysym::x | Keysym::X => {
-                    if let Some((s, e)) = self.page().input.selection() {
-                        let sel = self.page().input.text[s..e].to_string();
-                        wl_copy_text(WL_COPY, &sel);
-                        self.page_mut().input.delete_selection();
-                        text_changed = true;
+                    if !is_repeat {
+                        if let Some((s, e)) = self.page().input.selection() {
+                            let sel = self.page().input.text[s..e].to_string();
+                            wl_copy_text(WL_COPY, &sel);
+                            self.page_mut().input.delete_selection();
+                            text_changed = true;
+                        }
                     }
                 }
                 Keysym::v | Keysym::V => {
-                    if let Some(clip) = wl_paste_text(WL_PASTE) {
-                        self.page_mut().input.insert_str(&clip.replace(['\r', '\n'], " "));
-                        text_changed = true;
+                    if !is_repeat {
+                        if let Some(clip) = wl_paste_text(WL_PASTE) {
+                            self.page_mut().input.insert_str(&clip.replace(['\r', '\n'], " "));
+                            text_changed = true;
+                        }
                     }
                 }
                 Keysym::w | Keysym::W | Keysym::BackSpace => {
@@ -495,11 +531,6 @@ impl KeyboardHandler for App {
             }
         }
         if self.dirty { self.draw(qh); }
-    }
-
-    fn release_key(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, _: KeyEvent) {}
-    fn update_modifiers(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, m: Modifiers, _: u32) {
-        self.modifiers = m;
     }
 }
 
@@ -660,6 +691,7 @@ fn main() {
         layer,
         keyboard: None,
         pointer: None,
+        loop_handle,
         width: 0,
         height: 0,
         scale: 1,

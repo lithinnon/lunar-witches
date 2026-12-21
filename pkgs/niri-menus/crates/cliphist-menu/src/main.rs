@@ -5,7 +5,7 @@ mod render;
 
 use std::fs;
 
-use calloop::EventLoop;
+use calloop::{EventLoop, LoopHandle};
 use calloop_wayland_source::WaylandSource;
 use menu_core::draw::{present_shm, Rect};
 use menu_core::input::TextInput;
@@ -47,6 +47,7 @@ struct App {
     layer: LayerSurface,
     keyboard: Option<wl_keyboard::WlKeyboard>,
     pointer: Option<wl_pointer::WlPointer>,
+    loop_handle: LoopHandle<'static, App>,
 
     width: u32,
     height: u32,
@@ -234,7 +235,13 @@ impl SeatHandler for App {
     fn seat_state(&mut self) -> &mut SeatState { &mut self.seat_state }
     fn new_seat(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat) {}
     fn new_capability(&mut self, _: &Connection, qh: &QueueHandle<Self>, seat: wl_seat::WlSeat, cap: Capability) {
-        if cap == Capability::Keyboard && self.keyboard.is_none() { self.keyboard = self.seat_state.get_keyboard(qh, &seat, None).ok(); }
+        if cap == Capability::Keyboard && self.keyboard.is_none() {
+            let qh_rep = qh.clone();
+            self.keyboard = self.seat_state.get_keyboard_with_repeat(
+                qh, &seat, None, self.loop_handle.clone(),
+                Box::new(move |app, _kbd, ev| { app.handle_key(&qh_rep, ev, true); }),
+            ).ok();
+        }
         if cap == Capability::Pointer && self.pointer.is_none() { self.pointer = self.seat_state.get_pointer(qh, &seat).ok(); }
     }
     fn remove_capability(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat, cap: Capability) {
@@ -249,10 +256,20 @@ impl KeyboardHandler for App {
     fn leave(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: &wl_surface::WlSurface, _: u32) { if self.had_focus { self.exit = true; } }
 
     fn press_key(&mut self, _: &Connection, qh: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, ev: KeyEvent) {
+        self.handle_key(qh, ev, false);
+    }
+
+    fn release_key(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, _: KeyEvent) {}
+    fn update_modifiers(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, m: Modifiers, _: u32) { self.modifiers = m; }
+}
+
+impl App {
+    fn handle_key(&mut self, qh: &QueueHandle<Self>, ev: KeyEvent, is_repeat: bool) {
         let ks = ev.keysym;
         let (ctrl, alt, sup, shift) = (self.modifiers.ctrl, self.modifiers.alt, self.modifiers.logo, self.modifiers.shift);
 
         if self.confirming_wipe {
+            if is_repeat { return; }
             match ks {
                 Keysym::Escape | Keysym::n | Keysym::N => { self.confirming_wipe = false; self.dirty = true; }
                 Keysym::Return | Keysym::KP_Enter | Keysym::y | Keysym::Y => self.do_wipe(),
@@ -266,6 +283,7 @@ impl KeyboardHandler for App {
             self.search_focused = true; self.input.select_all(); self.dirty = true; self.draw(qh); return;
         }
         if ks == Keysym::Escape {
+            if is_repeat { return; }
             if self.managing {
                 if self.search_focused { self.search_focused = false; self.dirty = true; self.draw(qh); }
                 else { self.toggle_manage(); self.draw(qh); }
@@ -274,8 +292,8 @@ impl KeyboardHandler for App {
             }
             return;
         }
-        if sup && matches!(ks, Keysym::v | Keysym::V) { self.exit = true; return; }
-        if ks == Keysym::Tab { self.toggle_manage(); self.draw(qh); return; }
+        if sup && matches!(ks, Keysym::v | Keysym::V) { if !is_repeat { self.exit = true; } return; }
+        if ks == Keysym::Tab { if !is_repeat { self.toggle_manage(); self.draw(qh); } return; }
 
         if ks == Keysym::Down {
             if self.managing && self.search_focused { self.search_focused = false; self.dirty = true; }
@@ -288,28 +306,31 @@ impl KeyboardHandler for App {
         if ks == Keysym::Page_Up || (ctrl && !alt && !sup && matches!(ks, Keysym::b | Keysym::B | Keysym::u | Keysym::U)) { self.move_sel(-8); self.draw(qh); return; }
 
         if self.managing {
-            if (!self.search_focused && matches!(ks, Keysym::Delete | Keysym::KP_Delete)) || (alt && matches!(ks, Keysym::d | Keysym::D)) { self.delete_at(self.selected); self.draw(qh); return; }
-            if alt && matches!(ks, Keysym::p | Keysym::P) { self.toggle_pin_at(self.selected); self.draw(qh); return; }
-            if alt && matches!(ks, Keysym::c | Keysym::C) { self.pin_current(); self.draw(qh); return; }
-            if alt && matches!(ks, Keysym::w | Keysym::W) { self.confirming_wipe = true; self.dirty = true; self.draw(qh); return; }
+            if (!self.search_focused && matches!(ks, Keysym::Delete | Keysym::KP_Delete)) || (alt && matches!(ks, Keysym::d | Keysym::D)) { if !is_repeat { self.delete_at(self.selected); self.draw(qh); } return; }
+            if alt && matches!(ks, Keysym::p | Keysym::P) { if !is_repeat { self.toggle_pin_at(self.selected); self.draw(qh); } return; }
+            if alt && matches!(ks, Keysym::c | Keysym::C) { if !is_repeat { self.pin_current(); self.draw(qh); } return; }
+            if alt && matches!(ks, Keysym::w | Keysym::W) { if !is_repeat { self.confirming_wipe = true; self.dirty = true; self.draw(qh); } return; }
             if !self.search_focused {
                 match ks {
                     Keysym::j => self.move_sel(1),
                     Keysym::k => self.move_sel(-1),
-                    Keysym::p | Keysym::P | Keysym::Return | Keysym::KP_Enter => self.toggle_pin_at(self.selected),
-                    Keysym::d | Keysym::D | Keysym::BackSpace => self.delete_at(self.selected),
-                    Keysym::c | Keysym::C => self.pin_current(),
-                    Keysym::w | Keysym::W => { self.confirming_wipe = true; self.dirty = true; }
-                    Keysym::slash => { self.search_focused = true; self.dirty = true; }
+                    Keysym::p | Keysym::P | Keysym::Return | Keysym::KP_Enter if !is_repeat => self.toggle_pin_at(self.selected),
+                    Keysym::d | Keysym::D | Keysym::BackSpace if !is_repeat => self.delete_at(self.selected),
+                    Keysym::c | Keysym::C if !is_repeat => self.pin_current(),
+                    Keysym::w | Keysym::W if !is_repeat => { self.confirming_wipe = true; self.dirty = true; }
+                    Keysym::slash if !is_repeat => { self.search_focused = true; self.dirty = true; }
                     _ => {}
                 }
                 if self.dirty { self.draw(qh); }
                 return;
             } else if matches!(ks, Keysym::Return | Keysym::KP_Enter) {
-                self.search_focused = false; self.dirty = true; self.draw(qh); return;
+                if !is_repeat { self.search_focused = false; self.dirty = true; self.draw(qh); }
+                return;
             }
         } else if matches!(ks, Keysym::Return | Keysym::KP_Enter) {
-            if let Some(entry) = self.visible.get(self.selected).cloned() { self.post_copy = Some(entry); self.exit = true; }
+            if !is_repeat {
+                if let Some(entry) = self.visible.get(self.selected).cloned() { self.post_copy = Some(entry); self.exit = true; }
+            }
             return;
         }
 
@@ -317,15 +338,15 @@ impl KeyboardHandler for App {
             let mut changed = false;
             if ctrl && !alt && !sup {
                 match ks {
-                    Keysym::c | Keysym::C => { if let Some((s, e)) = self.input.selection() { wl_copy_text(WL_COPY, &self.input.text[s..e]); } }
-                    Keysym::x | Keysym::X => {
+                    Keysym::c | Keysym::C if !is_repeat => { if let Some((s, e)) = self.input.selection() { wl_copy_text(WL_COPY, &self.input.text[s..e]); } }
+                    Keysym::x | Keysym::X if !is_repeat => {
                         if let Some((s, e)) = self.input.selection() {
                             wl_copy_text(WL_COPY, &self.input.text[s..e]);
                             self.input.delete_selection();
                             changed = true;
                         }
                     }
-                    Keysym::v | Keysym::V => {
+                    Keysym::v | Keysym::V if !is_repeat => {
                         if let Some(clip) = wl_paste_text(WL_PASTE) {
                             self.input.insert_str(&clip.replace(['\r', '\n'], " "));
                             changed = true;
@@ -356,9 +377,6 @@ impl KeyboardHandler for App {
             if self.dirty { self.draw(qh); }
         }
     }
-
-    fn release_key(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, _: KeyEvent) {}
-    fn update_modifiers(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, m: Modifiers, _: u32) { self.modifiers = m; }
 }
 
 impl PointerHandler for App {
@@ -463,6 +481,7 @@ fn main() {
         layer,
         keyboard: None,
         pointer: None,
+        loop_handle,
         width: 0,
         height: 0,
         scale: 1,

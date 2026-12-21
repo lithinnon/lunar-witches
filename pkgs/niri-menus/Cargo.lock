@@ -658,6 +658,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "niri-dmenu"
+version = "0.5.0"
+dependencies = [
+ "cairo-rs",
+ "calloop",
+ "calloop-wayland-source",
+ "menu-core",
+ "pango",
+ "pangocairo",
+ "smithay-client-toolkit",
+ "wayland-client",
+]
+
+[[package]]
 name = "nix"
 version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -987,6 +1001,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9c187e0a369471c550af028cba56d4f4fa2a489ad28151ae95a4d340a2a8b782"
 dependencies = [
  "serde_core",
+]
+
+[[package]]
+name = "service-deck-menu"
+version = "0.5.0"
+dependencies = [
+ "cairo-rs",
+ "calloop",
+ "calloop-wayland-source",
+ "menu-core",
+ "pango",
+ "pangocairo",
+ "serde",
+ "serde_json",
+ "smithay-client-toolkit",
+ "wayland-client",
 ]
 
 [[package]]

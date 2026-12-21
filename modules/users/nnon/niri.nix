@@ -71,12 +71,12 @@ let
     runtimeInputs = [
       pkgs.systemd
       pkgs.niri
-      pkgs.fuzzel
+      pkgs.niri-menus
     ];
     text = builtins.readFile ./scripts/power-action.sh;
   };
 
-  # Signal-driven keep-awake / idle controller (Waybar custom/idle pill + fuzzel dmenu).
+  # Signal-driven keep-awake / idle controller (Waybar custom/idle pill + niri-dmenu).
   idleCtlScript = pkgs.writeShellApplication {
     name = "idle-ctl";
     runtimeInputs = [
@@ -87,7 +87,7 @@ let
       pkgs.bash
       pkgs.systemd
       pkgs.libnotify
-      pkgs.fuzzel
+      pkgs.niri-menus
       pkgs.swaylock
       pkgs.niri
     ];
@@ -258,52 +258,6 @@ lib.mkIf enabled {
       confirm-close-surface = false;
       gtk-titlebar = false;
       copy-on-select = "clipboard";
-    };
-  };
-
-  # dmenu frontend (powers service-deck-menu, power-action, idle-ctl menu)
-  programs.fuzzel = {
-    enable = true;
-    settings = {
-      main = {
-        font = "JetBrainsMono Nerd Font:size=11";
-        icon-theme = "breeze-dark";
-        dpi-aware = "yes";
-        terminal = "ghostty -e";
-        prompt = "> ";
-        width = 48;
-        lines = 12;
-        horizontal-pad = 16;
-        vertical-pad = 12;
-        inner-pad = 8;
-        layer = "overlay";
-      };
-      colors = {
-        background = "14161be6";
-        text = "e6ebf5ff";
-        prompt = "84fad8ff";
-        input = "e6ebf5ff";
-        match = "84fad8ff";
-        selection = "262d3aff";
-        selection-text = "ffffffff";
-        selection-match = "84fad8ff";
-        border = "84fad8aa";
-      };
-      border = {
-        width = 2;
-        radius = 10;
-      };
-      key-bindings = {
-        cursor-left = "Left";
-        cursor-right = "Right";
-        delete-next = "Delete";
-        delete-line-forward = "none";
-        delete-line-backward = "none";
-        next = "Down Control+n Control+j";
-        prev = "Up Control+p Control+k";
-        next-page = "Page_Down KP_Page_Down Control+f Control+d";
-        prev-page = "Page_Up KP_Page_Up Control+b Control+u";
-      };
     };
   };
 

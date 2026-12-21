@@ -7,7 +7,6 @@ let
     asus-power-sync = ./asus-power-sync;
     sd-release = ./sd-release;
     service-deck-helper = ./service-deck-helper;
-    service-deck-menu = ./service-deck-menu;
     niri-menus = ./niri-menus;
     browser-backup = ./browser-backup;
     niri-keydeck = ./niri-keydeck;

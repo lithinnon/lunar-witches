@@ -18,13 +18,14 @@
         # - Upstream swaylock wraps GDK_PIXBUF_MODULE_FILE to librsvg's cache only,
         #   omitting webp-pixbuf-loader. Match swaybg's postInstall pattern so
         #   the .webp screen-locker background loads everywhere (system + HM).
-        # - Override fuzzel's svgBackend to librsvg (already in closure) to avoid
-        #   pulling 43 MiB resvg for --dmenu-only fuzzel.
+        # - Drop unused cliphist contrib scripts (cliphist-fuzzel-img, cliphist-wofi-img, etc.)
+        #   so cliphist does not pull fuzzel/resvg (43 MiB)/wofi/chafa into the closure.
         nixpkgs.overlays = [
           (final: prev: {
-            fuzzel = prev.fuzzel.override {
-              svgBackend = "librsvg";
-            };
+            cliphist = prev.cliphist.overrideAttrs (_old: {
+              postPatch = "";
+              postInstall = "";
+            });
             swaylock = prev.swaylock.overrideAttrs (old: {
               postInstall = (old.postInstall or "") + ''
                 export GDK_PIXBUF_MODULE_FILE="${
@@ -145,7 +146,6 @@
           # Wayland session & composable shell plumbing
           xwayland-satellite
           waybar
-          fuzzel
           swaynotificationcenter
           libnotify
           wl-clipboard
@@ -163,7 +163,6 @@
           niri-keydeck
           niri-display-osd
           niri-steam-hint
-          service-deck-menu
           niri-menus
 
           # Hardware / desktop tray & controls

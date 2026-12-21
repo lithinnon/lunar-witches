@@ -1,4 +1,4 @@
-# Signal-driven keep-awake / idle controller (Waybar custom/idle pill + fuzzel dmenu).
+# Signal-driven keep-awake / idle controller (Waybar custom/idle pill + niri-dmenu).
 # Zero polling daemons: Waybar uses interval="once" + RTMIN+8; timed holds auto-expire.
 runtime="${XDG_RUNTIME_DIR:-/tmp}"
 state_file="$runtime/idle-awake.state"
@@ -121,7 +121,7 @@ case "$cmd" in
       "Resume Normal Idle" \
       "Lock Now" \
       "Screen Off" \
-      | fuzzel --dmenu --prompt 'Idle > ' --lines 7 || true)"
+      | niri-dmenu --prompt 'Idle >' --lines 7 --width 420 || true)"
     case "$choice" in
       "Keep Awake (until turned off)") "$0" on 0 ;;
       "Keep Awake — 30 min")           "$0" on 30 ;;
