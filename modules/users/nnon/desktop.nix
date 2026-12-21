@@ -21,10 +21,10 @@
     desktop = "$HOME/Desktop";
     documents = "$HOME/Documents";
     download = "$HOME/Downloads";
-    music = "$HOME/Music";
+    music = null;
     pictures = "$HOME/Pictures";
     videos = "$HOME/Videos";
-    templates = "$HOME/Templates";
+    templates = null;
     publicShare = null;
     extraConfig = {
       PROJECTS = "$HOME/Projects";
@@ -122,33 +122,84 @@
       "text/x-digital" = [ "digital.desktop" ];
       "application/x-digital-testcase" = [ "digital.desktop" ];
     };
-    defaultApplications = {
-      "application/x-digital" = "digital.desktop";
-      "text/x-digital" = "digital.desktop";
-      "application/x-digital-testcase" = "digital.desktop";
-      "text/html" = "brave-browser.desktop";
-      "x-scheme-handler/http" = "brave-browser.desktop";
-      "x-scheme-handler/https" = "brave-browser.desktop";
-      "x-scheme-handler/mailto" = "brave-browser.desktop";
-      "video/mp4" = "mpv.desktop";
-      "video/webm" = "mpv.desktop";
-      "video/x-matroska" = "mpv.desktop";
-      "application/x-matroska" = "mpv.desktop";
-      "video/quicktime" = "mpv.desktop";
-      "video/avi" = "mpv.desktop";
-      "x-scheme-handler/antigravity" = "antigravity-ide.desktop";
-      "x-scheme-handler/claude-cli" = "claude-code-url-handler.desktop";
-      "x-scheme-handler/curseforge" = "org.prismlauncher.PrismLauncher.desktop";
-      "x-scheme-handler/discord" = "equibop.desktop";
-      "x-scheme-handler/lemonade" = "lemonade-app-handler.desktop";
-      "x-scheme-handler/mongodb" = "mongodb-compass.desktop";
-      "x-scheme-handler/mongodb+srv" = "mongodb-compass.desktop";
-      "x-scheme-handler/ror2mm" = "r2modman.desktop";
-      "x-scheme-handler/sgdb" = "com.steamgriddb.SGDBoop.desktop";
-      "x-scheme-handler/tg" = "org.telegram.desktop.desktop";
-      "x-scheme-handler/tonsite" = "org.telegram.desktop.desktop";
-      "application/epub+zip" = "com.github.johnfactotum.Foliate.desktop";
-    };
+    defaultApplications =
+      let
+        assign = desktop: mimes: lib.genAttrs mimes (_: desktop);
+      in
+      {
+        "inode/directory" = "nemo.desktop";
+        "application/pdf" = "ai.storyteller.pdfcraft.desktop";
+        "application/epub+zip" = "com.github.johnfactotum.Foliate.desktop";
+        "application/x-digital" = "digital.desktop";
+        "text/x-digital" = "digital.desktop";
+        "application/x-digital-testcase" = "digital.desktop";
+        "text/html" = "brave-browser.desktop";
+        "x-scheme-handler/http" = "brave-browser.desktop";
+        "x-scheme-handler/https" = "brave-browser.desktop";
+        "x-scheme-handler/mailto" = "brave-browser.desktop";
+        "x-scheme-handler/antigravity" = "antigravity-ide.desktop";
+        "x-scheme-handler/claude-cli" = "claude-code-url-handler.desktop";
+        "x-scheme-handler/curseforge" = "org.prismlauncher.PrismLauncher.desktop";
+        "x-scheme-handler/discord" = "equibop.desktop";
+        "x-scheme-handler/lemonade" = "lemonade-app-handler.desktop";
+        "x-scheme-handler/mongodb" = "mongodb-compass.desktop";
+        "x-scheme-handler/mongodb+srv" = "mongodb-compass.desktop";
+        "x-scheme-handler/ror2mm" = "r2modman.desktop";
+        "x-scheme-handler/sgdb" = "com.steamgriddb.SGDBoop.desktop";
+        "x-scheme-handler/tg" = "org.telegram.desktop.desktop";
+        "x-scheme-handler/tonsite" = "org.telegram.desktop.desktop";
+      }
+      // assign "org.gnome.TextEditor.desktop" [
+        "text/plain"
+        "text/markdown"
+      ]
+      // assign "org.nomacs.ImageLounge.desktop" [
+        "image/png"
+        "image/jpeg"
+        "image/gif"
+        "image/webp"
+        "image/avif"
+        "image/bmp"
+        "image/tiff"
+        "image/svg+xml"
+        "image/x-icon"
+        "image/heif"
+        "image/jxl"
+      ]
+      // assign "mpv.desktop" [
+        "video/mp4"
+        "video/webm"
+        "video/x-matroska"
+        "application/x-matroska"
+        "video/quicktime"
+        "video/avi"
+        "audio/mpeg"
+        "audio/flac"
+        "audio/ogg"
+        "audio/wav"
+        "audio/x-wav"
+        "audio/mp4"
+        "audio/aac"
+        "audio/opus"
+        "audio/webm"
+        "audio/x-vorbis+ogg"
+      ]
+      // assign "org.gnome.FileRoller.desktop" [
+        "application/zip"
+        "application/x-tar"
+        "application/gzip"
+        "application/x-gzip"
+        "application/x-bzip2"
+        "application/x-xz"
+        "application/zstd"
+        "application/x-compressed-tar"
+        "application/x-bzip-compressed-tar"
+        "application/x-xz-compressed-tar"
+        "application/x-zstd-compressed-tar"
+        "application/x-7z-compressed"
+        "application/vnd.rar"
+        "application/x-rar"
+      ];
   };
 
   programs.plasma-service-deck = {

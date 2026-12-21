@@ -221,10 +221,12 @@
           users.nnon = lib.mkIf cfg.ephemeralHome {
             directories = [
               # --- NixOS Repo & Personal Data ---
+              "Desktop"
               "Projects"
               "Downloads"
               "Documents"
               "Pictures"
+              "Videos"
               "Sync"
               "lunar-witches"
               "s2idle-test"
