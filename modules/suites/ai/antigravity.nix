@@ -26,8 +26,8 @@
       antigravityPkgs = inputs.antigravity-flake.packages.${pkgs.stdenv.hostPlatform.system};
 
       google-antigravity-raw = wrapWithKeyringBypass {
-        pkg = pkgs.antigravity-hub;
-        binName = "antigravity";
+        pkg = antigravityPkgs.antigravity;
+        binName = "antigravity-app";
         extraArgs = ''--add-flags "--password-store=gnome-libsecret"'';
       };
 
@@ -36,19 +36,19 @@
         paths = [ google-antigravity-raw ];
         buildInputs = [ pkgs.makeWrapper ];
         postBuild = ''
-          rm "$out/bin/antigravity"
-          makeWrapper "${pkgs.python3}/bin/python3" "$out/bin/antigravity" \
+          rm "$out/bin/antigravity-app"
+          makeWrapper "${pkgs.python3}/bin/python3" "$out/bin/antigravity-app" \
             --add-flags "${pkgs.antigravity-atom}/atom_launch.py" \
-            --set ANTIGRAVITY_BIN "${google-antigravity-raw}/bin/antigravity" \
+            --set ANTIGRAVITY_BIN "${google-antigravity-raw}/bin/antigravity-app" \
             --set ATOM_DEVTOOLS port
 
-          if [ -e "$out/share/applications/antigravity.desktop" ]; then
-            rm "$out/share/applications/antigravity.desktop"
-            cp "${google-antigravity-raw}/share/applications/antigravity.desktop" \
-              "$out/share/applications/antigravity.desktop"
-            chmod u+w "$out/share/applications/antigravity.desktop"
-            sed -i "s|^Exec=.*antigravity|Exec=$out/bin/antigravity|" \
-              "$out/share/applications/antigravity.desktop"
+          if [ -e "$out/share/applications/antigravity-app.desktop" ]; then
+            rm "$out/share/applications/antigravity-app.desktop"
+            cp "${google-antigravity-raw}/share/applications/antigravity-app.desktop" \
+              "$out/share/applications/antigravity-app.desktop"
+            chmod u+w "$out/share/applications/antigravity-app.desktop"
+            sed -i "s|^Exec=.*antigravity-app|Exec=$out/bin/antigravity-app|" \
+              "$out/share/applications/antigravity-app.desktop"
           fi
         '';
       };
