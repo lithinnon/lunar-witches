@@ -1,54 +1,57 @@
 {
   lib,
-  stdenvNoCC,
+  rustPlatform,
+  pkg-config,
+  cairo,
+  pango,
+  glib,
+  harfbuzz,
+  libxkbcommon,
+  wayland,
   python3,
-  wrapGAppsHook4,
-  gobject-introspection,
-  gtk4,
-  gtk4-layer-shell,
   rofimoji,
   wl-clipboard,
   wtype,
   libnotify,
 }:
 
-let
-  py = python3.withPackages (ps: [ ps.pygobject3 ]);
-in
-stdenvNoCC.mkDerivation {
+rustPlatform.buildRustPackage {
   pname = "symbols-menu";
-  version = "0.1.0";
+  version = "0.2.0";
 
-  dontUnpack = true;
+  src = lib.cleanSourceWith {
+    src = ./.;
+    filter =
+      path: type:
+      let
+        name = baseNameOf (toString path);
+      in
+      name != "target" && (lib.cleanSourceFilter path type);
+  };
+
+  cargoLock.lockFile = ./Cargo.lock;
 
   nativeBuildInputs = [
-    wrapGAppsHook4
-    gobject-introspection
+    pkg-config
   ];
 
   buildInputs = [
-    gtk4
-    gtk4-layer-shell
-    py
+    cairo
+    pango
+    glib
+    harfbuzz
+    libxkbcommon
+    wayland
   ];
 
-  installPhase = ''
-    runHook preInstall
-    mkdir -p "$out/bin"
-    substitute ${./symbols-menu.py} "$out/bin/symbols-menu" \
-      --replace-fail "@PYTHON@" "${py}/bin/python3" \
-      --replace-fail "@LAYER_SHELL_LIB@" "${gtk4-layer-shell}/lib/libgtk4-layer-shell.so" \
-      --replace-fail "@DATA_DIR@" "${rofimoji}/lib/python${python3.pythonVersion}/site-packages/picker/data" \
-      --replace-fail "@WL_COPY@" "${wl-clipboard}/bin/wl-copy" \
-      --replace-fail "@WL_PASTE@" "${wl-clipboard}/bin/wl-paste" \
-      --replace-fail "@WTYPE@" "${wtype}/bin/wtype" \
-      --replace-fail "@NOTIFY@" "${libnotify}/bin/notify-send"
-    chmod +x "$out/bin/symbols-menu"
-    runHook postInstall
-  '';
+  DATA_DIR = "${rofimoji}/lib/python${python3.pythonVersion}/site-packages/picker/data";
+  WL_COPY_BIN = "${wl-clipboard}/bin/wl-copy";
+  WL_PASTE_BIN = "${wl-clipboard}/bin/wl-paste";
+  WTYPE_BIN = "${wtype}/bin/wtype";
+  NOTIFY_BIN = "${libnotify}/bin/notify-send";
 
   meta = {
-    description = "Tabbed GTK4 layer-shell symbol picker (Emoji, Kaomoji, Nerd Font, Math) with stay-open paste";
+    description = "Instant native Rust Wayland (wlr-layer-shell) + Cairo/Pango tabbed symbol picker with stay-open paste";
     platforms = lib.platforms.linux;
     mainProgram = "symbols-menu";
   };

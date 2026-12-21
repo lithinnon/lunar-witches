@@ -1,52 +1,54 @@
 {
   lib,
-  stdenvNoCC,
-  python3,
-  wrapGAppsHook4,
-  gobject-introspection,
-  gtk4,
-  gtk4-layer-shell,
+  rustPlatform,
+  pkg-config,
+  cairo,
+  pango,
+  glib,
+  harfbuzz,
+  libxkbcommon,
+  wayland,
   cliphist,
   wl-clipboard,
   libnotify,
 }:
 
-let
-  py = python3.withPackages (ps: [ ps.pygobject3 ]);
-in
-stdenvNoCC.mkDerivation {
+rustPlatform.buildRustPackage {
   pname = "cliphist-menu";
-  version = "0.2.0";
+  version = "0.3.0";
 
-  dontUnpack = true;
+  src = lib.cleanSourceWith {
+    src = ./.;
+    filter =
+      path: type:
+      let
+        name = baseNameOf (toString path);
+      in
+      name != "target" && (lib.cleanSourceFilter path type);
+  };
+
+  cargoLock.lockFile = ./Cargo.lock;
 
   nativeBuildInputs = [
-    wrapGAppsHook4
-    gobject-introspection
+    pkg-config
   ];
 
   buildInputs = [
-    gtk4
-    gtk4-layer-shell
-    py
+    cairo
+    pango
+    glib
+    harfbuzz
+    libxkbcommon
+    wayland
   ];
 
-  installPhase = ''
-    runHook preInstall
-    mkdir -p "$out/bin"
-    substitute ${./cliphist-menu.py} "$out/bin/cliphist-menu" \
-      --replace-fail "@PYTHON@" "${py}/bin/python3" \
-      --replace-fail "@LAYER_SHELL_LIB@" "${gtk4-layer-shell}/lib/libgtk4-layer-shell.so" \
-      --replace-fail "@CLIPHIST@" "${cliphist}/bin/cliphist" \
-      --replace-fail "@WL_COPY@" "${wl-clipboard}/bin/wl-copy" \
-      --replace-fail "@WL_PASTE@" "${wl-clipboard}/bin/wl-paste" \
-      --replace-fail "@NOTIFY@" "${libnotify}/bin/notify-send"
-    chmod +x "$out/bin/cliphist-menu"
-    runHook postInstall
-  '';
+  CLIPHIST_BIN = "${cliphist}/bin/cliphist";
+  WL_COPY_BIN = "${wl-clipboard}/bin/wl-copy";
+  WL_PASTE_BIN = "${wl-clipboard}/bin/wl-paste";
+  NOTIFY_BIN = "${libnotify}/bin/notify-send";
 
   meta = {
-    description = "GTK4 layer-shell clipboard picker with pinned items and inline Manage mode";
+    description = "Instant native Rust Wayland (wlr-layer-shell) + Cairo/Pango clipboard picker with pins and inline Manage mode";
     platforms = lib.platforms.linux;
     mainProgram = "cliphist-menu";
   };
