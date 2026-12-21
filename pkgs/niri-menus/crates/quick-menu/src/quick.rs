@@ -21,6 +21,7 @@ pub enum QuickAction {
 pub struct QuickEntry {
     pub cat: &'static str,
     pub label: &'static str,
+    pub keywords: &'static str,
     pub state: String,
     pub action: QuickAction,
     pub keep_open: bool,
@@ -191,6 +192,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
         QuickEntry {
             cat: "Toggle",
             label: "Wi-Fi",
+            keywords: "wifi wlan wireless network internet",
             state: get("wifi"),
             action: QuickAction::ToggleWifi,
             keep_open: true,
@@ -199,6 +201,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
         QuickEntry {
             cat: "Toggle",
             label: "Bluetooth",
+            keywords: "bt wireless headset",
             state: get("bt"),
             action: QuickAction::ToggleBt,
             keep_open: true,
@@ -207,6 +210,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
         QuickEntry {
             cat: "Toggle",
             label: "Audio Output",
+            keywords: "volume sound speaker mute pipewire",
             state: get("vol"),
             action: QuickAction::ToggleMuteSink,
             keep_open: true,
@@ -215,6 +219,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
         QuickEntry {
             cat: "Toggle",
             label: "Microphone",
+            keywords: "mic input mute voice",
             state: get("mic"),
             action: QuickAction::ToggleMuteSource,
             keep_open: true,
@@ -223,6 +228,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
         QuickEntry {
             cat: "Toggle",
             label: "Keep Awake / Idle",
+            keywords: "caffeine awake inhibit sleep screen lock",
             state: get("idle"),
             action: QuickAction::ToggleIdle,
             keep_open: true,
@@ -231,6 +237,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
         QuickEntry {
             cat: "Toggle",
             label: "Power Profile",
+            keywords: "performance balanced saver battery turbo",
             state: get("pwr"),
             action: QuickAction::CyclePowerProfile,
             keep_open: true,
@@ -239,6 +246,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
         QuickEntry {
             cat: "Menu",
             label: "Service Deck",
+            keywords: "services systemd daemon unit",
             state: String::new(),
             action: QuickAction::Spawn(sv(&["service-deck-menu"])),
             keep_open: false,
@@ -247,6 +255,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
         QuickEntry {
             cat: "Menu",
             label: "Display Mode OSD",
+            keywords: "monitor screen mirror extend external internal hdmi",
             state: "Ext/Mir/Only".into(),
             action: QuickAction::Spawn(sv(&["niri-display-osd"])),
             keep_open: false,
@@ -255,6 +264,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
         QuickEntry {
             cat: "Menu",
             label: "Keydeck (Hotkeys)",
+            keywords: "shortcuts keybinds cheatsheet help",
             state: String::new(),
             action: QuickAction::Spawn(sv(&["niri-keydeck"])),
             keep_open: false,
@@ -263,6 +273,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
         QuickEntry {
             cat: "Menu",
             label: "Clipboard History",
+            keywords: "clip copy paste pins cliphist",
             state: "Pins+Hist".into(),
             action: QuickAction::Spawn(sv(&["cliphist-menu"])),
             keep_open: false,
@@ -271,6 +282,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
         QuickEntry {
             cat: "Menu",
             label: "Symbols Picker",
+            keywords: "emoji kaomoji nerd font math latex",
             state: "Emoji/Kaomoji".into(),
             action: QuickAction::Spawn(sv(&["symbols-menu"])),
             keep_open: false,
@@ -279,6 +291,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
         QuickEntry {
             cat: "Menu",
             label: "Idle / Keep Awake Options",
+            keywords: "caffeine timer awake inhibit",
             state: String::new(),
             action: QuickAction::Spawn(sv(&["idle-ctl", "menu"])),
             keep_open: false,
@@ -287,6 +300,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
         QuickEntry {
             cat: "Power",
             label: "Lock Screen",
+            keywords: "lockscreen swaylock",
             state: String::new(),
             action: QuickAction::Spawn(sv(&["swaylock", "-f"])),
             keep_open: false,
@@ -295,6 +309,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
         QuickEntry {
             cat: "Power",
             label: "Screen Off",
+            keywords: "display off monitor off dpms blank",
             state: String::new(),
             action: QuickAction::RunSync(sv(&["niri", "msg", "action", "power-off-monitors"])),
             keep_open: false,
@@ -303,6 +318,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
         QuickEntry {
             cat: "Power",
             label: "Suspend",
+            keywords: "sleep standby s2idle",
             state: String::new(),
             action: QuickAction::RunSync(sv(&["systemctl", "suspend"])),
             keep_open: false,
@@ -311,6 +327,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
         QuickEntry {
             cat: "Power",
             label: "Quit Niri",
+            keywords: "logout log out sign out signout exit session",
             state: String::new(),
             action: QuickAction::ConfirmOnly,
             keep_open: false,
@@ -319,6 +336,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
         QuickEntry {
             cat: "Power",
             label: "Reboot",
+            keywords: "restart reset",
             state: String::new(),
             action: QuickAction::ConfirmOnly,
             keep_open: false,
@@ -327,6 +345,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
         QuickEntry {
             cat: "Power",
             label: "Shutdown",
+            keywords: "power off poweroff turn off halt",
             state: String::new(),
             action: QuickAction::ConfirmOnly,
             keep_open: false,

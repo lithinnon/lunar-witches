@@ -188,6 +188,7 @@ lib.mkIf enabled {
     terminal = false;
     type = "Application";
     categories = [ "Utility" ];
+    settings.Keywords = "caffeine;awake;inhibit;sleep;lock;";
   };
 
   # Top-level Power Off / Reboot / Log Out entries for quick-menu --apps (Alt+Space / Mod+D).
@@ -200,6 +201,7 @@ lib.mkIf enabled {
     terminal = false;
     type = "Application";
     categories = [ "System" ];
+    settings.Keywords = "shutdown;poweroff;turn off;halt;";
   };
 
   xdg.desktopEntries.reboot = {
@@ -211,6 +213,7 @@ lib.mkIf enabled {
     terminal = false;
     type = "Application";
     categories = [ "System" ];
+    settings.Keywords = "restart;reset;";
   };
 
   xdg.desktopEntries.log-out = {
@@ -222,6 +225,7 @@ lib.mkIf enabled {
     terminal = false;
     type = "Application";
     categories = [ "System" ];
+    settings.Keywords = "logout;sign out;signout;quit;exit;";
   };
 
   # Nemo right-click "Copy Location" action

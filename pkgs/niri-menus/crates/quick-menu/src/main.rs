@@ -129,14 +129,16 @@ impl App {
 
     fn refilter_quick(&mut self, keep_idx: Option<usize>) {
         let q = self.quick_page.input.text.trim().to_lowercase();
+        let tokens: Vec<&str> = q.split_whitespace().collect();
         self.quick_visible = self
             .quick_entries
             .iter()
             .filter(|e| {
-                q.is_empty()
-                    || format!("{} {} {}", e.cat, e.label, e.state)
-                        .to_lowercase()
-                        .contains(&q)
+                if tokens.is_empty() {
+                    return true;
+                }
+                let hay = format!("{} {} {} {}", e.cat, e.label, e.keywords, e.state).to_lowercase();
+                tokens.iter().all(|t| hay.contains(t))
             })
             .cloned()
             .collect();
