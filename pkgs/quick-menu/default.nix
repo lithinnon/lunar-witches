@@ -1,47 +1,46 @@
 {
   lib,
-  stdenvNoCC,
-  python3,
-  wrapGAppsHook4,
-  gobject-introspection,
-  gtk4,
-  gtk4-layer-shell,
-  librsvg,
+  rustPlatform,
+  pkg-config,
+  cairo,
+  pango,
+  glib,
+  harfbuzz,
+  libxkbcommon,
+  wayland,
 }:
 
-let
-  py = python3.withPackages (ps: [ ps.pygobject3 ]);
-in
-stdenvNoCC.mkDerivation {
+rustPlatform.buildRustPackage {
   pname = "quick-menu";
-  version = "0.3.0";
+  version = "0.4.0";
 
-  dontUnpack = true;
+  src = lib.cleanSourceWith {
+    src = ./.;
+    filter =
+      path: type:
+      let
+        name = baseNameOf (toString path);
+      in
+      name != "target" && (lib.cleanSourceFilter path type);
+  };
+
+  cargoLock.lockFile = ./Cargo.lock;
 
   nativeBuildInputs = [
-    wrapGAppsHook4
-    gobject-introspection
+    pkg-config
   ];
 
   buildInputs = [
-    gtk4
-    gtk4-layer-shell
-    librsvg
-    py
+    cairo
+    pango
+    glib
+    harfbuzz
+    libxkbcommon
+    wayland
   ];
 
-  installPhase = ''
-    runHook preInstall
-    mkdir -p "$out/bin"
-    substitute ${./quick-menu.py} "$out/bin/quick-menu" \
-      --replace-fail "@PYTHON@" "${py}/bin/python3" \
-      --replace-fail "@LAYER_SHELL_LIB@" "${gtk4-layer-shell}/lib/libgtk4-layer-shell.so"
-    chmod +x "$out/bin/quick-menu"
-    runHook postInstall
-  '';
-
   meta = {
-    description = "Unified GTK4 layer-shell Quick Menu & App Launcher with Tab-switched persistent state";
+    description = "Instant native Rust Wayland (wlr-layer-shell) + Cairo/Pango Quick Menu & App Launcher for Niri";
     platforms = lib.platforms.linux;
     mainProgram = "quick-menu";
   };

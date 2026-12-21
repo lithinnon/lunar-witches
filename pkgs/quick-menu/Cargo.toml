@@ -1,0 +1,24 @@
+[package]
+name = "quick-menu"
+version = "0.4.0"
+edition = "2024"
+
+[dependencies]
+cairo-rs = { version = "0.20", features = ["png"] }
+calloop = "0.13"
+calloop-wayland-source = "0.3"
+pango = "0.20"
+pangocairo = "0.20"
+png = "0.17"
+resvg = "0.44"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+smithay-client-toolkit = { version = "0.19", default-features = false, features = ["calloop", "xkbcommon"] }
+wayland-client = "0.31"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true

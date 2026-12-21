@@ -1,0 +1,336 @@
+//! Quick Menu entries, concurrent status probes, and toggle/menu/power actions.
+
+use std::collections::HashMap;
+use std::process::{Command, Stdio};
+use std::thread;
+
+#[derive(Clone, Debug)]
+pub enum QuickAction {
+    ToggleWifi,
+    ToggleBt,
+    ToggleMuteSink,
+    ToggleMuteSource,
+    ToggleIdle,
+    CyclePowerProfile,
+    Spawn(Vec<String>),
+    RunSync(Vec<String>),
+    ConfirmOnly,
+}
+
+#[derive(Clone, Debug)]
+pub struct QuickEntry {
+    pub cat: &'static str,
+    pub label: &'static str,
+    pub state: String,
+    pub action: QuickAction,
+    pub keep_open: bool,
+    pub confirm: Option<Vec<String>>,
+}
+
+fn run_out(cmd: &[&str]) -> String {
+    let Some((prog, args)) = cmd.split_first() else {
+        return String::new();
+    };
+    Command::new(prog)
+        .args(args)
+        .stderr(Stdio::null())
+        .output()
+        .ok()
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_default()
+}
+
+pub fn spawn_detached(cmd: &[String]) {
+    let Some((prog, args)) = cmd.split_first() else {
+        return;
+    };
+    let _ = Command::new(prog)
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn();
+}
+
+fn notify(title: &str, body: &str) {
+    let _ = Command::new("notify-send")
+        .args(["-a", "Quick Menu", "-t", "2000", title, body])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn();
+}
+
+fn wifi_state() -> String {
+    if run_out(&["nmcli", "radio", "wifi"]) == "enabled" {
+        "ON".into()
+    } else {
+        "OFF".into()
+    }
+}
+
+fn bt_state() -> String {
+    if run_out(&["bluetoothctl", "show"]).contains("Powered: yes") {
+        "ON".into()
+    } else {
+        "OFF".into()
+    }
+}
+
+fn wp_state(node: &str) -> String {
+    let out = run_out(&["wpctl", "get-volume", node]);
+    if out.is_empty() {
+        return "?".into();
+    }
+    if out.contains("[MUTED]") {
+        return "MUTED".into();
+    }
+    if let Some(val) = out.split_whitespace().nth(1) {
+        if let Ok(f) = val.parse::<f64>() {
+            return format!("{}%", (f * 100.0).round() as i64);
+        }
+    }
+    out
+}
+
+fn idle_state() -> String {
+    let out = run_out(&["idle-ctl", "status"]);
+    serde_json::from_str::<serde_json::Value>(&out)
+        .ok()
+        .and_then(|v| v.get("text").and_then(|t| t.as_str()).map(String::from))
+        .unwrap_or_else(|| "IDLE".into())
+}
+
+fn power_profile() -> String {
+    let out = run_out(&["powerprofilesctl", "get"]);
+    if out.is_empty() {
+        "unknown".into()
+    } else {
+        out
+    }
+}
+
+pub fn probe_quick_states() -> HashMap<&'static str, String> {
+    let h_wifi = thread::spawn(wifi_state);
+    let h_bt = thread::spawn(bt_state);
+    let h_vol = thread::spawn(|| wp_state("@DEFAULT_AUDIO_SINK@"));
+    let h_mic = thread::spawn(|| wp_state("@DEFAULT_AUDIO_SOURCE@"));
+    let h_idle = thread::spawn(idle_state);
+    let h_pwr = thread::spawn(power_profile);
+
+    let mut map = HashMap::with_capacity(6);
+    map.insert("wifi", h_wifi.join().unwrap_or_else(|_| "?".into()));
+    map.insert("bt", h_bt.join().unwrap_or_else(|_| "?".into()));
+    map.insert("vol", h_vol.join().unwrap_or_else(|_| "?".into()));
+    map.insert("mic", h_mic.join().unwrap_or_else(|_| "?".into()));
+    map.insert("idle", h_idle.join().unwrap_or_else(|_| "IDLE".into()));
+    map.insert("pwr", h_pwr.join().unwrap_or_else(|_| "unknown".into()));
+    map
+}
+
+pub fn run_quick_action(action: &QuickAction) {
+    match action {
+        QuickAction::ToggleWifi => {
+            let nxt = if wifi_state() == "ON" { "off" } else { "on" };
+            let _ = Command::new("nmcli").args(["radio", "wifi", nxt]).status();
+            notify("Wi-Fi", &format!("Turned {}", nxt.to_uppercase()));
+        }
+        QuickAction::ToggleBt => {
+            let nxt = if bt_state() == "ON" { "off" } else { "on" };
+            let _ = Command::new("bluetoothctl").args(["power", nxt]).status();
+            notify("Bluetooth", &format!("Turned {}", nxt.to_uppercase()));
+        }
+        QuickAction::ToggleMuteSink => {
+            let _ = Command::new("wpctl")
+                .args(["set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
+                .status();
+            notify("Audio", &wp_state("@DEFAULT_AUDIO_SINK@"));
+        }
+        QuickAction::ToggleMuteSource => {
+            let _ = Command::new("wpctl")
+                .args(["set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"])
+                .status();
+            notify("Microphone", &wp_state("@DEFAULT_AUDIO_SOURCE@"));
+        }
+        QuickAction::ToggleIdle => {
+            let _ = Command::new("idle-ctl").arg("toggle").status();
+        }
+        QuickAction::CyclePowerProfile => {
+            let nxt = match power_profile().as_str() {
+                "power-saver" => "balanced",
+                "balanced" => "performance",
+                "performance" => "power-saver",
+                _ => "balanced",
+            };
+            let _ = Command::new("powerprofilesctl").args(["set", nxt]).status();
+            notify("Power Profile", nxt);
+        }
+        QuickAction::Spawn(cmd) => spawn_detached(cmd),
+        QuickAction::RunSync(cmd) => {
+            if let Some((prog, args)) = cmd.split_first() {
+                let _ = Command::new(prog).args(args).status();
+            }
+        }
+        QuickAction::ConfirmOnly => {}
+    }
+}
+
+fn sv(arr: &[&str]) -> Vec<String> {
+    arr.iter().map(|s| (*s).to_string()).collect()
+}
+
+pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Vec<QuickEntry> {
+    let get = |k: &'static str| -> String {
+        states
+            .and_then(|m| m.get(k))
+            .cloned()
+            .unwrap_or_else(|| "…".into())
+    };
+
+    vec![
+        QuickEntry {
+            cat: "Toggle",
+            label: "Wi-Fi",
+            state: get("wifi"),
+            action: QuickAction::ToggleWifi,
+            keep_open: true,
+            confirm: None,
+        },
+        QuickEntry {
+            cat: "Toggle",
+            label: "Bluetooth",
+            state: get("bt"),
+            action: QuickAction::ToggleBt,
+            keep_open: true,
+            confirm: None,
+        },
+        QuickEntry {
+            cat: "Toggle",
+            label: "Audio Output",
+            state: get("vol"),
+            action: QuickAction::ToggleMuteSink,
+            keep_open: true,
+            confirm: None,
+        },
+        QuickEntry {
+            cat: "Toggle",
+            label: "Microphone",
+            state: get("mic"),
+            action: QuickAction::ToggleMuteSource,
+            keep_open: true,
+            confirm: None,
+        },
+        QuickEntry {
+            cat: "Toggle",
+            label: "Keep Awake / Idle",
+            state: get("idle"),
+            action: QuickAction::ToggleIdle,
+            keep_open: true,
+            confirm: None,
+        },
+        QuickEntry {
+            cat: "Toggle",
+            label: "Power Profile",
+            state: get("pwr"),
+            action: QuickAction::CyclePowerProfile,
+            keep_open: true,
+            confirm: None,
+        },
+        QuickEntry {
+            cat: "Menu",
+            label: "Service Deck",
+            state: String::new(),
+            action: QuickAction::Spawn(sv(&["service-deck-menu"])),
+            keep_open: false,
+            confirm: None,
+        },
+        QuickEntry {
+            cat: "Menu",
+            label: "Display Mode OSD",
+            state: "Ext/Mir/Only".into(),
+            action: QuickAction::Spawn(sv(&["niri-display-osd"])),
+            keep_open: false,
+            confirm: None,
+        },
+        QuickEntry {
+            cat: "Menu",
+            label: "Keydeck (Hotkeys)",
+            state: String::new(),
+            action: QuickAction::Spawn(sv(&["niri-keydeck"])),
+            keep_open: false,
+            confirm: None,
+        },
+        QuickEntry {
+            cat: "Menu",
+            label: "Clipboard History",
+            state: "Pins+Hist".into(),
+            action: QuickAction::Spawn(sv(&["cliphist-menu"])),
+            keep_open: false,
+            confirm: None,
+        },
+        QuickEntry {
+            cat: "Menu",
+            label: "Symbols Picker",
+            state: "Emoji/Kaomoji".into(),
+            action: QuickAction::Spawn(sv(&["symbols-menu"])),
+            keep_open: false,
+            confirm: None,
+        },
+        QuickEntry {
+            cat: "Menu",
+            label: "Idle / Keep Awake Options",
+            state: String::new(),
+            action: QuickAction::Spawn(sv(&["idle-ctl", "menu"])),
+            keep_open: false,
+            confirm: None,
+        },
+        QuickEntry {
+            cat: "Power",
+            label: "Lock Screen",
+            state: String::new(),
+            action: QuickAction::Spawn(sv(&["swaylock", "-f"])),
+            keep_open: false,
+            confirm: None,
+        },
+        QuickEntry {
+            cat: "Power",
+            label: "Screen Off",
+            state: String::new(),
+            action: QuickAction::RunSync(sv(&["niri", "msg", "action", "power-off-monitors"])),
+            keep_open: false,
+            confirm: None,
+        },
+        QuickEntry {
+            cat: "Power",
+            label: "Suspend",
+            state: String::new(),
+            action: QuickAction::RunSync(sv(&["systemctl", "suspend"])),
+            keep_open: false,
+            confirm: None,
+        },
+        QuickEntry {
+            cat: "Power",
+            label: "Quit Niri",
+            state: String::new(),
+            action: QuickAction::ConfirmOnly,
+            keep_open: false,
+            confirm: Some(sv(&["niri", "msg", "action", "quit", "--skip-confirmation"])),
+        },
+        QuickEntry {
+            cat: "Power",
+            label: "Reboot",
+            state: String::new(),
+            action: QuickAction::ConfirmOnly,
+            keep_open: false,
+            confirm: Some(sv(&["systemctl", "reboot"])),
+        },
+        QuickEntry {
+            cat: "Power",
+            label: "Shutdown",
+            state: String::new(),
+            action: QuickAction::ConfirmOnly,
+            keep_open: false,
+            confirm: Some(sv(&["systemctl", "poweroff"])),
+        },
+    ]
+}
