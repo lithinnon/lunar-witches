@@ -849,13 +849,16 @@ class CliphistMenuApp(Gtk.Application):
                 return True
             self._move_sel(1)
             return True
-        if keyval == Gdk.KEY_Up:
+        if ctrl and not alt and not sup and keyval in (Gdk.KEY_j, Gdk.KEY_J, Gdk.KEY_n, Gdk.KEY_N):
+            self._move_sel(1)
+            return True
+        if keyval == Gdk.KEY_Up or (ctrl and not alt and not sup and keyval in (Gdk.KEY_k, Gdk.KEY_K, Gdk.KEY_p, Gdk.KEY_P)):
             self._move_sel(-1)
             return True
-        if keyval == Gdk.KEY_Page_Down:
+        if keyval == Gdk.KEY_Page_Down or (ctrl and not alt and not sup and keyval in (Gdk.KEY_f, Gdk.KEY_F, Gdk.KEY_d, Gdk.KEY_D)):
             self._move_sel(8)
             return True
-        if keyval == Gdk.KEY_Page_Up:
+        if keyval == Gdk.KEY_Page_Up or (ctrl and not alt and not sup and keyval in (Gdk.KEY_b, Gdk.KEY_B, Gdk.KEY_u, Gdk.KEY_U)):
             self._move_sel(-8)
             return True
 

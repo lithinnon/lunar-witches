@@ -37,8 +37,10 @@ FRECENCY_FILE = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share
 LEGACY_FRECENCY = Path.home() / ".local/share/rofimoji/frecency"
 LEGACY_RECENT_DIR = Path.home() / ".local/share/rofimoji/recent"
 MAX_RENDER = 120
-MAX_RECENT_ITEMS = 6
-RECENT_COLS = 3
+MAX_RECENT_ROWS = 2
+MAX_RECENT_SAVED = 40
+RECENT_ROW_GAP = 4
+RECENT_DEFAULT_WIDTH = 568
 
 TABS = (
     ("All", "*all*"),
@@ -264,18 +266,33 @@ window { background: transparent; }
     font-size: 12px;
     min-width: 150px;
 }
-.recent-grid-btn {
-    background: #1e222a;
+.recent-chip {
+    background: transparent;
     color: #e6ebf5;
-    border: 1px solid #2c3545;
-    border-radius: 8px;
-    padding: 6px 10px;
-    font-family: "JetBrainsMono Nerd Font", "Noto Color Emoji", "Noto Sans", sans-serif;
-    font-size: 13px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    padding: 3px 7px;
+    font-family: "Noto Color Emoji", "JetBrainsMono Nerd Font", "Noto Sans", sans-serif;
+    font-size: 18px;
+    min-width: 0;
     min-height: 0;
 }
-.recent-grid-btn:hover { border-color: rgba(132, 250, 216, 0.55); }
-.recent-grid-btn.selected {
+.recent-chip.kaomoji {
+    font-family: "JetBrainsMono Nerd Font", "Noto Sans", sans-serif;
+    font-size: 13px;
+    padding: 4px 8px;
+}
+.recent-chip.latex {
+    color: #84fad8;
+    font-family: "JetBrainsMono Nerd Font", monospace;
+    font-size: 12px;
+    padding: 4px 8px;
+}
+.recent-chip:hover {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(132, 250, 216, 0.45);
+}
+.recent-chip.selected {
     background: #262d3a;
     border-color: #84fad8;
 }
@@ -364,14 +381,14 @@ def load_state() -> tuple[dict[str, int], list[str]]:
             except OSError:
                 continue
             break
-    return counts, recent[:20]
+    return counts, recent[:MAX_RECENT_SAVED]
 
 
 def save_state(counts: dict[str, int], recent: list[str]) -> None:
     try:
         FRECENCY_FILE.parent.mkdir(parents=True, exist_ok=True)
         FRECENCY_FILE.write_text(
-            json.dumps({"frecency": counts, "recent": recent[:20]}, ensure_ascii=False),
+            json.dumps({"frecency": counts, "recent": recent[:MAX_RECENT_SAVED]}, ensure_ascii=False),
             encoding="utf-8",
         )
     except OSError:
@@ -458,6 +475,7 @@ class SymbolsMenuApp(Gtk.Application):
         self.row_glyphs: list[str | None] = []
         self.recent_glyphs: list[str] = []
         self.recent_buttons: list[Gtk.Button] = []
+        self.recent_rows: list[list[int]] = []
         self.recent_idx: int | None = None
         self.frecency, self.recent = load_state()
         self.old_clip = snapshot_clipboard()
@@ -658,6 +676,7 @@ class SymbolsMenuApp(Gtk.Application):
         self.row_glyphs = []
         self.recent_glyphs = []
         self.recent_buttons = []
+        self.recent_rows = []
         self.recent_idx = None
 
         tab_name = TABS[self.tab_idx][0]
@@ -674,36 +693,71 @@ class SymbolsMenuApp(Gtk.Application):
         is_kaomoji = tab_name == "Kaomoji"
         is_latex = tab_name == "LaTeX"
 
-        recent_shown: list[str] = []
+        recent_candidates: list[str] = []
         if tab_name == "All" and not query and self.recent:
             for g in self.recent:
-                if g in self.glyph_lookup and g not in recent_shown:
-                    recent_shown.append(g)
-                if len(recent_shown) >= MAX_RECENT_ITEMS:
-                    break
-        if recent_shown:
-            self.recent_glyphs = recent_shown
-            grid = Gtk.Grid()
-            grid.set_row_spacing(6)
-            grid.set_column_spacing(6)
-            grid.set_column_homogeneous(True)
-            for i, g in enumerate(recent_shown):
+                if g in self.glyph_lookup and g not in recent_candidates:
+                    recent_candidates.append(g)
+
+        recent_shown: list[str] = []
+        if recent_candidates:
+            max_row_w = RECENT_DEFAULT_WIDTH
+            if self.search is not None and self.search.get_width() > 200:
+                max_row_w = self.search.get_width()
+
+            rows_wrap = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            self.recent_box.append(rows_wrap)
+
+            cur_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=RECENT_ROW_GAP)
+            rows_wrap.append(cur_row)
+            self.recent_rows.append([])
+            row_w = 0
+
+            for g in recent_candidates:
                 _g, desc, _blob = self.glyph_lookup[g]
                 btn = Gtk.Button()
-                btn.add_css_class("recent-grid-btn")
+                btn.add_css_class("recent-chip")
+                if g.startswith("\\"):
+                    btn.add_css_class("latex")
+                elif len(g) > 2:
+                    btn.add_css_class("kaomoji")
                 btn.set_can_focus(False)
                 btn.set_tooltip_text(desc)
                 lbl = Gtk.Label(label=g)
                 lbl.set_ellipsize(Pango.EllipsizeMode.END)
+                lbl.set_max_width_chars(24)
                 btn.set_child(lbl)
                 btn.connect("clicked", lambda _b, glyph=g: self._insert_glyph(glyph))
-                grid.attach(btn, i % RECENT_COLS, i // RECENT_COLS, 1, 1)
+
+                cur_row.append(btn)
+                _min_w, nat_w, _, _ = btn.measure(Gtk.Orientation.HORIZONTAL, -1)
+                item_w = max(nat_w, 28)
+
+                if row_w > 0 and row_w + RECENT_ROW_GAP + item_w > max_row_w:
+                    cur_row.remove(btn)
+                    if len(self.recent_rows) >= MAX_RECENT_ROWS:
+                        break
+                    cur_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=RECENT_ROW_GAP)
+                    rows_wrap.append(cur_row)
+                    self.recent_rows.append([])
+                    cur_row.append(btn)
+                    row_w = item_w
+                else:
+                    row_w = item_w if row_w == 0 else row_w + RECENT_ROW_GAP + item_w
+
+                idx = len(self.recent_glyphs)
+                self.recent_glyphs.append(g)
                 self.recent_buttons.append(btn)
-            self.recent_box.append(grid)
-            sep = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
-            sep.add_css_class("sep-line")
-            self.recent_box.append(sep)
-            self.recent_box.set_visible(True)
+                self.recent_rows[-1].append(idx)
+                recent_shown.append(g)
+
+            if recent_shown:
+                sep = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+                sep.add_css_class("sep-line")
+                self.recent_box.append(sep)
+                self.recent_box.set_visible(True)
+            else:
+                self.recent_box.set_visible(False)
         else:
             self.recent_box.set_visible(False)
 
@@ -772,14 +826,21 @@ class SymbolsMenuApp(Gtk.Application):
 
         self._scroll_tick_id = self.listbox.add_tick_callback(on_tick)
 
+    def _recent_row_pos(self, idx: int) -> tuple[int, int]:
+        for r, row_idxs in enumerate(self.recent_rows):
+            if idx in row_idxs:
+                return r, row_idxs.index(idx)
+        return 0, 0
+
     def _move_sel(self, delta: int) -> None:
         if self.listbox is None:
             return
-        if self.recent_idx is not None:
+        if self.recent_idx is not None and self.recent_rows:
+            r, c = self._recent_row_pos(self.recent_idx)
             if delta > 0:
-                nxt = self.recent_idx + RECENT_COLS
-                if nxt < len(self.recent_glyphs):
-                    self._set_recent_idx(nxt)
+                if r + 1 < len(self.recent_rows) and self.recent_rows[r + 1]:
+                    nxt_row = self.recent_rows[r + 1]
+                    self._set_recent_idx(nxt_row[min(c, len(nxt_row) - 1)])
                 else:
                     first_idx = self._first_list_row_idx()
                     if first_idx is not None:
@@ -790,9 +851,9 @@ class SymbolsMenuApp(Gtk.Application):
                             if not self._scroll_to_selected():
                                 self._queue_scroll_to_selected()
             elif delta < 0:
-                nxt = self.recent_idx - RECENT_COLS
-                if nxt >= 0:
-                    self._set_recent_idx(nxt)
+                if r - 1 >= 0 and self.recent_rows[r - 1]:
+                    prev_row = self.recent_rows[r - 1]
+                    self._set_recent_idx(prev_row[min(c, len(prev_row) - 1)])
             return
 
         if not self.row_glyphs:
@@ -802,10 +863,8 @@ class SymbolsMenuApp(Gtk.Application):
         nxt = cur + delta
         while 0 <= nxt < len(self.row_glyphs) and self.row_glyphs[nxt] is None:
             nxt += delta
-        if nxt < 0 and self.recent_glyphs:
-            col = 0
-            bot_row_start = ((len(self.recent_glyphs) - 1) // RECENT_COLS) * RECENT_COLS
-            self._set_recent_idx(min(len(self.recent_glyphs) - 1, bot_row_start + col))
+        if nxt < 0 and self.recent_rows and self.recent_rows[-1]:
+            self._set_recent_idx(self.recent_rows[-1][0])
             return
         if not (0 <= nxt < len(self.row_glyphs)):
             return
@@ -826,7 +885,7 @@ class SymbolsMenuApp(Gtk.Application):
     def _bump_frecency(self, glyph: str) -> None:
         self.frecency[glyph] = self.frecency.get(glyph, 0) + 1
         self.recent = [glyph] + [g for g in self.recent if g != glyph]
-        self.recent = self.recent[:20]
+        self.recent = self.recent[:MAX_RECENT_SAVED]
         save_state(self.frecency, self.recent)
 
     def _active_glyph(self) -> str | None:
@@ -922,16 +981,22 @@ class SymbolsMenuApp(Gtk.Application):
         if not alt and not ctrl and keyval == Gdk.KEY_Right and (not self.search or not self.search.get_text()):
             if self._move_recent_h(1):
                 return True
-        if keyval == Gdk.KEY_Down:
+        if ctrl and not alt and not sup and keyval in (Gdk.KEY_h, Gdk.KEY_H):
+            self._move_recent_h(-1)
+            return True
+        if ctrl and not alt and not sup and keyval in (Gdk.KEY_l, Gdk.KEY_L):
+            self._move_recent_h(1)
+            return True
+        if keyval == Gdk.KEY_Down or (ctrl and not alt and not sup and keyval in (Gdk.KEY_j, Gdk.KEY_J, Gdk.KEY_n, Gdk.KEY_N)):
             self._move_sel(1)
             return True
-        if keyval == Gdk.KEY_Up:
+        if keyval == Gdk.KEY_Up or (ctrl and not alt and not sup and keyval in (Gdk.KEY_k, Gdk.KEY_K, Gdk.KEY_p, Gdk.KEY_P)):
             self._move_sel(-1)
             return True
-        if keyval == Gdk.KEY_Page_Down:
+        if keyval == Gdk.KEY_Page_Down or (ctrl and not alt and not sup and keyval in (Gdk.KEY_f, Gdk.KEY_F, Gdk.KEY_d, Gdk.KEY_D)):
             self._move_sel(8)
             return True
-        if keyval == Gdk.KEY_Page_Up:
+        if keyval == Gdk.KEY_Page_Up or (ctrl and not alt and not sup and keyval in (Gdk.KEY_b, Gdk.KEY_B, Gdk.KEY_u, Gdk.KEY_U)):
             self._move_sel(-8)
             return True
         if keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):

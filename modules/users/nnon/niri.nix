@@ -289,6 +289,17 @@ lib.mkIf enabled {
         width = 2;
         radius = 10;
       };
+      key-bindings = {
+        cursor-left = "Left";
+        cursor-right = "Right";
+        delete-next = "Delete";
+        delete-line-forward = "none";
+        delete-line-backward = "none";
+        next = "Down Control+n Control+j";
+        prev = "Up Control+p Control+k";
+        next-page = "Page_Down KP_Page_Down Control+f Control+d";
+        prev-page = "Page_Up KP_Page_Up Control+b Control+u";
+      };
     };
   };
 
