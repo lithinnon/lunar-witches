@@ -1,12 +1,22 @@
-[package]
-name = "quick-menu"
-version = "0.4.0"
+[workspace]
+resolver = "3"
+members = [
+    "crates/menu-core",
+    "crates/quick-menu",
+    "crates/cliphist-menu",
+    "crates/symbols-menu",
+]
+
+[workspace.package]
+version = "0.5.0"
 edition = "2024"
 
-[dependencies]
-cairo-rs = { version = "0.20", features = ["png"] }
-calloop = "0.13"
+[workspace.dependencies]
+cairo-rs = "0.20"
+calloop = { version = "0.13", features = ["signals"] }
 calloop-wayland-source = "0.3"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
+libc = "0.2"
 pango = "0.20"
 pangocairo = "0.20"
 png = "0.17"

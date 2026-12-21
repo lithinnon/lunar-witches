@@ -8,14 +8,17 @@
   harfbuzz,
   libxkbcommon,
   wayland,
+  python3,
+  rofimoji,
   cliphist,
   wl-clipboard,
+  wtype,
   libnotify,
 }:
 
 rustPlatform.buildRustPackage {
-  pname = "cliphist-menu";
-  version = "0.3.0";
+  pname = "niri-menus";
+  version = "0.5.0";
 
   src = lib.cleanSourceWith {
     src = ./.;
@@ -42,14 +45,15 @@ rustPlatform.buildRustPackage {
     wayland
   ];
 
+  DATA_DIR = "${rofimoji}/lib/python${python3.pythonVersion}/site-packages/picker/data";
   CLIPHIST_BIN = "${cliphist}/bin/cliphist";
   WL_COPY_BIN = "${wl-clipboard}/bin/wl-copy";
   WL_PASTE_BIN = "${wl-clipboard}/bin/wl-paste";
+  WTYPE_BIN = "${wtype}/bin/wtype";
   NOTIFY_BIN = "${libnotify}/bin/notify-send";
 
   meta = {
-    description = "Instant native Rust Wayland (wlr-layer-shell) + Cairo/Pango clipboard picker with pins and inline Manage mode";
+    description = "Instant native Rust Wayland (wlr-layer-shell) + Cairo/Pango overlays for Niri (quick-menu, cliphist-menu, symbols-menu)";
     platforms = lib.platforms.linux;
-    mainProgram = "cliphist-menu";
   };
 }

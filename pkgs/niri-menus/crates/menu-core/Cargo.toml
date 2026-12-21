@@ -1,0 +1,13 @@
+[package]
+name = "menu-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+cairo-rs.workspace = true
+calloop.workspace = true
+libc.workspace = true
+pango.workspace = true
+pangocairo.workspace = true
+smithay-client-toolkit.workspace = true
+wayland-client.workspace = true

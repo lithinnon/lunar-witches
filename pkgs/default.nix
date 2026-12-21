@@ -8,9 +8,7 @@ let
     sd-release = ./sd-release;
     service-deck-helper = ./service-deck-helper;
     service-deck-menu = ./service-deck-menu;
-    cliphist-menu = ./cliphist-menu;
-    quick-menu = ./quick-menu;
-    symbols-menu = ./symbols-menu;
+    niri-menus = ./niri-menus;
     browser-backup = ./browser-backup;
     niri-keydeck = ./niri-keydeck;
     niri-display-osd = ./niri-display-osd;

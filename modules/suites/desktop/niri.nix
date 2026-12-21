@@ -150,7 +150,6 @@
           libnotify
           wl-clipboard
           cliphist
-          symbols-menu
           wtype
           grim
           slurp
@@ -165,8 +164,7 @@
           niri-display-osd
           niri-steam-hint
           service-deck-menu
-          cliphist-menu
-          quick-menu
+          niri-menus
 
           # Hardware / desktop tray & controls
           brightnessctl
