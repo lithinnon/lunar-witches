@@ -711,6 +711,7 @@ lib.mkIf enabled {
         Mod+Shift+K hotkey-overlay-title="Move window up" { move-window-up; }
         Mod+R hotkey-overlay-title="Cycle column width" { switch-preset-column-width; }
         Mod+F hotkey-overlay-title="Maximize column" { maximize-column; }
+        Mod+Ctrl+F hotkey-overlay-title="Maximize window to edges" { maximize-window-to-edges; }
         Mod+Shift+F hotkey-overlay-title="Fullscreen window" { fullscreen-window; }
         Mod+W hotkey-overlay-title="Toggle floating" { toggle-window-floating; }
         Mod+Comma hotkey-overlay-title="Consume into column" { consume-window-into-column; }
