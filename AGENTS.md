@@ -6,7 +6,7 @@
 
 ## 1. Repository Invariants
 
-- **Stack:** NixOS 26.11 via `flake-parts` & `home-manager` on branch `master`.
+- **Stack:** NixOS 27.05 via `flake-parts` & `home-manager` on branch `master`.
 - **AskPass Runner:** In non-login subshells or automation, prefix switch with `NH_SUDO_ASKPASS=/run/current-system/sw/bin/conduct nh os switch /home/nnon/lunar-witches`.
 - **Machine-Readable nh CLI:** Automated agents should pass `--json` to `nh` commands (`nh os build /home/nnon/lunar-witches --json`, `nh os switch ... --json`, `nh os build --dry --json`) for structured, parseable evaluation and deployment outputs.
 - **Secrets & Spirit World Boundary:** All private infrastructure, personal SSH aliases, campus credentials, private packages, and SOPS encrypted tokens reside in `spirit-world` (`secrets/secrets.yaml`). Public `lunar-witches` contains zero secrets or raw tokens.

@@ -15,8 +15,8 @@ lunar-witches/
 │   ├── core/       # Universal baseline (Nix, nh, sudo, locale, nix-ld)
 │   ├── roles/      # Form factor roles (laptop, desktop, server, boot)
 │   ├── hardware/   # Hardware and silicon traits
-│   ├── features/   # Opt-in services (sops, syncthing, chulawifi)
-│   ├── suites/     # Software suites (plasma, apps, gaming, ai, development)
+│   ├── features/   # Opt-in services (sops, syncthing, chulawifi, impermanence)
+│   ├── suites/     # Software suites (niri, apps, gaming, ai, development)
 │   └── users/      # Declarative Home Manager user profiles
 ├── pkgs/           # In-tree derivations (mem-ttm, asus-power-sync)
 ├── shells/         # Flake devShells (default)

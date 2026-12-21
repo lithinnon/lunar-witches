@@ -67,7 +67,7 @@ Never ask an image model to generate 19×30–50 frames directly—scale, palett
 
 1. Copy built `assets/<skin-id>/` directly into `~/.local/share/antigravity-atom/skins/<skin-id>/` — patched `atom_launch.py` (`pkgs/antigravity-atom/user-skins.patch`) discovers it automatically on next Antigravity launch without editing `~/lunar-witches` or running `nh os switch`.
 2. Keep the existing NixOS integration in `~/lunar-witches` intact:
-   - `modules/suites/ai/antigravity.nix`: `.gemini/config/plugins/atom` symlink, `antigravity.desktop` `Exec=` rewrite, and `--set ATOM_DEVTOOLS port` (required so Chromium writes `DevToolsActivePort` for `usage-monitor`'s top-right quota capsule alongside Atom).
+   - `modules/suites/ai/antigravity.nix`: `.gemini/config/plugins/atom` symlink, `antigravity-app.desktop` `Exec=` rewrite, and `--set ATOM_DEVTOOLS port` (required so Chromium writes `DevToolsActivePort` for `usage-monitor`'s top-right quota capsule alongside Atom).
    - `pkgs/antigravity-atom/default.nix`: `SIZE = { min: 96, max: 170, ofBar: 0.13 }` in `atom_inject.js`, `ATOM_DEVTOOLS=port` in `atom_launch.py`, and `./user-skins.patch`.
    - Verify patched Python in `/nix/store` with `python3 -c "import ast; ast.parse(...)"` (not `py_compile`).
 3. Tell the user to fully quit & relaunch Antigravity to see the new skin.
