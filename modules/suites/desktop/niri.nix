@@ -71,6 +71,35 @@
           };
         };
 
+        # Recover GTK3 XDG autostart daemons if libxkbcommon/GDK3 aborts during early Niri startup.
+        systemd.user.services."app-polkit\\x2dgnome\\x2dauthentication\\x2dagent\\x2d1@autostart" = {
+          overrideStrategy = "asDropin";
+          restartIfChanged = false;
+          enableDefaultPath = false;
+          serviceConfig = {
+            Restart = "on-failure";
+            RestartSec = 1;
+          };
+        };
+        systemd.user.services."app-nm\\x2dapplet@autostart" = {
+          overrideStrategy = "asDropin";
+          restartIfChanged = false;
+          enableDefaultPath = false;
+          serviceConfig = {
+            Restart = "on-failure";
+            RestartSec = 1;
+          };
+        };
+        systemd.user.services."app-blueman@autostart" = {
+          overrideStrategy = "asDropin";
+          restartIfChanged = false;
+          enableDefaultPath = false;
+          serviceConfig = {
+            Restart = "on-failure";
+            RestartSec = 1;
+          };
+        };
+
         # Phase 2 cutover: greetd + tuigreet launching Niri, with gnome-keyring
         # unlocked via PAM as the sole org.freedesktop.secrets provider.
         services.greetd = {

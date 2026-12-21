@@ -641,11 +641,9 @@ lib.mkIf enabled {
     // nm-applet, blueman-applet, and polkit-gnome-authentication-agent-1 are owned
     // by XDG autostart (avoiding duplicate spawns/races now that greetd PAM unlocks gnome-keyring).
     spawn-at-startup "swaybg" "-m" "fill" "-i" "${wallpaperPath}"
-    spawn-at-startup "waybar"
     spawn-at-startup "mako"
     spawn-at-startup "wl-paste" "--type" "text" "--watch" "cliphist" "store"
     spawn-at-startup "wl-paste" "--type" "image" "--watch" "cliphist" "store"
-    spawn-at-startup "udiskie" "--tray"
     spawn-at-startup "${idleCtlScript}/bin/idle-ctl" "_ensure-swayidle"
     spawn-at-startup "${lidSyncScript}/bin/niri-lid-sync" "watch"
     spawn-at-startup "${startupHintScript}/bin/niri-startup-hint"
@@ -766,4 +764,38 @@ lib.mkIf enabled {
         XF86MonBrightnessDown allow-when-locked=true hotkey-overlay-title="Brightness -5%" { spawn "brightnessctl" "set" "5%-"; }
     }
   '';
+
+  # Supervise Waybar under systemd --user instead of fire-and-forget spawn-at-startup
+  # so it recovers cleanly if GTK3/libxkbcommon aborts during early Niri keymap init.
+  systemd.user.services.waybar = {
+    Unit = {
+      Description = "Waybar status bar";
+      PartOf = [ "graphical-session.target" ];
+      After = [ "graphical-session.target" ];
+    };
+    Service = {
+      ExecStart = "${pkgs.waybar}/bin/waybar";
+      Restart = "on-failure";
+      RestartSec = 1;
+    };
+    Install = {
+      WantedBy = [ "graphical-session.target" ];
+    };
+  };
+
+  systemd.user.services.udiskie = {
+    Unit = {
+      Description = "Udiskie removable media automounter tray";
+      PartOf = [ "graphical-session.target" ];
+      After = [ "graphical-session.target" ];
+    };
+    Service = {
+      ExecStart = "${pkgs.udiskie}/bin/udiskie --tray";
+      Restart = "on-failure";
+      RestartSec = 1;
+    };
+    Install = {
+      WantedBy = [ "graphical-session.target" ];
+    };
+  };
 }
