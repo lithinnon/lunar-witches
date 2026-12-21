@@ -32,3 +32,5 @@
     - Added encrypted `gemini_api_key` in spirit-world (bump spirit world; public commit `3af214f`/`e13de54`); fish/bash load `GEMINI_API_KEY` (and `GOOGLE_API_KEY` mirror) from `/run/secrets/gemini_api_key`. Verified live in fish and interactive bash (Gen 388).
 156. **Bump Package Pins: Usage Monitor 1.6.1, Atom 1.2.4, Tandem 0.10.0 (`flake.lock`):**
     - `nix flake update` (uplifts: antigravity 2.38→2.39, linux 7.3.7→7.3.8, rtsx-subsystem-ids, claude-code ext); then three in-tree pins — usage-monitor 1.5.9→1.6.1, atom 1.2.3-unstable→1.2.4, tandem 0.9.2→0.10.0. Full `nh os build` green: PATHS 3430 unchanged, 44.7→44.6 GiB (-121 MiB).
+157. **Fix `rtw89_8852ce` Wi-Fi LPS Firmware Crash & `rclone-mounts-sleep` Wake Race (`705a734`):**
+    - Added `modules/hardware/network/realtek-rtw89.nix` (`disable_ps_mode=y`, `wifi.powersave = lib.mkForce false`) while keeping PCIe ASPM L1/L1ss + CLKPM enabled (`1`); resolved 60% gateway packet loss & 110k+ `firmware failed to ack for leaving ps mode` errors (0% loss after module reload). Updated `rclone-mounts-sleep` `ExecStop` to wait on `nm-online -q -t 20` before restarting `rclone-mount:*`. Gen 402 live.
