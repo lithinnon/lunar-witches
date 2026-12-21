@@ -1,0 +1,81 @@
+* {
+  font-family: "JetBrainsMono Nerd Font", "Noto Sans", sans-serif;
+  font-size: 12px;
+  border: none;
+  border-radius: 0;
+  min-height: 0;
+}
+
+window#waybar {
+  background-color: rgba(20, 22, 27, 0.90);
+  color: @fgHex@;
+  border-bottom: 1px solid rgba(132, 250, 216, 0.20);
+}
+
+#workspaces button {
+  padding: 0 9px;
+  color: @mutedHex@;
+  background: transparent;
+  border-bottom: 2px solid transparent;
+}
+
+#workspaces button.active {
+  color: @accentHex@;
+  border-bottom: 2px solid @accentHex@;
+  background: rgba(132, 250, 216, 0.08);
+}
+
+#workspaces button.urgent {
+  color: @dangerHex@;
+}
+
+#window {
+  color: @fgHex@;
+  padding: 0 8px;
+}
+
+#clock {
+  color: @fgHex@;
+  font-weight: 600;
+}
+
+#language,
+#pulseaudio,
+#network,
+#bluetooth,
+#battery,
+#custom-idle,
+#custom-display,
+#custom-service-deck,
+#custom-hotkeys,
+#custom-quick-menu,
+#tray {
+  background: @surfaceHex@;
+  padding: 2px 10px;
+  margin: 4px 0;
+  border-radius: 6px;
+}
+
+#language,
+#custom-idle.awake,
+#custom-display,
+#custom-service-deck,
+#custom-hotkeys,
+#custom-quick-menu {
+  color: @accentHex@;
+  font-weight: 600;
+}
+
+#custom-idle.idle {
+  color: @mutedHex@;
+}
+
+#pulseaudio.muted,
+#network.disconnected,
+#battery.critical {
+  color: @dangerHex@;
+}
+
+#tray {
+  margin-right: 6px;
+}
