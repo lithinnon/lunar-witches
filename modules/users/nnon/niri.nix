@@ -178,6 +178,22 @@ lib.mkIf enabled {
       "${osConfig.users.users.nnon.home}/.config/nomacs/Image Lounge.conf"
   '';
 
+  # Seed GTK3/Nemo sidebar bookmarks once if empty, keeping the file writable & persisted.
+  home.activation.seedGtkBookmarks = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    bm="${osConfig.users.users.nnon.home}/.config/gtk-3.0/bookmarks"
+    mkdir -p "$(dirname "$bm")"
+    if [ ! -s "$bm" ]; then
+      printf '%s\n' \
+        "file://${osConfig.users.users.nnon.home}/Documents" \
+        "file://${osConfig.users.users.nnon.home}/Downloads" \
+        "file://${osConfig.users.users.nnon.home}/Pictures" \
+        "file://${osConfig.users.users.nnon.home}/Videos" \
+        "file://${osConfig.users.users.nnon.home}/Projects" \
+        "file://${osConfig.users.users.nnon.home}/Sync" \
+        > "$bm"
+    fi
+  '';
+
   # Accessible from quick-menu --apps (Alt+Space / Mod+D) without adding an unrequested keybind.
   xdg.desktopEntries.idle-menu = {
     name = "Idle / Keep Awake";

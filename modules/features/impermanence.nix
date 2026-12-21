@@ -162,6 +162,7 @@
         # Private spirit-world paths are appended declaratively inside spirit-world/modules/*.nix.
         environment.persistence."/persist" = {
           hideMounts = true;
+          allowTrash = true;
 
           directories = [
             "/var/lib/nixos"
@@ -407,6 +408,7 @@
             files = [
               ".bash_history"
               ".config/gamestream.conf"
+              ".config/gtk-3.0/bookmarks"
               ".config/heaptrack_gui"
               ".config/zoom.conf"
               ".config/zoomus.conf"
