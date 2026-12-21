@@ -1,4 +1,4 @@
-# Opt-in feature: Tier 3 Impermanence ("Erase Your Darlings") — Stage A (@ root rollback)
+# Opt-in feature: Tier 3 Impermanence ("Erase Your Darlings") — Stage A (@) + Stage B (@home)
 { inputs, ... }:
 
 {
@@ -13,95 +13,38 @@
     let
       cfg = config.features.impermanence;
 
-      # Zero-memorization interactive Btrfs root recovery helper baked into Stage-1 initrd.
-      # Run `recover-root` from the Stage-1 emergency shell (or Live USB) to restore @.
+      # Stage-1 Btrfs snapshot rollback helper (extracted to ./scripts/btrfs-rollback.sh for shellcheck).
+      btrfsRollback = pkgs.writeShellApplication {
+        name = "btrfs-rollback";
+        runtimeInputs = with pkgs; [
+          btrfs-progs
+          coreutils
+          findutils
+          util-linux
+        ];
+        text = ''
+          ROOT_DEVICE=${lib.escapeShellArg cfg.rootDevice}
+          RETENTION_DAYS=${lib.escapeShellArg (toString cfg.retentionDays)}
+          ROLLBACK_HOME=${if cfg.ephemeralHome then "1" else "0"}
+        ''
+        + builtins.readFile ./scripts/btrfs-rollback.sh;
+      };
+
+      # Zero-memorization interactive Btrfs root/home recovery helper baked into Stage-1 initrd.
+      # Run `recover-root` from the Stage-1 emergency shell (or Live USB) to restore @ and/or @home.
       recoverRoot = pkgs.writeShellApplication {
         name = "recover-root";
         runtimeInputs = with pkgs; [
           btrfs-progs
           coreutils
+          findutils
           gnugrep
           util-linux
         ];
         text = ''
-          set -euo pipefail
-
-          MNT="/mnt/btrfs"
-          DEV=${lib.escapeShellArg cfg.rootDevice}
-
-          cleanup() {
-            if mountpoint -q "$MNT"; then
-              sync
-              umount "$MNT" || true
-            fi
-          }
-          trap cleanup EXIT
-
-          if mountpoint -q /sysroot; then
-            echo "Unmounting /sysroot..."
-            umount -R /sysroot
-          fi
-
-          mkdir -p "$MNT"
-          mount -t btrfs -o subvolid=5 "$DEV" "$MNT"
-
-          candidates=()
-          if [ -d "$MNT/@pre_impermanence" ]; then
-            candidates+=("$MNT/@pre_impermanence")
-          fi
-          if [ -d "$MNT/@old_roots" ]; then
-            while IFS= read -r entry; do
-              [ -n "$entry" ] && candidates+=("$entry")
-            done < <(ls -1dr "$MNT/@old_roots"/* 2>/dev/null || true)
-          fi
-
-          if [ "''${#candidates[@]}" -eq 0 ]; then
-            echo "No restore candidates found in $MNT/@pre_impermanence or $MNT/@old_roots/." >&2
-            exit 1
-          fi
-
-          echo "=== Available Root Snapshots to Restore to @ ==="
-          idx=1
-          for c in "''${candidates[@]}"; do
-            ro_flag=$(btrfs property get -ts "$c" ro 2>/dev/null | grep -oE 'ro=(true|false)' || echo "ro=unknown")
-            printf "  [%d] %s (%s)\n" "$idx" "''${c#"$MNT/"}" "$ro_flag"
-            idx=$((idx + 1))
-          done
-          echo ""
-
-          read -r -p "Choose number to restore to @ (or 'q' to quit): " choice
-          if [ "$choice" = "q" ] || [ "$choice" = "Q" ]; then
-            echo "Aborted."
-            exit 0
-          fi
-
-          if ! [[ "$choice" =~ ^[0-9]+$ ]] || [ "$choice" -lt 1 ] || [ "$choice" -gt "''${#candidates[@]}" ]; then
-            echo "Invalid selection: $choice" >&2
-            exit 1
-          fi
-
-          chosen="''${candidates[$((choice - 1))]}"
-          ro_flag=$(btrfs property get -ts "$chosen" ro 2>/dev/null | grep -oE 'ro=(true|false)' || echo "ro=true")
-
-          if [ -e "$MNT/@" ]; then
-            backup="$MNT/@failed_root_$(date +%s)"
-            echo "Moving current @ -> ''${backup#"$MNT/"}"
-            mv "$MNT/@" "$backup"
-          fi
-
-          if [ "$ro_flag" = "ro=false" ]; then
-            echo "Moving ''${chosen#"$MNT/"} -> @"
-            mv "$chosen" "$MNT/@"
-          else
-            echo "Snapshotting read-only ''${chosen#"$MNT/"} -> @ (read-write)"
-            btrfs subvolume snapshot "$chosen" "$MNT/@"
-          fi
-
-          sync
-          echo ""
-          echo "Done! Root @ has been restored."
-          echo "Now run 'reboot' and select the previous NixOS generation in systemd-boot."
-        '';
+          ROOT_DEVICE=${lib.escapeShellArg cfg.rootDevice}
+        ''
+        + builtins.readFile ./scripts/recover-root.sh;
       };
     in
     {
@@ -111,81 +54,45 @@
         rootDevice = lib.mkOption {
           type = lib.types.str;
           default = "/dev/disk/by-partlabel/NIXOS";
-          description = "Top-level Btrfs block device hosting @, @blank, @old_roots, and @persist.";
+          description = "Top-level Btrfs block device hosting @, @blank, @old_roots, @home, @home_blank, @old_homes, and @persist.";
         };
 
         retentionDays = lib.mkOption {
           type = lib.types.ints.positive;
           default = 30;
-          description = "Days to retain archived root snapshots in @old_roots before recursive pruning.";
+          description = "Days to retain archived snapshots in @old_roots / @old_homes before recursive pruning.";
+        };
+
+        ephemeralHome = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Enable Stage B: rotate and reset @home from @home_blank on every boot with selective users.nnon persistence.";
         };
       };
 
       config = {
-        # Stage-1 mount requirement (Disko subvolumes do not expose neededForBoot)
+        # Stage-1 mount requirements (Disko subvolumes do not expose neededForBoot)
         fileSystems."/persist".neededForBoot = true;
+        fileSystems."/home".neededForBoot = lib.mkIf cfg.ephemeralHome true;
 
         # Allow local Stage-1 recovery via root password + zero-memorization `recover-root` helper
         boot.initrd.systemd.emergencyAccess = true;
         boot.initrd.systemd.extraBin."recover-root" = "${recoverRoot}/bin/recover-root";
+        boot.initrd.systemd.storePaths = [ "${btrfsRollback}/bin/btrfs-rollback" ];
         environment.systemPackages = [ recoverRoot ];
 
-        # Stage-1 Btrfs snapshot rollback: rotates @ -> @old_roots/<timestamp>
-        # and resets @ from immutable @blank before sysroot.mount.
+        # Stage-1 Btrfs snapshot rollback: rotates @ (-> @old_roots) and @home (-> @old_homes)
+        # and snapshots immutable @blank / @home_blank before sysroot.mount.
         boot.initrd.systemd.services.btrfs-rollback = {
-          description = "Rotate and reset ephemeral Btrfs root subvolume to @blank";
+          description = "Rotate and reset ephemeral Btrfs subvolumes to @blank";
           wantedBy = [ "initrd.target" ];
           after = [ "initrd-root-device.target" ];
           before = [ "sysroot.mount" ];
           unitConfig.DefaultDependencies = false;
-          serviceConfig.Type = "oneshot";
-          path = with pkgs; [
-            btrfs-progs
-            coreutils
-            findutils
-            util-linux
-          ];
-          script = ''
-            mkdir -p /btrfs_tmp
-            mount -t btrfs -o subvolid=5 ${lib.escapeShellArg cfg.rootDevice} /btrfs_tmp
-
-            delete_subvolume_recursively() {
-              IFS=$'\n'
-              for i in $(btrfs subvolume list -o "$1" | cut -f 9- -d ' '); do
-                delete_subvolume_recursively "/btrfs_tmp/$i"
-              done
-              btrfs subvolume delete "$1"
-            }
-
-            rotate_and_reset() {
-              local subvol="$1"
-              local blank="$2"
-              local archive_dir="$3"
-
-              mkdir -p "/btrfs_tmp/$archive_dir"
-              if [[ -e "/btrfs_tmp/$subvol" ]]; then
-                local ts
-                ts=$(date --date="@$(stat -c %Y "/btrfs_tmp/$subvol")" "+%Y-%m-%d_%H-%M-%S")
-                local dest="/btrfs_tmp/$archive_dir/$ts"
-                while [[ -e "$dest" ]]; do
-                  dest="''${dest}_dup"
-                done
-                mv "/btrfs_tmp/$subvol" "$dest"
-              fi
-
-              for old in $(find "/btrfs_tmp/$archive_dir" -mindepth 1 -maxdepth 1 -mtime +${toString cfg.retentionDays}); do
-                delete_subvolume_recursively "$old"
-              done
-
-              btrfs subvolume snapshot "/btrfs_tmp/$blank" "/btrfs_tmp/$subvol"
-            }
-
-            rotate_and_reset "@" "@blank" "@old_roots"
-            # Stage B (enable only once ready to wipe /home on every boot):
-            # rotate_and_reset "@home" "@home_blank" "@old_homes"
-
-            umount /btrfs_tmp
-          '';
+          serviceConfig = {
+            Type = "oneshot";
+            ExecStart = "${btrfsRollback}/bin/btrfs-rollback";
+          };
         };
 
         # Stage-2 activation runs BEFORE Stage-2 impermanence mounts.
@@ -212,13 +119,47 @@
           }
         ];
 
-        # Enforce strict 0700 on /var/lib/private for DynamicUser services (e.g. open-webui)
+        # Enforce strict 0700 on /var/lib/private for DynamicUser services (e.g. open-webui),
+        # keep /home/nnon parent dirs owned by nnon:users (avoiding root:root HM EACCES),
+        # and purge stale Chromium/Electron Singleton* locks after ephemeral /tmp wipes.
         systemd.tmpfiles.rules = [
           "z /var/lib/private 0700 root root -"
+        ]
+        ++ lib.optionals cfg.ephemeralHome [
+          "d /home/nnon 0700 nnon users -"
+          "d /home/nnon/.config 0755 nnon users -"
+          "d /home/nnon/.local 0755 nnon users -"
+          "d /home/nnon/.local/share 0755 nnon users -"
+          "d /home/nnon/.local/state 0700 nnon users -"
+          "d /home/nnon/.cache 0755 nnon users -"
+          "d /home/nnon/.var 0755 nnon users -"
+          "d /home/nnon/.var/app 0755 nnon users -"
+          "r! /home/nnon/.config/Antigravity/Singleton* - - - -"
+          "r! \"/home/nnon/.config/Antigravity IDE/Singleton*\" - - - -"
+          "r! /home/nnon/.config/BraveSoftware/Brave-Browser/Singleton* - - - -"
+          "r! /home/nnon/.config/Claude/Singleton* - - - -"
+          "r! /home/nnon/.config/equibop/Singleton* - - - -"
         ];
 
-        # Stage A: System-level state allowlist (@home remains stateful until Stage B).
-        # Core NixOS dirs are unconditional; optional daemon dirs auto-wire only when enabled.
+        # Guard Syncthing and Home Manager activation behind Stage-2 /persist bind-mounts & tmpfiles.
+        systemd.services.syncthing.unitConfig.RequiresMountsFor =
+          lib.mkIf (cfg.ephemeralHome && config.services.syncthing.enable)
+            [
+              "/persist/home/nnon/Sync"
+              "/persist/home/nnon/.local/state/syncthing"
+            ];
+
+        systemd.services."home-manager-nnon" =
+          lib.mkIf (cfg.ephemeralHome && (config.home-manager.users or { }) ? nnon)
+            {
+              after = [
+                "local-fs.target"
+                "systemd-tmpfiles-setup.service"
+              ];
+            };
+
+        # System + Stage B User state allowlist.
+        # Private spirit-world paths are appended declaratively inside spirit-world/modules/*.nix.
         environment.persistence."/persist" = {
           hideMounts = true;
 
@@ -276,6 +217,201 @@
           files = [
             "/var/lib/systemd/random-seed"
           ];
+
+          users.nnon = lib.mkIf cfg.ephemeralHome {
+            directories = [
+              # --- NixOS Repo & Personal Data ---
+              "Projects"
+              "Downloads"
+              "Documents"
+              "Pictures"
+              "Sync"
+              "lunar-witches"
+              "s2idle-test"
+              "workspace"
+              "work"
+              "Zomboid"
+
+              # --- Identity, Keys, Secrets & Keyrings ---
+              {
+                directory = ".ssh";
+                mode = "0700";
+              }
+              {
+                directory = ".gnupg";
+                mode = "0700";
+              }
+              {
+                directory = ".pki";
+                mode = "0700";
+              }
+              {
+                directory = ".config/sops";
+                mode = "0700";
+              }
+              {
+                directory = ".local/share/keyrings";
+                mode = "0700";
+              }
+              {
+                directory = ".local/share/browser-backups";
+                mode = "0700";
+              }
+              ".config/Yubico"
+              ".config/keepassxc"
+              ".local/state/keepassxc"
+              ".local/share/pki"
+              ".local/share/ykman"
+              ".local/share/com.yubico.yubioath"
+              ".local/state/syncthing"
+              ".local/share/systemd/timers"
+
+              # --- AI Agents, Local LLMs & Models ---
+              ".agents"
+              ".gemini"
+              ".antigravity-atom"
+              ".local/share/antigravity-atom"
+              ".config/claude"
+              ".config/Claude"
+              ".config/Antigravity"
+              ".config/Antigravity IDE"
+              ".config/antigravity"
+              ".antigravity-ide"
+              ".config/dsh"
+              ".config/opencode"
+              ".config/pi"
+              ".local/share/opencode"
+              ".local/state/opencode"
+              ".local/share/SillyTavern"
+              ".local/share/anyst"
+              ".local/share/comfyui"
+              ".config/comfy-cli"
+              ".local/share/loom"
+              ".local/share/rocm"
+              ".cache/huggingface"
+              ".copilot"
+              ".gmini"
+
+              # --- Cloud Mounts & VFS Cache ---
+              ".cache/rclone"
+              ".config/rclone"
+
+              # --- Development Tooling & Education ---
+              ".config/Code"
+              ".vscode"
+              ".vscode-shared"
+              ".config/fish"
+              ".local/share/fish"
+              ".config/gh"
+              ".config/godot"
+              ".local/share/godot"
+              ".config/java"
+              ".java"
+              ".dotnet"
+              ".local/share/dotnet"
+              ".local/share/cargo"
+              ".local/share/uv"
+              ".local/share/NuGet"
+              ".local/share/fastmcp"
+              ".local/share/RadeonGPUAnalyzer-bin"
+              ".RadeonGPUProfiler"
+              ".rga"
+              ".android"
+              ".config/direnv"
+              ".local/share/direnv"
+              ".config/sqlitebrowser"
+              ".local/state/home-manager"
+              ".local/state/nvim"
+              ".local/state/rom"
+              ".local/share/ct-learning"
+              ".config/grading-webui"
+              ".local/state/grading-webui"
+
+              # --- Desktop Apps & Browsers ---
+              ".config/Blockbench"
+              ".config/BraveSoftware"
+              ".var/app/net.waterfox.waterfox/.waterfox"
+              ".config/equibop"
+              ".config/bullvpn"
+              ".config/dconf"
+              ".config/glow"
+              ".config/gpu-screen-recorder"
+              ".config/htop"
+              ".config/kafae"
+              ".local/state/kafae"
+              ".config/kdeconnect"
+              ".config/pdfcraft"
+              ".local/share/pdfcraft"
+              ".config/photocraft"
+              ".local/share/filmcraft"
+              ".config/pulse"
+              ".config/qBittorrent"
+              ".local/share/qBittorrent"
+              ".config/rog"
+              ".config/tandem"
+              ".local/state/tandem"
+              ".gervill"
+              ".zoom"
+              ".local/share/TelegramDesktop"
+              ".local/share/applications"
+              ".local/share/icons"
+              ".local/share/com.github.johnfactotum.Foliate"
+              ".local/share/org.localsend.localsend_app"
+              ".local/share/resourcefullib"
+              ".local/state/wireplumber"
+
+              # --- Niri Stack & Custom Overlays ---
+              {
+                directory = ".local/share/pinned-clipboards";
+                mode = "0700";
+              }
+              {
+                directory = ".cache/cliphist";
+                mode = "0700";
+              }
+              ".local/share/symbols-menu"
+              ".local/share/app-launcher"
+              ".local/share/org.gnome.TextEditor"
+              ".config/nomacs"
+              ".local/state/satty"
+
+              # --- Gaming & Launchers ---
+              ".local/share/Steam"
+              ".steam"
+              ".var/app/com.valvesoftware.Steam/config"
+              ".local/share/bottles"
+              ".local/share/PrismLauncher"
+              ".local/share/bedrock-on-linux"
+              ".local/share/honkers-launcher"
+              ".local/share/optiscalers"
+              ".local/share/Hytale"
+              ".local/share/com.hypixel.HytaleLauncher"
+              ".local/share/TIS-100"
+              ".local/share/Valve Corporation"
+              ".local/share/ftb"
+              ".local/share/flatpak"
+              ".local/share/Terraria"
+              ".config/unity3d"
+              ".barony"
+              ".config/Upscayl"
+              ".config/r2modman"
+              ".config/r2modmanPlus-local"
+              ".local/state/ProtonPlus"
+              ".factorio"
+              ".config/VintagestoryData"
+              ".config/sunshine"
+            ];
+
+            files = [
+              ".bash_history"
+              ".config/gamestream.conf"
+              ".config/heaptrack_gui"
+              ".config/zoom.conf"
+              ".config/zoomus.conf"
+              ".local/state/lesshst"
+              ".local/state/python_history"
+            ];
+          };
         };
       };
     };
