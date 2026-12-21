@@ -154,5 +154,12 @@ in
       specialArgs = { inherit inputs self; };
       modules = baseModules;
     };
+
+    # Minimal declarative Rescue ISO with lunar-qualia-mount / unmount-lunar-qualia / recover-root
+    lunar-qualia-rescue = inputs.nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      specialArgs = { inherit inputs self; };
+      modules = [ ./rescue-iso.nix ];
+    };
   };
 }

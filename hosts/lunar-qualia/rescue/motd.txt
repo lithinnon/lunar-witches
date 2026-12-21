@@ -1,0 +1,8 @@
+============================================================
+  lunar-qualia Rescue ISO (Btrfs Impermanence Recovery)
+============================================================
+  sudo recover-root           - Interactive @ / @home restore
+  sudo lunar-qualia-mount     - Mount NVMe Btrfs at /mnt/btrfs
+  sudo unmount-lunar-qualia   - Sync & unmount /mnt/btrfs
+  cat /etc/lunar-qualia.md    - Full recovery cheat sheet
+============================================================
