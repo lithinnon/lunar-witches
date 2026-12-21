@@ -15,7 +15,6 @@ let
     niri-keydeck = ./niri-keydeck;
     niri-display-osd = ./niri-display-osd;
     niri-steam-hint = ./niri-steam-hint;
-    plasma-widget-servicedeck = ./plasma-widget-servicedeck;
     radeon-developer-tool-suite = ./radeon-developer-tool-suite;
     tandem = ./tandem;
     antigravity-usage-monitor = ./antigravity-usage-monitor;

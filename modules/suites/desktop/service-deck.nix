@@ -1,19 +1,12 @@
-# Capability suite: KDE Plasma Service Deck Widget
+# Capability suite: Service Deck helper & config
 { ... }:
 
 {
   flake.nixosModules.suite-desktop-service-deck =
     {
-      config,
-      lib,
-      pkgs,
       ...
     }:
     {
-      # The plasmoid itself (in-tree, only installed when Plasma 6 is active);
-      # the helper CLI and deck config ship through the HM module below.
-      environment.systemPackages = lib.optional config.services.desktopManager.plasma6.enable pkgs.plasma-widget-servicedeck;
-
       home-manager.sharedModules = [
         (
           {

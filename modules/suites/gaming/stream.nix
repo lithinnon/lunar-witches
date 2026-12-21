@@ -1,5 +1,5 @@
 # Headless isolated game streaming (Sway + Sunshine + PipeWire virtual sink)
-# Control via `systemctl --user {start,stop,status} game-stream` or Plasma Service Deck.
+# Control via `systemctl --user {start,stop,status} game-stream` or Service Deck.
 {
   pkgs,
   lib,
@@ -209,9 +209,9 @@ let
           "auto-detach": "true"
         },
         {
-          "name": "Konsole",
+          "name": "Ghostty",
           "detached": [
-            "stream-run /run/current-system/sw/bin/konsole --separate"
+            "stream-run /run/current-system/sw/bin/ghostty"
           ],
           "auto-detach": "true"
         }
@@ -270,7 +270,7 @@ in
     capSysAdmin = false;
   };
 
-  # Isolate Sunshine's virtual input devices (libvirtualhid + legacy seat-stream) from KDE KWin's seat0
+  # Isolate Sunshine's virtual input devices (libvirtualhid + legacy seat-stream) from Niri's seat0
   services.udev.extraRules = ''
     SUBSYSTEM=="input", KERNEL=="input*", ATTR{name}=="libvirtualhid*", TAG+="seat", ENV{ID_SEAT}="seat-stream"
     SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="libvirtualhid*", TAG+="seat", ENV{ID_SEAT}="seat-stream", MODE="0660", GROUP="input"

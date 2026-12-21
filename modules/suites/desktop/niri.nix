@@ -17,9 +17,9 @@
       config = {
         # - Upstream swaylock wraps GDK_PIXBUF_MODULE_FILE to librsvg's cache only,
         #   omitting webp-pixbuf-loader. Match swaybg's postInstall pattern so
-        #   Plasma's .webp screen-locker background loads everywhere (system + HM).
-        # - Upstream fuzzel defaults to resvg, which ignores CSS `.ColorScheme-Text`
-        #   and renders breeze-dark's `fill="currentColor"` SVGs as #000000 on dark UI.
+        #   the .webp screen-locker background loads everywhere (system + HM).
+        # - Override fuzzel's svgBackend to librsvg (already in closure) to avoid
+        #   pulling 43 MiB resvg for --dmenu-only fuzzel.
         nixpkgs.overlays = [
           (final: prev: {
             fuzzel = prev.fuzzel.override {
@@ -50,8 +50,7 @@
 
         # Propagate Niri's Qt/Wayland theme env into systemd --user BEFORE graphical-session.target
         # starts XDG autostart apps (KeePassXC, KDE Connect, Equibop, D-Bus activations), which do
-        # NOT inherit niri/config.kdl's `environment { ... }` block. Unset on logout so switching
-        # back to Plasma in Phase 1 never inherits qt6ct.
+        # NOT inherit niri/config.kdl's `environment { ... }` block.
         systemd.user.services."niri" = {
           overrideStrategy = "asDropin";
           restartIfChanged = false;
@@ -147,7 +146,7 @@
           networkmanagerapplet
           blueman
 
-          # Dark GTK & Qt6 theming + icons (keeps qt6ct/fuzzel/GTK dark icon theme intact post-Plasma)
+          # Dark GTK & Qt6 theming + icons (breeze-dark for GTK4/Qt6)
           adw-gtk3
           qt6Packages.qt6ct
           kdePackages.breeze-icons

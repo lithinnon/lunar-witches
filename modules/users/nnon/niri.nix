@@ -22,15 +22,54 @@ let
 
   lidSyncScript = pkgs.writeShellScriptBin "niri-lid-sync" ''
     set -euo pipefail
-    mode="''${1:-open}"
-    case "$mode" in
-      close)
-        if ${pkgs.niri}/bin/niri msg outputs 2>/dev/null | ${pkgs.gnugrep}/bin/grep -q '(HDMI-A-1)'; then
-          ${pkgs.niri}/bin/niri msg output eDP-1 off || true
+    mode="''${1:-sync}"
+
+    external_connected() {
+      local f
+      for f in /sys/class/drm/card*-HDMI-*/status /sys/class/drm/card*-DP-*/status; do
+        [ -r "$f" ] || continue
+        if [ "$(cat "$f" 2>/dev/null || true)" = "connected" ]; then
+          return 0
         fi
-        ;;
-      open)
+      done
+      return 1
+    }
+
+    apply_state() {
+      if [ "$1" = "1" ]; then
+        ${pkgs.niri}/bin/niri msg output eDP-1 off || true
+      else
+        ${pkgs.procps}/bin/pkill -x wl-mirror 2>/dev/null || true
         ${pkgs.niri}/bin/niri msg output eDP-1 on || true
+      fi
+    }
+
+    cur_ext() {
+      if external_connected; then echo 1; else echo 0; fi
+    }
+
+    case "$mode" in
+      sync|close|open)
+        apply_state "$(cur_ext)"
+        ;;
+      watch)
+        # Edge-triggered DRM hotplug watcher (pure blocking kernel netlink, 0 polling).
+        # Only switches eDP-1 when external connected state actually flips, so manual
+        # Mod+P Extend/Mirror choices are never overridden while plugged in.
+        prev="$(cur_ext)"
+        apply_state "$prev"
+        while IFS= read -r line; do
+          case "$line" in
+            KERNEL*change*drm*)
+              now="$(cur_ext)"
+              if [ "$now" != "$prev" ]; then
+                prev="$now"
+                ${pkgs.coreutils}/bin/sleep 0.3
+                apply_state "$now"
+              fi
+              ;;
+          esac
+        done < <(${pkgs.systemd}/bin/udevadm monitor --kernel --subsystem-match=drm)
         ;;
     esac
   '';
@@ -264,8 +303,7 @@ let
     inactive_colors=#ffc5ccd9, #ff1e222a, #ff303746, #ff242a36, #ff101216, #ff29303f, #ffc5ccd9, #ffe6ebf5, #ffc5ccd9, #ff14161b, #ff181b22, #ff0d0f12, #ff2c3545, #ffe6ebf5, #ff84fad8, #ff6bc8b0, #ff1b1f27, #ff14161b, #ff1e222a, #ffe6ebf5, #808b93a7
   '';
 
-  # Use absolute breeze-dark SVG paths because fuzzel's icon.c only searches
-  # Context={applications,apps,legacy} and skips Context={actions,preferences}.
+  # Explicit breeze-dark SVG paths for custom utility .desktop entries.
   breezeDark = "${pkgs.kdePackages.breeze-icons}/share/icons/breeze-dark";
 in
 lib.mkIf enabled {
@@ -319,8 +357,7 @@ lib.mkIf enabled {
     };
   };
 
-  # Enforce dark theme across all Qt6 apps (KeePassXC, nomacs, KDE Connect, etc.) in Niri
-  # without affecting Plasma's native KDE platform theme during Phase 1 coexistence.
+  # Enforce dark theme across all Qt6 apps (KeePassXC, nomacs, KDE Connect, etc.) in Niri.
   xdg.configFile."qt6ct/qt6ct.conf".text = ''
     [Appearance]
     color_scheme_path=${lunarDarkQtColors}
@@ -499,8 +536,7 @@ lib.mkIf enabled {
     };
   };
 
-  # Notifications config only — spawned exclusively from Niri so it never clashes
-  # with Plasma's plasmanotify during Phase 1 dual-booting.
+  # Mako notification daemon config (spawned by Niri).
   xdg.configFile."mako/config".text = ''
     font=Noto Sans 10
     background-color=${bgHex}e6
@@ -739,8 +775,7 @@ lib.mkIf enabled {
     }
   '';
 
-  # Core Niri config (all companion daemons live in spawn-at-startup so Phase 1
-  # never collides with KDE Plasma when booting back into Plasma from SDDM).
+  # Core Niri config (companion daemons spawned on session startup).
   xdg.configFile."niri/config.kdl".text = ''
     input {
         keyboard {
@@ -772,6 +807,7 @@ lib.mkIf enabled {
     // and Niri falls back to 50Hz if the refresh rate doesn't match the mode list!
     output "HDMI-A-1" {
         mode "3440x1440@99.992"
+        variable-refresh-rate on-demand=true
         scale 1.0
         position x=0 y=0
     }
@@ -844,6 +880,7 @@ lib.mkIf enabled {
     spawn-at-startup "wl-paste" "--type" "image" "--watch" "cliphist" "store"
     spawn-at-startup "udiskie" "--tray"
     spawn-at-startup "swayidle" ${lib.concatMapStringsSep " " (a: ''"${a}"'') swayidleArgs}
+    spawn-at-startup "${lidSyncScript}/bin/niri-lid-sync" "watch"
     spawn-at-startup "${startupHintScript}/bin/niri-startup-hint"
     spawn-at-startup "niri-steam-hint"
 
