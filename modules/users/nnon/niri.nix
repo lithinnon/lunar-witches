@@ -307,25 +307,60 @@ lib.mkIf enabled {
     };
   };
 
-  # Mako notification daemon config (spawned by Niri).
-  xdg.configFile."mako/config".text = ''
-    font=Noto Sans 10
-    background-color=${bgHex}e6
-    text-color=${fgHex}
-    border-color=${accentHex}
-    border-size=2
-    border-radius=8
-    padding=10,14
-    margin=12
-    default-timeout=5000
-    max-visible=5
-    sort=-time
-    layer=overlay
-
-    [urgency=high]
-    border-color=${dangerHex}
-    default-timeout=0
-  '';
+  # SwayNC notification daemon & retroactive notification center (replaces mako).
+  services.swaync = {
+    enable = true;
+    settings = {
+      positionX = "right";
+      positionY = "top";
+      layer = "overlay";
+      control-center-layer = "overlay";
+      layer-shell = true;
+      cssPriority = "user";
+      control-center-margin-top = 10;
+      control-center-margin-bottom = 10;
+      control-center-margin-right = 10;
+      control-center-margin-left = 0;
+      control-center-width = 420;
+      notification-window-width = 380;
+      notification-2fa-action = true;
+      notification-inline-replies = false;
+      timeout = 5;
+      timeout-low = 4;
+      timeout-critical = 0;
+      fit-to-screen = true;
+      keyboard-shortcuts = true;
+      image-visibility = "when-available";
+      transition-time = 150;
+      hide-on-clear = false;
+      hide-on-action = true;
+      widgets = [
+        "title"
+        "dnd"
+        "notifications"
+      ];
+      widget-config = {
+        title = {
+          text = "Notifications";
+          clear-all-button = true;
+          button-text = "Clear All";
+        };
+        dnd = {
+          text = "Do Not Disturb";
+        };
+      };
+    };
+    style = pkgs.replaceVars ./config/swaync.css {
+      inherit
+        bgHex
+        fgHex
+        mutedHex
+        accentHex
+        dangerHex
+        surfaceHex
+        ;
+    };
+  };
 
   # Lock screen config only (not a daemon)
   programs.swaylock = {
@@ -381,6 +416,7 @@ lib.mkIf enabled {
       "custom/service-deck"
       "custom/hotkeys"
       "custom/quick-menu"
+      "custom/notification"
       "tray"
     ];
     "niri/workspaces" = {
@@ -455,6 +491,26 @@ lib.mkIf enabled {
       format = "≡";
       tooltip = "Quick Menu (toggles, menus, power, apps)";
       on-click = "quick-menu";
+    };
+    "custom/notification" = {
+      tooltip = true;
+      format = "{icon}{0}";
+      format-icons = {
+        notification = "󰂚 ";
+        none = "󰂜";
+        dnd-notification = "󰂛 ";
+        dnd-none = "󰪑";
+        inhibited-notification = "󰂚 ";
+        inhibited-none = "󰂜";
+        dnd-inhibited-notification = "󰂛 ";
+        dnd-inhibited-none = "󰪑";
+      };
+      return-type = "json";
+      exec-if = "which swaync-client";
+      exec = "swaync-client -swb";
+      on-click = "swaync-client -t -sw";
+      on-click-right = "swaync-client -d -sw";
+      escape = true;
     };
     tray = {
       spacing = 8;

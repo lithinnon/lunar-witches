@@ -146,7 +146,7 @@
           xwayland-satellite
           waybar
           fuzzel
-          mako
+          swaynotificationcenter
           libnotify
           wl-clipboard
           cliphist

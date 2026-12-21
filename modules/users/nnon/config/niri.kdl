@@ -75,6 +75,12 @@ layout {
 prefer-no-csd
 screenshot-path "~/Pictures/Screenshots/Screenshot-%Y-%m-%d_%H-%M-%S.png"
 
+// Allow tray icons (Waybar SNI) and notification clicks (SwayNC) to focus
+// their owning app window even when the activation token lacks a fresh serial.
+debug {
+    honor-xdg-activation-with-invalid-serial
+}
+
 hotkey-overlay {
     skip-at-startup
     hide-not-bound
@@ -95,7 +101,6 @@ environment {
 // nm-applet, blueman-applet, and polkit-gnome-authentication-agent-1 are owned
 // by XDG autostart (avoiding duplicate spawns/races now that greetd PAM unlocks gnome-keyring).
 spawn-at-startup "swaybg" "-m" "fill" "-i" "@wallpaperPath@"
-spawn-at-startup "mako"
 spawn-at-startup "wl-paste" "--type" "text" "--watch" "cliphist" "store"
 spawn-at-startup "wl-paste" "--type" "image" "--watch" "cliphist" "store"
 spawn-at-startup "@idleCtlScript@/bin/idle-ctl" "_ensure-swayidle"
@@ -131,6 +136,7 @@ binds {
     Mod+E hotkey-overlay-title="Files (Nemo)" { spawn "nemo"; }
     Mod+S hotkey-overlay-title="Service Deck Menu" { spawn "service-deck-menu"; }
     Mod+V hotkey-overlay-title="Clipboard History" { spawn "cliphist-menu"; }
+    Mod+N hotkey-overlay-title="Notification Center" { spawn "swaync-client" "-t" "-sw"; }
     Mod+Period hotkey-overlay-title="Symbols (Emoji / Kaomoji / Nerd / Math)" { spawn "symbols-menu"; }
     Mod+Alt+L hotkey-overlay-title="LocalSend" { spawn "localsend_app"; }
     Mod+Alt+C hotkey-overlay-title="Google Calendar" { spawn "xdg-open" "https://calendar.google.com"; }
