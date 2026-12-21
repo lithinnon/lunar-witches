@@ -20,96 +20,37 @@ let
   # Exact Plasma desktop/screen-locker wallpaper (~/.config/kscreenlockerrc)
   wallpaperPath = "/home/nnon/Sync/Marie-Eve Assets/Extended Illustrations/screens/16.10/fractal25.bsky.3lq5rmlz2qs2i_upscayl_4x_digital-art-4x.webp";
 
-  lidSyncScript = pkgs.writeShellScriptBin "niri-lid-sync" ''
-    set -euo pipefail
-    mode="''${1:-sync}"
+  lidSyncScript = pkgs.writeShellApplication {
+    name = "niri-lid-sync";
+    runtimeInputs = [
+      pkgs.niri
+      pkgs.procps
+      pkgs.coreutils
+      pkgs.systemd
+    ];
+    text = builtins.readFile ./scripts/niri-lid-sync.sh;
+  };
 
-    external_connected() {
-      local f
-      for f in /sys/class/drm/card*-HDMI-*/status /sys/class/drm/card*-DP-*/status; do
-        [ -r "$f" ] || continue
-        if [ "$(cat "$f" 2>/dev/null || true)" = "connected" ]; then
-          return 0
-        fi
-      done
-      return 1
-    }
+  screenshotAnnotateScript = pkgs.writeShellApplication {
+    name = "screenshot-annotate";
+    runtimeInputs = [
+      pkgs.slurp
+      pkgs.coreutils
+      pkgs.grim
+      pkgs.wl-clipboard
+      pkgs.satty
+    ];
+    text = builtins.readFile ./scripts/screenshot-annotate.sh;
+  };
 
-    apply_state() {
-      if [ "$1" = "1" ]; then
-        ${pkgs.niri}/bin/niri msg output eDP-1 off || true
-      else
-        ${pkgs.procps}/bin/pkill -x wl-mirror 2>/dev/null || true
-        ${pkgs.niri}/bin/niri msg output eDP-1 on || true
-      fi
-    }
-
-    cur_ext() {
-      if external_connected; then echo 1; else echo 0; fi
-    }
-
-    case "$mode" in
-      sync|close|open)
-        apply_state "$(cur_ext)"
-        ;;
-      watch)
-        # Edge-triggered DRM hotplug watcher (pure blocking kernel netlink, 0 polling).
-        # Only switches eDP-1 when external connected state actually flips, so manual
-        # Mod+P Extend/Mirror choices are never overridden while plugged in.
-        prev="$(cur_ext)"
-        apply_state "$prev"
-        while IFS= read -r line; do
-          case "$line" in
-            KERNEL*change*drm*)
-              now="$(cur_ext)"
-              if [ "$now" != "$prev" ]; then
-                prev="$now"
-                ${pkgs.coreutils}/bin/sleep 0.3
-                apply_state "$now"
-              fi
-              ;;
-          esac
-        done < <(${pkgs.systemd}/bin/udevadm monitor --kernel --subsystem-match=drm)
-        ;;
-    esac
-  '';
-
-  screenshotAnnotateScript = pkgs.writeShellScriptBin "screenshot-annotate" ''
-    set -euo pipefail
-    geom="$(${pkgs.slurp}/bin/slurp || true)"
-    [ -n "$geom" ] || exit 0
-    tmp="$(${pkgs.coreutils}/bin/mktemp --suffix=.png)"
-    trap 'rm -f "$tmp"' EXIT
-    ${pkgs.grim}/bin/grim -g "$geom" -t png "$tmp"
-    ${pkgs.wl-clipboard}/bin/wl-copy --type image/png < "$tmp"
-    ${pkgs.satty}/bin/satty \
-      --filename "$tmp" \
-      --resize smart \
-      --floating-hack \
-      --auto-copy \
-      --output-filename "$HOME/Pictures/Screenshots/Screenshot-%Y-%m-%d_%H-%M-%S.png" \
-      --copy-command "${pkgs.wl-clipboard}/bin/wl-copy"
-  '';
-
-  gsrHotkeyScript = pkgs.writeShellScriptBin "gsr-hotkey" ''
-    set -euo pipefail
-    action="''${1:-toggle}"
-    case "$action" in
-      toggle)
-        if ${pkgs.procps}/bin/pgrep -x gpu-screen-rec >/dev/null || ${pkgs.procps}/bin/pgrep -f 'gpu-screen-recorder ' >/dev/null; then
-          ${pkgs.procps}/bin/pkill -SIGINT -f 'gpu-screen-recorder ' || true
-        else
-          exec ${pkgs.gpu-screen-recorder-gtk}/bin/gpu-screen-recorder-gtk
-        fi
-        ;;
-      pause)
-        ${pkgs.procps}/bin/pkill -SIGUSR2 -f 'gpu-screen-recorder ' || true
-        ;;
-      replay)
-        ${pkgs.procps}/bin/pkill -SIGUSR1 -f 'gpu-screen-recorder ' || true
-        ;;
-    esac
-  '';
+  gsrHotkeyScript = pkgs.writeShellApplication {
+    name = "gsr-hotkey";
+    runtimeInputs = [
+      pkgs.procps
+      pkgs.gpu-screen-recorder-gtk
+    ];
+    text = builtins.readFile ./scripts/gsr-hotkey.sh;
+  };
 
   copyPathScript = pkgs.writeShellScriptBin "nemo-copy-path" ''
     set -euo pipefail
@@ -125,174 +66,33 @@ let
   '';
 
   # Safe confirm wrapper for top-level Power Off / Reboot / Log Out entries in quick-menu (--apps).
-  powerActionScript = pkgs.writeShellScriptBin "power-action" ''
-    set -euo pipefail
-    action="''${1:-}"
-    case "$action" in
-      poweroff) label="Power Off"; cmd=(${pkgs.systemd}/bin/systemctl poweroff) ;;
-      reboot)   label="Reboot";    cmd=(${pkgs.systemd}/bin/systemctl reboot) ;;
-      logout)   label="Log Out";   cmd=(${pkgs.niri}/bin/niri msg action quit --skip-confirmation) ;;
-      *)        echo "usage: power-action {poweroff|reboot|logout}" >&2; exit 1 ;;
-    esac
-    choice="$(printf '%s\n' "No" "Yes — $label" | ${pkgs.fuzzel}/bin/fuzzel --dmenu --prompt "$label? > " --lines 2 --width 26 || true)"
-    if [ "$choice" = "Yes — $label" ]; then
-      exec "''${cmd[@]}"
-    fi
-  '';
-
-  # Single source of truth matching Plasma's built-in defaults (5m lock, 10m display off).
-  swayidleArgs = [
-    "-w"
-    "timeout"
-    "300"
-    "swaylock -f"
-    "timeout"
-    "600"
-    "niri msg action power-off-monitors"
-    "resume"
-    "niri msg action power-on-monitors"
-    "before-sleep"
-    "swaylock -f"
-  ];
+  powerActionScript = pkgs.writeShellApplication {
+    name = "power-action";
+    runtimeInputs = [
+      pkgs.systemd
+      pkgs.niri
+      pkgs.fuzzel
+    ];
+    text = builtins.readFile ./scripts/power-action.sh;
+  };
 
   # Signal-driven keep-awake / idle controller (Waybar custom/idle pill + fuzzel dmenu).
-  # Zero polling daemons: Waybar uses interval="once" + RTMIN+8; timed holds auto-expire.
-  idleCtlScript = pkgs.writeShellScriptBin "idle-ctl" ''
-    set -euo pipefail
-    runtime="''${XDG_RUNTIME_DIR:-/tmp}"
-    state_file="$runtime/idle-awake.state"
-    cmd="''${1:-status}"
-
-    refresh_bar() {
-      ${pkgs.procps}/bin/pkill -RTMIN+8 waybar 2>/dev/null || true
-    }
-
-    ensure_swayidle() {
-      if ! ${pkgs.procps}/bin/pgrep -x swayidle >/dev/null 2>&1; then
-        ${pkgs.coreutils}/bin/nohup ${pkgs.swayidle}/bin/swayidle ${lib.escapeShellArgs swayidleArgs} \
-          >/dev/null 2>&1 </dev/null &
-      fi
-    }
-
-    is_active() {
-      [ -f "$state_file" ] || return 1
-      local pid
-      pid="$(${pkgs.coreutils}/bin/cut -d' ' -f1 "$state_file" 2>/dev/null || true)"
-      [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
-    }
-
-    stop_hold() {
-      if [ -f "$state_file" ]; then
-        local pid
-        pid="$(${pkgs.coreutils}/bin/cut -d' ' -f1 "$state_file" 2>/dev/null || true)"
-        rm -f "$state_file"
-        if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
-          kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
-        fi
-      fi
-    }
-
-    start_hold() {
-      local mins="''${1:-0}"
-      local token secs label until_epoch
-      stop_hold
-      ${pkgs.procps}/bin/pkill -x swayidle 2>/dev/null || true
-      token="$$-$(${pkgs.coreutils}/bin/date +%s%N)"
-
-      if [ "$mins" -gt 0 ] 2>/dev/null; then
-        secs=$((mins * 60))
-        until_epoch=$(( $(${pkgs.coreutils}/bin/date +%s) + secs ))
-        label="''${mins}m"
-      else
-        secs="infinity"
-        until_epoch=0
-        label="indefinite"
-      fi
-
-      ${pkgs.util-linux}/bin/setsid ${pkgs.bash}/bin/bash -c '
-        token="$1"; secs="$2"; state_file="$3"; self="$4"
-        trap "exit 0" TERM INT
-        ${pkgs.systemd}/bin/systemd-inhibit --what=idle:sleep --who="idle-ctl" --why="Keep Awake" \
-          ${pkgs.coreutils}/bin/sleep "$secs"
-        if [ -f "$state_file" ] && [ "$(${pkgs.coreutils}/bin/cut -d" " -f3 "$state_file" 2>/dev/null || true)" = "$token" ]; then
-          rm -f "$state_file"
-          "$self" _ensure-swayidle
-          ${pkgs.procps}/bin/pkill -RTMIN+8 waybar 2>/dev/null || true
-          ${pkgs.libnotify}/bin/notify-send -a "Idle" -t 2500 "Keep Awake Ended" "Normal idle resumed (5m lock / 10m off)"
-        fi
-      ' _ "$token" "$secs" "$state_file" "$0" >/dev/null 2>&1 </dev/null &
-      local hold_pid=$!
-      printf '%s %s %s %s\n' "$hold_pid" "$until_epoch" "$token" "$label" > "$state_file"
-      refresh_bar
-      if [ "$until_epoch" -gt 0 ]; then
-        local until_hm
-        until_hm="$(${pkgs.coreutils}/bin/date -d "@$until_epoch" +%H:%M)"
-        ${pkgs.libnotify}/bin/notify-send -a "Idle" -t 2500 "Keep Awake" "Active for $label (until $until_hm)"
-      else
-        ${pkgs.libnotify}/bin/notify-send -a "Idle" -t 2500 "Keep Awake" "Active until turned off"
-      fi
-    }
-
-    case "$cmd" in
-      _ensure-swayidle)
-        ensure_swayidle
-        ;;
-      status)
-        if is_active; then
-          read -r _pid until_epoch _token label < "$state_file"
-          if [ "$until_epoch" -gt 0 ] 2>/dev/null; then
-            until_hm="$(${pkgs.coreutils}/bin/date -d "@$until_epoch" +%H:%M)"
-            printf '{"text":"AWAKE ->%s","tooltip":"Keep Awake until %s · Click: off · Right-click: menu","class":"awake"}\n' "$until_hm" "$until_hm"
-          else
-            printf '{"text":"AWAKE","tooltip":"Keep Awake (indefinite) · Click: off · Right-click: menu","class":"awake"}\n'
-          fi
-        else
-          rm -f "$state_file"
-          printf '{"text":"IDLE","tooltip":"Normal idle (5m lock / 10m off) · Click: keep awake · Right-click: menu","class":"idle"}\n'
-        fi
-        ;;
-      on)
-        start_hold "''${2:-0}"
-        ;;
-      off)
-        stop_hold
-        ensure_swayidle
-        refresh_bar
-        ${pkgs.libnotify}/bin/notify-send -a "Idle" -t 2500 "Normal Idle" "5m lock / 10m screen off"
-        ;;
-      toggle)
-        if is_active; then
-          "$0" off
-        else
-          "$0" on 0
-        fi
-        ;;
-      menu)
-        choice="$(printf '%s\n' \
-          "Keep Awake (until turned off)" \
-          "Keep Awake — 30 min" \
-          "Keep Awake — 1 hour" \
-          "Keep Awake — 2 hours" \
-          "Resume Normal Idle" \
-          "Lock Now" \
-          "Screen Off" \
-          | ${pkgs.fuzzel}/bin/fuzzel --dmenu --prompt 'Idle > ' --lines 7 || true)"
-        case "$choice" in
-          "Keep Awake (until turned off)") "$0" on 0 ;;
-          "Keep Awake — 30 min")           "$0" on 30 ;;
-          "Keep Awake — 1 hour")           "$0" on 60 ;;
-          "Keep Awake — 2 hours")          "$0" on 120 ;;
-          "Resume Normal Idle")            "$0" off ;;
-          "Lock Now")                      exec ${pkgs.swaylock}/bin/swaylock -f ;;
-          "Screen Off")                    exec ${pkgs.niri}/bin/niri msg action power-off-monitors ;;
-        esac
-        ;;
-      *)
-        echo "usage: idle-ctl {status|on [minutes]|off|toggle|menu}" >&2
-        exit 1
-        ;;
-    esac
-  '';
+  idleCtlScript = pkgs.writeShellApplication {
+    name = "idle-ctl";
+    runtimeInputs = [
+      pkgs.procps
+      pkgs.coreutils
+      pkgs.swayidle
+      pkgs.util-linux
+      pkgs.bash
+      pkgs.systemd
+      pkgs.libnotify
+      pkgs.fuzzel
+      pkgs.swaylock
+      pkgs.niri
+    ];
+    text = builtins.readFile ./scripts/idle-ctl.sh;
+  };
 
   # Qt6ct dark palette matching Waybar/Fuzzel/Mako/Ghostty (#14161b / #1e222a / #84fad8).
   # Columns follow QPalette::ColorRole order (21 entries).
@@ -374,52 +174,8 @@ lib.mkIf enabled {
   # nomacs defaults to Light-Theme.css and hardcodes #f8f8f8 canvas/icon RGBA colors,
   # ignoring qt6ct's palette. Patch only [DisplaySettings] so window state stays writable.
   home.activation.nomacsDarkTheme = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    ${pkgs.python3}/bin/python3 - <<'PYEOF'
-    from pathlib import Path
-
-    cfg = Path("${osConfig.users.users.nnon.home}/.config/nomacs/Image Lounge.conf")
-    cfg.parent.mkdir(parents=True, exist_ok=True)
-    # ARGB uint32 values matching lunar-dark palette (#14161b bg, #e6ebf5 fg, #84fad8 accent)
-    updates = {
-        "themeName312": "Dark-Theme.css",
-        "bgColorNoMacsRGBA": "4279506459",
-        "bgColorWidgetRGBA": "2852126720",
-        "fgColorNoMacsRGBA": "4293323765",
-        "highlightColorRGBA": "4286905048",
-        "iconColorRGBA": "4293323765",
-    }
-    lines = cfg.read_text(encoding="utf-8", errors="surrogateescape").splitlines() if cfg.exists() else []
-    out, seen, in_sec, found_sec = [], set(), False, False
-    for line in lines:
-        s = line.strip()
-        if s.startswith("[") and s.endswith("]"):
-            if in_sec:
-                for k, v in updates.items():
-                    if k not in seen:
-                        out.append(f"{k}={v}")
-            in_sec = (s == "[DisplaySettings]")
-            found_sec = found_sec or in_sec
-            out.append(line)
-            continue
-        if in_sec and "=" in line:
-            key = line.split("=", 1)[0].strip()
-            if key in updates:
-                out.append(f"{key}={updates[key]}")
-                seen.add(key)
-                continue
-        out.append(line)
-    if in_sec:
-        for k, v in updates.items():
-            if k not in seen:
-                out.append(f"{k}={v}")
-    elif not found_sec:
-        if out and out[-1] != "":
-            out.append("")
-        out.append("[DisplaySettings]")
-        for k, v in updates.items():
-            out.append(f"{k}={v}")
-    cfg.write_text("\n".join(out) + "\n", encoding="utf-8", errors="surrogateescape")
-    PYEOF
+    ${pkgs.python3}/bin/python3 ${./scripts/nomacs-dark-theme.py} \
+      "${osConfig.users.users.nnon.home}/.config/nomacs/Image Lounge.conf"
   '';
 
   # Accessible from quick-menu --apps (Alt+Space / Mod+D) without adding an unrequested keybind.
@@ -879,7 +635,7 @@ lib.mkIf enabled {
     spawn-at-startup "wl-paste" "--type" "text" "--watch" "cliphist" "store"
     spawn-at-startup "wl-paste" "--type" "image" "--watch" "cliphist" "store"
     spawn-at-startup "udiskie" "--tray"
-    spawn-at-startup "swayidle" ${lib.concatMapStringsSep " " (a: ''"${a}"'') swayidleArgs}
+    spawn-at-startup "${idleCtlScript}/bin/idle-ctl" "_ensure-swayidle"
     spawn-at-startup "${lidSyncScript}/bin/niri-lid-sync" "watch"
     spawn-at-startup "${startupHintScript}/bin/niri-startup-hint"
     spawn-at-startup "niri-steam-hint"
