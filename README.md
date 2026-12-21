@@ -20,7 +20,7 @@
 # Technical Retrospects & Architecture Records (`lunar-witches`)
 
 > **Repository:** `lunar-witches`  
-> **Framework:** NixOS 26.11 (Zokor) managed via dendritic Nix Flakes  
+> **Framework:** NixOS 27.05 managed via dendritic Nix Flakes  
 > **Deployment Target:** `lunar-qualia` (ASUS TUF Gaming A14 FA401EA, AMD Ryzen AI Max+ 392, Radeon 8060S, 32GB LPDDR5X)  
 
 ---
@@ -63,6 +63,8 @@ Immutable records capturing the **Context**, **Decision**, and **Consequences** 
 | [`0015`](./adr/0015-rocm-therock-and-devshell-isolation.md) | In-Tree ROCm 10.1 (TheRock) Packaging & Strict DevShell Compiler Isolation | 2026-10-09 | AI & Compilers |
 | [`0016`](./adr/0016-unlimited-memlock-for-hardware-accelerators.md) | Unlimited Locked Memory (`memlock`) for Hardware Accelerators | 2026-10-09 | Kernel Limits & DMA |
 | [`0017`](./adr/0017-spirit-world-private-submodule-isolation.md) | Spirit World Private Submodule Isolation & Graceful Fallback | 2026-11-01 | Privacy & Submodules |
+| [`0018`](./adr/0018-s2idle-resume-hang-and-display-idle.md) | s2idle Resume Hang (`rtsx_pci`) & Display Idle | 2026-11-01 | Power & Kernel |
+| [`0019`](./adr/0019-bespoke-engineering-and-low-power-daemon-invariants.md) | Bespoke Engineering & Low-Power Daemon Invariants | 2026-11-15 | Daemons & Power |
 
 ---
 
@@ -107,4 +109,6 @@ Immutable historical migration records and preparatory RFCs.
 - [`2026-10-09-amd-xdna-npu-readiness-rfc.md`](./history/2026-10-09-amd-xdna-npu-readiness-rfc.md): Initial exploratory RFC on AMD XDNA NPU architecture and system readiness.
 - [`2026-10-09-rocm-loom-hrx-architecture-rfc.md`](./history/2026-10-09-rocm-loom-hrx-architecture-rfc.md): Initial exploratory RFC on ROCm Loom compiler and HRX system architecture.
 - [`2026-10-session-ledger.md`](./history/2026-10-session-ledger.md): Archived session ledger (items 1–31) graduated from `HANDOFF.md` covering ROCm 10.1, XDNA NPU, Loom, beellama, and Digital tooltips.
+- [`2026-11-session-ledger.md`](./history/2026-11-session-ledger.md): Archived session ledger graduated from `HANDOFF.md` for November 2026.
+- [`2026-12-session-ledger.md`](./history/2026-12-session-ledger.md): Archived session ledger graduated from `HANDOFF.md` for December 2026.
 - [`2026-10-session-chronicles.md`](./history/2026-10-session-chronicles.md): Authoritative extracted institutional knowledge from Pi and Antigravity sessions covering 9 core thematic domains (ChulaWiFi secrets, container purge, Plasma 6 widgets, Boulesis 64k `snc8` cache, ROCm 10.1 isolation, AMD XDNA 2 NPU execution, ROCm Loom direct DRM, system tuning, and multi-agent memory architecture).
