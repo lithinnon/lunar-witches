@@ -16,6 +16,7 @@ let
   fgHex = "#e6ebf5";
   mutedHex = "#8b93a7";
   dangerHex = "#ff6b7a";
+  notificationTimeout = 7;
 
   # Exact Plasma desktop/screen-locker wallpaper (~/.config/kscreenlockerrc)
   wallpaperPath = "/home/nnon/Sync/Marie-Eve Assets/Extended Illustrations/screens/16.10/fractal25.bsky.3lq5rmlz2qs2i_upscayl_4x_digital-art-4x.webp";
@@ -295,9 +296,15 @@ lib.mkIf enabled {
       notification-window-width = 380;
       notification-2fa-action = true;
       notification-inline-replies = false;
-      timeout = 5;
-      timeout-low = 4;
+      timeout = notificationTimeout;
+      timeout-low = notificationTimeout;
       timeout-critical = 0;
+      notification-visibility = {
+        custom-menus-transient = {
+          state = "transient";
+          app-name = "^(Quick Menu|Service Deck|Symbols|Clipboard|Display|Idle|Niri)$";
+        };
+      };
       fit-to-screen = true;
       keyboard-shortcuts = true;
       image-visibility = "when-available";
@@ -329,6 +336,7 @@ lib.mkIf enabled {
         dangerHex
         surfaceHex
         ;
+      notificationTimeout = toString notificationTimeout;
     };
   };
 
@@ -477,7 +485,7 @@ lib.mkIf enabled {
       };
       return-type = "json";
       exec-if = "which swaync-client";
-      exec = "swaync-client -swb";
+      exec = "swaync-client -swb | ${pkgs.jq}/bin/jq --unbuffered -c 'if (.text == \"0\" or .text == 0) then .text = \"\" else . end'";
       on-click = "swaync-client -t -sw";
       on-click-right = "swaync-client -d -sw";
       escape = true;

@@ -202,3 +202,22 @@
 .floating-notifications {
   background: transparent;
 }
+
+/* Countdown progress bar on floating non-critical notification cards (matches @notificationTimeout@s timeout) */
+@keyframes notification-countdown {
+  from {
+    background-size: 100% 3px;
+  }
+  to {
+    background-size: 0% 3px;
+  }
+}
+
+.floating-notifications .notification-row .notification-background .notification.normal,
+.floating-notifications .notification-row .notification-background .notification.low {
+  background-image: linear-gradient(to right, @accentHex@, @accentHex@);
+  background-repeat: no-repeat;
+  background-position: bottom left;
+  background-size: 100% 3px;
+  animation: notification-countdown @notificationTimeout@s linear 1 forwards;
+}
