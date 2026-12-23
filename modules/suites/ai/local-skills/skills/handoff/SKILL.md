@@ -8,7 +8,7 @@ Write a concise handoff document so a fresh agent can immediately act without re
 ## Where to save
 
 - Inside a git repo: `.state/handoffs/YYYY-MM-DD-HHMM-<slug>.md` (keep `.state/` untracked/local-only; never commit handoff files by default).
-- Outside a git repo: system temp dir (`$TMPDIR`, else `/tmp`; `%TEMP%` on Windows) with a unique `.md` filename (`mktemp`; on macOS/BSD create without `.md`, then rename).
+- Outside a git repo: `${XDG_STATE_HOME:-~/.local/state}/agent-handoffs/YYYY-MM-DD-HHMM-<slug>.md` (create the directory if missing; `%LOCALAPPDATA%\agent-handoffs\` on Windows).
 - If the user passed a focus or target path, honor it.
 
 ## Rules

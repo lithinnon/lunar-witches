@@ -272,6 +272,7 @@
               # --- AI Agents, Local LLMs & Models ---
               ".agents"
               ".local/share/agent-memory"
+              ".local/state/agent-handoffs"
               ".gemini"
               ".config/claude"
               ".config/Claude"
