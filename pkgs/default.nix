@@ -3,6 +3,7 @@
 let
   inTreePackages = {
     acg-config-sync = ./acg-config-sync;
+    agent-memory = ./agent-memory;
     mem-ttm = ./mem-ttm;
     asus-power-sync = ./asus-power-sync;
     sd-release = ./sd-release;

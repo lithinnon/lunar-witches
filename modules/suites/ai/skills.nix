@@ -70,6 +70,9 @@ in
         description = "Registered read-only AI skill pools consumed by agent suites.";
       };
 
-      config.services.ai-skills.pools = lib.mapAttrs mkPool sources;
+      config = {
+        services.ai-skills.pools = lib.mapAttrs mkPool sources;
+        environment.systemPackages = [ pkgs.agent-memory ];
+      };
     };
 }
