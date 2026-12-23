@@ -44,16 +44,22 @@
 
           # Merge-per-skill symlinks into $CLAUDE_CONFIG_DIR/skills so Claude's own
           # `synced/` dir is preserved. Each links back to the read-only pools.
-          home.file = lib.concatMapAttrs (
-            _poolName:
-            { pool, names }:
-            builtins.listToAttrs (
-              map (name: {
-                name = ".config/claude/skills/${name}";
-                value.source = "${pool}/skills/${name}";
-              }) names
-            )
-          ) (osConfig.services.ai-skills.pools or { });
+          # Link global CLAUDE.md out-of-store to ~/.agents/AGENTS.md.
+          home.file =
+            (lib.concatMapAttrs (
+              _poolName:
+              { pool, names }:
+              builtins.listToAttrs (
+                map (name: {
+                  name = ".config/claude/skills/${name}";
+                  value.source = "${pool}/skills/${name}";
+                }) names
+              )
+            ) (osConfig.services.ai-skills.pools or { }))
+            // {
+              ".config/claude/CLAUDE.md".source =
+                config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.agents/AGENTS.md";
+            };
         }
       )
     ];

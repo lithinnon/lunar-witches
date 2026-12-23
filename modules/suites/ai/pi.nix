@@ -101,16 +101,22 @@
             # Global Pi skills live in <configDir>/skills/
             # Symlink each skill folder individually from the shared skill pools so
             # <configDir>/skills/ remains a normal writable directory for custom skills.
-            xdg.configFile = lib.concatMapAttrs (
-              _poolName:
-              { pool, names }:
-              builtins.listToAttrs (
-                map (name: {
-                  name = "pi/agent/skills/${name}";
-                  value.source = "${pool}/skills/${name}";
-                }) names
-              )
-            ) (osConfig.services.ai-skills.pools or { });
+            # Link global AGENTS.md out-of-store so edits apply immediately across harnesses.
+            xdg.configFile =
+              (lib.concatMapAttrs (
+                _poolName:
+                { pool, names }:
+                builtins.listToAttrs (
+                  map (name: {
+                    name = "pi/agent/skills/${name}";
+                    value.source = "${pool}/skills/${name}";
+                  }) names
+                )
+              ) (osConfig.services.ai-skills.pools or { }))
+              // {
+                "pi/agent/AGENTS.md".source =
+                  config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.agents/AGENTS.md";
+              };
           }
         )
       ];
