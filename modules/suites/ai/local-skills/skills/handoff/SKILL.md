@@ -3,13 +3,26 @@ name: handoff
 description: Compact the current session into a concise, local-only handoff markdown file so a fresh agent (any model or harness) can continue without rereading the chat. Use when pausing work, switching sessions, or approaching context limits.
 ---
 
-Write a concise handoff document so a fresh agent can immediately act without rereading this conversation.
+Write or update a concise handoff document so a fresh agent can immediately act without rereading this conversation.
 
 ## Where to save
 
-- Inside a git repo: `.state/handoffs/YYYY-MM-DD-HHMM-<slug>.md` (keep `.state/` untracked/local-only; never commit handoff files by default).
-- Outside a git repo: `${XDG_STATE_HOME:-~/.local/state}/agent-handoffs/YYYY-MM-DD-HHMM-<slug>.md` (create the directory if missing; `%LOCALAPPDATA%\agent-handoffs\` on Windows).
+- Inside a git repo: `.state/handoffs/YYYY-MM-DD-HHMM-<id>-<slug>.md` (keep `.state/` untracked/local-only; never commit handoff files by default).
+- Outside a git repo: `${XDG_STATE_HOME:-~/.local/state}/agent-handoffs/YYYY-MM-DD-HHMM-<id>-<slug>.md` (create the directory if missing; `%LOCALAPPDATA%\agent-handoffs\` on Windows).
 - If the user passed a focus or target path, honor it.
+
+## ID & Updates (No Duplicates)
+
+- **New handoff:** Pick a unique 4-char lowercase hex `<id>` (e.g. `a7f3`) not already used in the target handoffs directory.
+- **Continuing / updating a handoff:** If this session already wrote a handoff or resumed from an existing one, **reuse its `<id>`**, write the updated file with the new timestamp (`YYYY-MM-DD-HHMM-<id>-<slug>.md`), and **delete the superseded `*-<id>-*.md` file** so strictly one file exists per `<id>`.
+- Record **CWD** in the header as the exact absolute working directory so a fresh session can grep for it without knowing the ID.
+
+## Resuming
+
+- If the user gives an ID (e.g. `resume a7f3`): glob `*-a7f3-*.md` in `.state/handoffs/` (if in a git repo) and `${XDG_STATE_HOME:-~/.local/state}/agent-handoffs/`.
+- If the user says `read handoff` / `resume handoff` with no ID:
+  - Inside a git repo: check `.state/handoffs/` (newest file; list choices if multiple).
+  - Outside a git repo: grep `^- \*\*CWD:\*\* <current cwd>` in `${XDG_STATE_HOME:-~/.local/state}/agent-handoffs/` (newest match; list choices if multiple).
 
 ## Rules
 
@@ -24,6 +37,8 @@ Write a concise handoff document so a fresh agent can immediately act without re
 ```markdown
 # Handoff: <Short Task Title>
 
+- **ID:** <4hex>
+- **CWD:** <absolute working directory>
 - **Timestamp:** YYYY-MM-DD HH:MM TZ
 - **Note:** State captured at this moment. Re-verify git status, files, and running checks before acting.
 
@@ -52,4 +67,4 @@ Write a concise handoff document so a fresh agent can immediately act without re
 ## Finish
 
 1. Re-read the written file once to confirm a fresh agent could start at **Next Steps #1** without asking clarifying questions.
-2. Reply with the exact saved file path.
+2. Reply with the exact saved file path and its `ID`.
