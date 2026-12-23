@@ -25,32 +25,10 @@
 
       antigravityPkgs = inputs.antigravity-flake.packages.${pkgs.stdenv.hostPlatform.system};
 
-      google-antigravity-raw = wrapWithKeyringBypass {
+      google-antigravity = wrapWithKeyringBypass {
         pkg = antigravityPkgs.antigravity;
         binName = "antigravity-app";
-        extraArgs = ''--add-flags "--password-store=gnome-libsecret"'';
-      };
-
-      google-antigravity = pkgs.symlinkJoin {
-        name = "antigravity-with-atom";
-        paths = [ google-antigravity-raw ];
-        buildInputs = [ pkgs.makeWrapper ];
-        postBuild = ''
-          rm "$out/bin/antigravity-app"
-          makeWrapper "${pkgs.python3}/bin/python3" "$out/bin/antigravity-app" \
-            --add-flags "${pkgs.antigravity-atom}/atom_launch.py" \
-            --set ANTIGRAVITY_BIN "${google-antigravity-raw}/bin/antigravity-app" \
-            --set ATOM_DEVTOOLS port
-
-          if [ -e "$out/share/applications/antigravity-app.desktop" ]; then
-            rm "$out/share/applications/antigravity-app.desktop"
-            cp "${google-antigravity-raw}/share/applications/antigravity-app.desktop" \
-              "$out/share/applications/antigravity-app.desktop"
-            chmod u+w "$out/share/applications/antigravity-app.desktop"
-            sed -i "s|^Exec=.*antigravity-app|Exec=$out/bin/antigravity-app|" \
-              "$out/share/applications/antigravity-app.desktop"
-          fi
-        '';
+        extraArgs = ''--add-flags "--password-store=gnome-libsecret" --add-flags "--remote-debugging-port=0"'';
       };
 
       google-antigravity-ide = wrapWithKeyringBypass {
@@ -98,7 +76,6 @@
           {
             home.file = skillLinks // {
               ".gemini/config/plugins/usage-monitor".source = pkgs.antigravity-usage-monitor;
-              ".gemini/config/plugins/atom".source = pkgs.antigravity-atom;
             };
           }
         )

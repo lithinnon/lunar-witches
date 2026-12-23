@@ -272,8 +272,6 @@
               # --- AI Agents, Local LLMs & Models ---
               ".agents"
               ".gemini"
-              ".antigravity-atom"
-              ".local/share/antigravity-atom"
               ".config/claude"
               ".config/Claude"
               ".config/Antigravity"
