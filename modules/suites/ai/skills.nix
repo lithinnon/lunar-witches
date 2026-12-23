@@ -5,13 +5,6 @@
 
 let
   sources = {
-    mattpocock-skills = {
-      src = inputs.mattpocock-skills;
-      buckets = [
-        "engineering"
-        "productivity"
-      ];
-    };
     loom-skills = {
       src = inputs.loom-skills;
     };
