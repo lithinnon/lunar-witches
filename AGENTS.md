@@ -28,13 +28,10 @@
 
 ---
 
-## 3. Handover Protocol & Sliding Window
+## 3. Session Handoffs & Ledger
 
-- **Start & Yield:** Read and update `./HANDOFF.md` on session start and yield. It is local-only (gitignored): never commit it; only graduated milestones reach the ledger.
-- **Window Size:** Keep strictly the **last 3 completed milestones** in `HANDOFF.md` under `## 3. Recent Milestones`.
-- **Graduation Rule:** When adding milestone $N$, cut any milestone $\le N - 3$ from `HANDOFF.md` and append it to `./retrospects/history/<YYYY-MM>-session-ledger.md` (create new monthly archive on month rollover).
-- **Focus Sanitation:** `## 2. In-Flight Focus` tracks only active/pending tasks ($\le 4$ items). Once a milestone covers completed work, remove resolved `[x]` items.
-- **Target Line Ceiling:** Keep `HANDOFF.md` strictly under 45 lines.
+- **Mid-task / Session Handoffs:** Use the `handoff` skill (writes local-only markdown under `.state/handoffs/`, gitignored — never commit).
+- **Completed Milestones:** Append completed milestone entries to `./retrospects/history/<YYYY-MM>-session-ledger.md` on branch `retrospects` (create a new file on month rollover).
 
 ---
 

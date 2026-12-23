@@ -53,8 +53,8 @@ result
 # Retrospects & internal agent notes (managed on dedicated 'retrospects' branch / worktree)
 /retrospects/
 
-# Agent handover ledger: local-only session state (AGENTS.md section 3)
-/HANDOFF.md
+# Agent session handoffs: local-only operational state (handoff skill)
+/.state/
 
 # Python bytecode caches
 __pycache__/
