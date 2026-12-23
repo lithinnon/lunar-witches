@@ -87,7 +87,7 @@ pub fn render(cr: &Context, st: &RenderState<'_>) -> (Rect, HitRegions) {
         tab_labels.push(format!("{} {} ({}/{})", i + 2, g.name, g.active_count, g.total_count));
     }
     for (tab_idx, lbl) in tab_labels.iter().enumerate() {
-        let lay = make_layout(cr, "JetBrainsMono Nerd Font Bold 8.5", lbl, None);
+        let lay = make_layout(cr, "Inter Bold 9", lbl, None);
         let (tw, _) = lay.pixel_size();
         let bw = (tw as f64 + 18.0).max(58.0);
         if tx + bw > inner_x + inner_w {
@@ -99,7 +99,7 @@ pub fn render(cr: &Context, st: &RenderState<'_>) -> (Rect, HitRegions) {
             cr,
             r,
             lbl,
-            "JetBrainsMono Nerd Font Bold 8.5",
+            "Inter Bold 9",
             if is_cur { (0x84fad8, 0.16) } else { (0x1e222a, 1.0) },
             if is_cur || hovered(r) { (0x84fad8, 1.0) } else { (0x354156, 1.0) },
             if is_cur { (0x84fad8, 1.0) } else { (0xc5ccd9, 1.0) },
@@ -118,15 +118,15 @@ pub fn render(cr: &Context, st: &RenderState<'_>) -> (Rect, HitRegions) {
             .get(st.active_tab - 1)
             .map(|g| g.name.as_str())
             .unwrap_or("Group");
-        let gl = make_layout(cr, "Noto Sans Bold 9.5", &format!("{grp_name} group actions:"), None);
+        let gl = make_layout(cr, "Inter Bold 10", &format!("{grp_name} group actions:"), None);
         let (_, gh) = gl.pixel_size();
         cr.move_to(inner_x + 4.0, y + (26.0 - gh as f64) * 0.5);
         rgba(cr, 0x8b93a7, 1.0);
         pangocairo::functions::show_layout(cr, &gl);
 
-        let restart_r = Rect { x: inner_x + inner_w - 92.0, y, w: 92.0, h: 26.0 };
-        let stop_r = Rect { x: restart_r.x - 6.0 - 76.0, y, w: 76.0, h: 26.0 };
-        let start_r = Rect { x: stop_r.x - 6.0 - 80.0, y, w: 80.0, h: 26.0 };
+        let restart_r = Rect { x: inner_x + inner_w - 100.0, y, w: 100.0, h: 26.0 };
+        let stop_r = Rect { x: restart_r.x - 6.0 - 82.0, y, w: 82.0, h: 26.0 };
+        let start_r = Rect { x: stop_r.x - 6.0 - 86.0, y, w: 86.0, h: 26.0 };
         hits.grp_start = Some(start_r);
         hits.grp_stop = Some(stop_r);
         hits.grp_restart = Some(restart_r);
@@ -135,7 +135,7 @@ pub fn render(cr: &Context, st: &RenderState<'_>) -> (Rect, HitRegions) {
             cr,
             start_r,
             "Start All",
-            "JetBrainsMono Nerd Font Bold 8.5",
+            "Inter Bold 9",
             (0x84fad8, 0.12),
             if hovered(start_r) { (0x84fad8, 1.0) } else { (0x354156, 1.0) },
             (0x84fad8, 1.0),
@@ -145,7 +145,7 @@ pub fn render(cr: &Context, st: &RenderState<'_>) -> (Rect, HitRegions) {
             cr,
             stop_r,
             "Stop All",
-            "JetBrainsMono Nerd Font Bold 8.5",
+            "Inter Bold 9",
             (0x2a1d21, 1.0),
             if hovered(stop_r) { (0xff6b7a, 1.0) } else { (0x593039, 1.0) },
             (0xff6b7a, 1.0),
@@ -155,7 +155,7 @@ pub fn render(cr: &Context, st: &RenderState<'_>) -> (Rect, HitRegions) {
             cr,
             restart_r,
             "Restart All",
-            "JetBrainsMono Nerd Font Bold 8.5",
+            "Inter Bold 9",
             (0x1e222a, 1.0),
             if hovered(restart_r) { (0x84fad8, 1.0) } else { (0x354156, 1.0) },
             (0xe6ebf5, 1.0),
@@ -174,13 +174,13 @@ pub fn render(cr: &Context, st: &RenderState<'_>) -> (Rect, HitRegions) {
     cr.set_line_width(1.25);
     let _ = cr.stroke();
 
-    let ref_r = Rect { x: search_r.x + search_r.w - 76.0 - 6.0, y: search_r.y + 5.0, w: 76.0, h: 28.0 };
+    let ref_r = Rect { x: search_r.x + search_r.w - 82.0 - 6.0, y: search_r.y + 5.0, w: 82.0, h: 28.0 };
     hits.refresh_btn = ref_r;
     draw_button(
         cr,
         ref_r,
         "Refresh",
-        "JetBrainsMono Nerd Font Bold 8.5",
+        "Inter Bold 9",
         (0x262d3a, 1.0),
         if hovered(ref_r) { (0x84fad8, 1.0) } else { (0x354156, 1.0) },
         (0x84fad8, 1.0),
@@ -204,7 +204,7 @@ pub fn render(cr: &Context, st: &RenderState<'_>) -> (Rect, HitRegions) {
     // ── Optional status banner ──
     if let Some((msg, is_err)) = st.banner {
         y += 6.0;
-        let bl = make_layout(cr, "JetBrainsMono Nerd Font 8.5", msg, Some(inner_w - 8.0));
+        let bl = make_layout(cr, "Inter, Noto Sans 9", msg, Some(inner_w - 8.0));
         cr.move_to(inner_x + 4.0, y + 2.0);
         rgba(cr, if *is_err { 0xff6b7a } else { 0x84fad8 }, 1.0);
         pangocairo::functions::show_layout(cr, &bl);
@@ -216,7 +216,7 @@ pub fn render(cr: &Context, st: &RenderState<'_>) -> (Rect, HitRegions) {
     let cap = visible_capacity();
     let end = (st.scroll + cap).min(st.visible.len());
     if st.visible.is_empty() {
-        let el = make_layout(cr, "Noto Sans 10", "No matching services", None);
+        let el = make_layout(cr, "Inter 10.5", "No matching services", None);
         let (ew, eh) = el.pixel_size();
         cr.move_to(inner_x + (inner_w - ew as f64) * 0.5, y + (LIST_H - eh as f64) * 0.4);
         rgba(cr, 0x8b93a7, 1.0);
@@ -263,12 +263,12 @@ pub fn render(cr: &Context, st: &RenderState<'_>) -> (Rect, HitRegions) {
         let btn_y = rr.y + (rr.h - btn_h) * 0.5;
         let mut rx = rr.x + rr.w - 8.0;
 
-        let logs_r = Rect { x: rx - 50.0, y: btn_y, w: 50.0, h: btn_h };
+        let logs_r = Rect { x: rx - 54.0, y: btn_y, w: 54.0, h: btn_h };
         draw_button(
             cr,
             logs_r,
             "Logs",
-            "JetBrainsMono Nerd Font 8.5",
+            "Inter 9",
             (0x1e222a, 1.0),
             if hovered(logs_r) { (0x84fad8, 1.0) } else { (0x354156, 1.0) },
             (0xc5ccd9, 1.0),
@@ -277,13 +277,13 @@ pub fn render(cr: &Context, st: &RenderState<'_>) -> (Rect, HitRegions) {
         rx = logs_r.x - 6.0;
 
         let auto_btn = if svc.can_toggle_enable() {
-            let r = Rect { x: rx - 62.0, y: btn_y, w: 62.0, h: btn_h };
+            let r = Rect { x: rx - 68.0, y: btn_y, w: 68.0, h: btn_h };
             let on = svc.is_enabled;
             draw_button(
                 cr,
                 r,
                 if on { "Auto" } else { "Manual" },
-                "JetBrainsMono Nerd Font 8.5",
+                "Inter 9",
                 if on { (0x84fad8, 0.10) } else { (0x1e222a, 1.0) },
                 if hovered(r) { (0x84fad8, 1.0) } else if on { (0x84fad8, 0.45) } else { (0x354156, 1.0) },
                 if on { (0x84fad8, 1.0) } else { (0x8b93a7, 1.0) },
@@ -296,12 +296,12 @@ pub fn render(cr: &Context, st: &RenderState<'_>) -> (Rect, HitRegions) {
         };
 
         let restart_btn = if svc.is_installed {
-            let r = Rect { x: rx - 66.0, y: btn_y, w: 66.0, h: btn_h };
+            let r = Rect { x: rx - 72.0, y: btn_y, w: 72.0, h: btn_h };
             draw_button(
                 cr,
                 r,
                 "Restart",
-                "JetBrainsMono Nerd Font 8.5",
+                "Inter 9",
                 (0x1e222a, 1.0),
                 if hovered(r) { (0x84fad8, 1.0) } else { (0x354156, 1.0) },
                 (0xe6ebf5, 1.0),
@@ -314,13 +314,13 @@ pub fn render(cr: &Context, st: &RenderState<'_>) -> (Rect, HitRegions) {
         };
 
         let toggle_btn = if svc.is_installed {
-            let r = Rect { x: rx - 58.0, y: btn_y, w: 58.0, h: btn_h };
+            let r = Rect { x: rx - 62.0, y: btn_y, w: 62.0, h: btn_h };
             if svc.is_active {
                 draw_button(
                     cr,
                     r,
                     "Stop",
-                    "JetBrainsMono Nerd Font Bold 8.5",
+                    "Inter Bold 9",
                     (0x2a1d21, 1.0),
                     if hovered(r) { (0xff6b7a, 1.0) } else { (0x593039, 1.0) },
                     (0xff6b7a, 1.0),
@@ -331,7 +331,7 @@ pub fn render(cr: &Context, st: &RenderState<'_>) -> (Rect, HitRegions) {
                     cr,
                     r,
                     "Start",
-                    "JetBrainsMono Nerd Font Bold 8.5",
+                    "Inter Bold 9",
                     (0x84fad8, 0.14),
                     if hovered(r) { (0x84fad8, 1.0) } else { (0x84fad8, 0.55) },
                     (0x84fad8, 1.0),
@@ -347,13 +347,13 @@ pub fn render(cr: &Context, st: &RenderState<'_>) -> (Rect, HitRegions) {
         // Left text (name + subtitle)
         let left_x = rr.x + 30.0;
         let max_tw = (rx - left_x).max(80.0);
-        let nl = make_layout(cr, "Noto Sans Bold 10", svc.display_name(), Some(max_tw));
+        let nl = make_layout(cr, "Inter Bold, Noto Sans Bold 10.5", svc.display_name(), Some(max_tw));
         cr.move_to(left_x, rr.y + 6.0);
         rgba(cr, 0xe6ebf5, 1.0);
         pangocairo::functions::show_layout(cr, &nl);
 
         let sub = format!("{} · {} · {}", item.group_name, svc.scope, svc.status_label());
-        let sl = make_layout(cr, "JetBrainsMono Nerd Font 8", &sub, Some(max_tw));
+        let sl = make_layout(cr, "Inter, Noto Sans 8.5", &sub, Some(max_tw));
         cr.move_to(left_x, rr.y + 25.0);
         rgba(
             cr,
@@ -379,7 +379,7 @@ pub fn render(cr: &Context, st: &RenderState<'_>) -> (Rect, HitRegions) {
     // ── Footer hints ──
     y += LIST_H + 10.0;
     let hint = "↑/↓ Select  ·  Enter Start/Stop  ·  Alt+R Restart  ·  Alt+E Auto  ·  Alt+L Logs  ·  Tab Group  ·  Esc Close";
-    let hl = make_layout(cr, "JetBrainsMono Nerd Font 8", hint, Some(inner_w));
+    let hl = make_layout(cr, "Inter, Noto Sans 8.5", hint, Some(inner_w));
     let (hw, _) = hl.pixel_size();
     cr.move_to(inner_x + (inner_w - hw as f64) * 0.5, y);
     rgba(cr, 0x8b93a7, 1.0);

@@ -113,7 +113,7 @@ pub fn draw_search_text(
     cr.clip();
 
     if input.text.is_empty() {
-        let ph = make_layout(cr, "JetBrainsMono Nerd Font 10", placeholder, None);
+        let ph = make_layout(cr, "Inter, Noto Sans, JetBrainsMono Nerd Font 10.5", placeholder, None);
         let (_, lh) = ph.pixel_size();
         let ty = box_y + (box_h - lh as f64) * 0.5;
         cr.move_to(text_x, ty);
@@ -125,7 +125,7 @@ pub fn draw_search_text(
             let _ = cr.fill();
         }
     } else {
-        let layout = make_layout(cr, "JetBrainsMono Nerd Font 10", &input.text, None);
+        let layout = make_layout(cr, "Inter, Noto Sans, JetBrainsMono Nerd Font 10.5", &input.text, None);
         let (_, lh) = layout.pixel_size();
         let ty = box_y + (box_h - lh as f64) * 0.5;
         let cx = layout.index_to_pos(input.cursor as i32).x() as f64 / pango::SCALE as f64;

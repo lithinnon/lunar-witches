@@ -80,14 +80,14 @@ pub fn render(cr: &Context, st: &RenderState<'_>, thumbs: &mut ThumbCache) -> (R
     cr.set_line_width(1.25);
     let _ = cr.stroke();
 
-    let mbtn_w = if st.managing { 64.0 } else { 76.0 };
+    let mbtn_w = if st.managing { 68.0 } else { 82.0 };
     let mbtn_r = Rect { x: search_r.x + search_r.w - mbtn_w - 6.0, y: search_r.y + 5.0, w: mbtn_w, h: 28.0 };
     hits.manage_btn = mbtn_r;
     draw_button(
         cr,
         mbtn_r,
         if st.managing { "Done" } else { "Manage" },
-        "JetBrainsMono Nerd Font Bold 9",
+        "Inter Bold 9.5",
         if st.managing { (0x84fad8, 0.16) } else { (0x262d3a, 1.0) },
         if st.managing || hovered(mbtn_r) { (0x84fad8, 1.0) } else { (0x354156, 1.0) },
         (0x84fad8, 1.0),
@@ -101,31 +101,31 @@ pub fn render(cr: &Context, st: &RenderState<'_>, thumbs: &mut ThumbCache) -> (R
 
     if st.managing {
         y += 8.0;
-        let pin_r = Rect { x: inner_x, y, w: 146.0, h: 28.0 };
-        let wipe_r = Rect { x: inner_x + inner_w - 150.0, y, w: 150.0, h: 28.0 };
+        let pin_r = Rect { x: inner_x, y, w: 154.0, h: 28.0 };
+        let wipe_r = Rect { x: inner_x + inner_w - 158.0, y, w: 158.0, h: 28.0 };
         hits.pin_cur_btn = Some(pin_r);
         hits.wipe_btn = Some(wipe_r);
 
-        draw_button(cr, pin_r, "Pin Current [c]", "JetBrainsMono Nerd Font 9", (0x1e222a, 1.0), if hovered(pin_r) { (0x84fad8, 1.0) } else { (0x354156, 1.0) }, (0xe6ebf5, 1.0), 6.0);
-        draw_button(cr, wipe_r, "Wipe History [w]", "JetBrainsMono Nerd Font Bold 9", if hovered(wipe_r) { (0x3b2228, 1.0) } else { (0x2a1d21, 1.0) }, if hovered(wipe_r) { (0xff6b7a, 1.0) } else { (0x593039, 1.0) }, (0xff6b7a, 1.0), 6.0);
+        draw_button(cr, pin_r, "Pin Current [c]", "Inter 9.5", (0x1e222a, 1.0), if hovered(pin_r) { (0x84fad8, 1.0) } else { (0x354156, 1.0) }, (0xe6ebf5, 1.0), 6.0);
+        draw_button(cr, wipe_r, "Wipe History [w]", "Inter Bold 9.5", if hovered(wipe_r) { (0x3b2228, 1.0) } else { (0x2a1d21, 1.0) }, if hovered(wipe_r) { (0xff6b7a, 1.0) } else { (0x593039, 1.0) }, (0xff6b7a, 1.0), 6.0);
         y += 28.0;
     }
 
     if st.confirming_wipe {
         y += 8.0;
-        let ml = make_layout(cr, "Noto Sans Bold 9.5", "Wipe all cliphist history? (pins stay safe)", None);
+        let ml = make_layout(cr, "Inter Bold 10", "Wipe all cliphist history? (pins stay safe)", None);
         let (_, mh) = ml.pixel_size();
         cr.move_to(inner_x + 4.0, y + (30.0 - mh as f64) * 0.5);
         rgba(cr, 0xff9e64, 1.0);
         pangocairo::functions::show_layout(cr, &ml);
 
-        let yes_r = Rect { x: inner_x + inner_w - 88.0, y: y + 2.0, w: 88.0, h: 26.0 };
-        let can_r = Rect { x: yes_r.x - 8.0 - 68.0, y: y + 2.0, w: 68.0, h: 26.0 };
+        let yes_r = Rect { x: inner_x + inner_w - 94.0, y: y + 2.0, w: 94.0, h: 26.0 };
+        let can_r = Rect { x: yes_r.x - 8.0 - 74.0, y: y + 2.0, w: 74.0, h: 26.0 };
         hits.confirm_yes = Some(yes_r);
         hits.confirm_cancel = Some(can_r);
 
-        draw_button(cr, can_r, "Cancel", "JetBrainsMono Nerd Font 9", (0x1e222a, 1.0), (0x354156, 1.0), (0xe6ebf5, 1.0), 6.0);
-        draw_button(cr, yes_r, "Yes, Wipe", "JetBrainsMono Nerd Font Bold 9", (0x2a1d21, 1.0), (0xff6b7a, 1.0), (0xff6b7a, 1.0), 6.0);
+        draw_button(cr, can_r, "Cancel", "Inter 9.5", (0x1e222a, 1.0), (0x354156, 1.0), (0xe6ebf5, 1.0), 6.0);
+        draw_button(cr, yes_r, "Yes, Wipe", "Inter Bold 9.5", (0x2a1d21, 1.0), (0xff6b7a, 1.0), (0xff6b7a, 1.0), 6.0);
         y += 30.0;
     }
 
@@ -158,9 +158,9 @@ pub fn render(cr: &Context, st: &RenderState<'_>, thumbs: &mut ThumbCache) -> (R
 
         let mut left_x = rr.x + 10.0;
         if entry.kind == EntryKind::Pin {
-            let badge = Rect { x: left_x, y: rr.y + (rr.h - 20.0) * 0.5, w: 36.0, h: 20.0 };
-            draw_button(cr, badge, "PIN", "JetBrainsMono Nerd Font Bold 8", (0x84fad8, 0.14), (0x84fad8, 0.7), (0x84fad8, 1.0), 5.0);
-            left_x += 44.0;
+            let badge = Rect { x: left_x, y: rr.y + (rr.h - 20.0) * 0.5, w: 40.0, h: 20.0 };
+            draw_button(cr, badge, "PIN", "Inter Bold 8.5", (0x84fad8, 0.14), (0x84fad8, 0.7), (0x84fad8, 1.0), 5.0);
+            left_x += 48.0;
         }
         if entry.is_image {
             if let Some(surf) = thumbs.get(entry, 56, 32) {
@@ -174,15 +174,15 @@ pub fn render(cr: &Context, st: &RenderState<'_>, thumbs: &mut ThumbCache) -> (R
         let mut right_limit = rr.x + rr.w - 10.0;
         if st.managing {
             if entry.kind == EntryKind::Pin {
-                let unpin_r = Rect { x: right_limit - 66.0, y: rr.y + (rr.h - 24.0) * 0.5, w: 66.0, h: 24.0 };
-                draw_button(cr, unpin_r, "Unpin", "JetBrainsMono Nerd Font Bold 8.5", (0x2a1d21, 1.0), if hovered(unpin_r) { (0xff6b7a, 1.0) } else { (0x593039, 1.0) }, (0xff6b7a, 1.0), 5.0);
+                let unpin_r = Rect { x: right_limit - 70.0, y: rr.y + (rr.h - 24.0) * 0.5, w: 70.0, h: 24.0 };
+                draw_button(cr, unpin_r, "Unpin", "Inter Bold 9", (0x2a1d21, 1.0), if hovered(unpin_r) { (0xff6b7a, 1.0) } else { (0x593039, 1.0) }, (0xff6b7a, 1.0), 5.0);
                 rhit.pin_btn = Some(unpin_r);
                 right_limit = unpin_r.x - 10.0;
             } else {
-                let del_r = Rect { x: right_limit - 64.0, y: rr.y + (rr.h - 24.0) * 0.5, w: 64.0, h: 24.0 };
-                let pin_r = Rect { x: del_r.x - 6.0 - 48.0, y: rr.y + (rr.h - 24.0) * 0.5, w: 48.0, h: 24.0 };
-                draw_button(cr, pin_r, "Pin", "JetBrainsMono Nerd Font Bold 8.5", (0x1e222a, 1.0), if hovered(pin_r) { (0x84fad8, 1.0) } else { (0x354156, 1.0) }, (0x84fad8, 1.0), 5.0);
-                draw_button(cr, del_r, "Delete", "JetBrainsMono Nerd Font Bold 8.5", (0x2a1d21, 1.0), if hovered(del_r) { (0xff6b7a, 1.0) } else { (0x593039, 1.0) }, (0xff6b7a, 1.0), 5.0);
+                let del_r = Rect { x: right_limit - 68.0, y: rr.y + (rr.h - 24.0) * 0.5, w: 68.0, h: 24.0 };
+                let pin_r = Rect { x: del_r.x - 6.0 - 52.0, y: rr.y + (rr.h - 24.0) * 0.5, w: 52.0, h: 24.0 };
+                draw_button(cr, pin_r, "Pin", "Inter Bold 9", (0x1e222a, 1.0), if hovered(pin_r) { (0x84fad8, 1.0) } else { (0x354156, 1.0) }, (0x84fad8, 1.0), 5.0);
+                draw_button(cr, del_r, "Delete", "Inter Bold 9", (0x2a1d21, 1.0), if hovered(del_r) { (0xff6b7a, 1.0) } else { (0x593039, 1.0) }, (0xff6b7a, 1.0), 5.0);
                 rhit.pin_btn = Some(pin_r);
                 rhit.del_btn = Some(del_r);
                 right_limit = pin_r.x - 10.0;
@@ -190,7 +190,7 @@ pub fn render(cr: &Context, st: &RenderState<'_>, thumbs: &mut ThumbCache) -> (R
         }
 
         let max_tw = (right_limit - left_x).max(60.0);
-        let ll = make_layout(cr, "JetBrainsMono Nerd Font 9.5", &entry.preview, Some(max_tw));
+        let ll = make_layout(cr, "Inter, Noto Sans, JetBrainsMono Nerd Font 10", &entry.preview, Some(max_tw));
         let (_, lh) = ll.pixel_size();
         cr.move_to(left_x, rr.y + (rr.h - lh as f64) * 0.5);
         rgba(cr, 0xe6ebf5, 1.0);
@@ -207,7 +207,7 @@ pub fn render(cr: &Context, st: &RenderState<'_>, thumbs: &mut ThumbCache) -> (R
     } else {
         "↑/↓ / Ctrl+J/K Select  ·  Ctrl+F/B Page  ·  Enter Copy  ·  Tab Manage  ·  Esc Close"
     };
-    let hl = make_layout(cr, "JetBrainsMono Nerd Font 8", hint_txt, Some(inner_w));
+    let hl = make_layout(cr, "Inter, Noto Sans 8.5", hint_txt, Some(inner_w));
     let (hw, _) = hl.pixel_size();
     cr.move_to(inner_x + (inner_w - hw as f64) * 0.5, y);
     rgba(cr, 0x8b93a7, 1.0);

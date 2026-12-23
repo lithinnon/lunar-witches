@@ -66,15 +66,15 @@ window {
 }
 .deck-title {
     color: #84fad8;
-    font-family: "JetBrainsMono Nerd Font", monospace;
-    font-size: 13px;
+    font-family: "Inter", "Noto Sans", sans-serif;
+    font-size: 13.5px;
     font-weight: 700;
     letter-spacing: 0.04em;
 }
 .deck-hint {
     color: #8b93a7;
-    font-family: "JetBrainsMono Nerd Font", monospace;
-    font-size: 11px;
+    font-family: "Inter", "Noto Sans", sans-serif;
+    font-size: 11.5px;
 }
 .tab-btn {
     background: #1e222a;
@@ -82,8 +82,8 @@ window {
     border: 1px solid #2c3545;
     border-radius: 7px;
     padding: 5px 12px;
-    font-family: "JetBrainsMono Nerd Font", monospace;
-    font-size: 12px;
+    font-family: "Inter", "Noto Sans", sans-serif;
+    font-size: 12.5px;
     font-weight: 600;
     min-height: 0;
 }
@@ -135,8 +135,8 @@ window {
 }
 .bind-desc {
     color: #e6ebf5;
-    font-family: "Noto Sans", sans-serif;
-    font-size: 12px;
+    font-family: "Inter", "Noto Sans", sans-serif;
+    font-size: 12.5px;
 }
 """
 

@@ -45,15 +45,15 @@ window {
 }
 .osd-title {
     color: #84fad8;
-    font-family: "JetBrainsMono Nerd Font", monospace;
-    font-size: 13px;
+    font-family: "Inter", "Noto Sans", sans-serif;
+    font-size: 13.5px;
     font-weight: 700;
     letter-spacing: 0.05em;
 }
 .osd-sub {
     color: #8b93a7;
-    font-family: "JetBrainsMono Nerd Font", monospace;
-    font-size: 11px;
+    font-family: "Inter", "Noto Sans", sans-serif;
+    font-size: 11.5px;
 }
 .mode-card {
     background: #1e222a;
@@ -84,20 +84,20 @@ window {
     color: #84fad8;
 }
 .mode-label {
-    font-family: "Noto Sans", sans-serif;
-    font-size: 13px;
+    font-family: "Inter", "Noto Sans", sans-serif;
+    font-size: 13.5px;
     font-weight: 700;
     color: #e6ebf5;
 }
 .mode-desc {
-    font-family: "JetBrainsMono Nerd Font", monospace;
-    font-size: 10px;
+    font-family: "Inter", "Noto Sans", sans-serif;
+    font-size: 10.5px;
     color: #8b93a7;
 }
 .mode-key {
     color: #5d677c;
-    font-family: "JetBrainsMono Nerd Font", monospace;
-    font-size: 10px;
+    font-family: "Inter", "Noto Sans", sans-serif;
+    font-size: 10.5px;
     margin-top: 2px;
 }
 """

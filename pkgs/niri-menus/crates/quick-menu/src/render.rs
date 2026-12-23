@@ -87,8 +87,8 @@ pub fn render(cr: &Context, st: &RenderState<'_>, icons: &mut IconCache) -> (Rec
 
     // Top bar: Quick / Apps tabs on left, Power buttons on right
     let tab_h = 28.0;
-    let tab_quick = Rect { x: inner_x, y, w: 66.0, h: tab_h };
-    let tab_apps = Rect { x: inner_x + 72.0, y, w: 62.0, h: tab_h };
+    let tab_quick = Rect { x: inner_x, y, w: 70.0, h: tab_h };
+    let tab_apps = Rect { x: inner_x + 76.0, y, w: 66.0, h: tab_h };
     hits.tab_quick = tab_quick;
     hits.tab_apps = tab_apps;
 
@@ -103,20 +103,20 @@ pub fn render(cr: &Context, st: &RenderState<'_>, icons: &mut IconCache) -> (Rec
         } else {
             ((0x1a1d24, 1.0), (0x2c3545, 1.0), (0x8b93a7, 1.0))
         };
-        draw_button(cr, rect, lbl, "JetBrainsMono Nerd Font Bold 9", bg, border, fg, 8.0);
+        draw_button(cr, rect, lbl, "Inter Bold 9.5", bg, border, fg, 8.0);
     }
 
-    let tab_hint = make_layout(cr, "JetBrainsMono Nerd Font 8", "Tab", None);
+    let tab_hint = make_layout(cr, "Inter 8.5", "Tab", None);
     let (_, th) = tab_hint.pixel_size();
-    cr.move_to(inner_x + 142.0, y + (tab_h - th as f64) * 0.5);
+    cr.move_to(inner_x + 150.0, y + (tab_h - th as f64) * 0.5);
     rgba(cr, 0x6c7487, 1.0);
     pangocairo::functions::show_layout(cr, &tab_hint);
 
     let pwr_h = 26.0;
     let pwr_y = y + 1.0;
-    let shutdown_w = 136.0;
-    let reboot_w = 114.0;
-    let logout_w = 122.0;
+    let shutdown_w = 148.0;
+    let reboot_w = 122.0;
+    let logout_w = 130.0;
     let gap = 6.0;
 
     let shutdown_r = Rect { x: inner_x + inner_w - shutdown_w, y: pwr_y, w: shutdown_w, h: pwr_h };
@@ -140,7 +140,7 @@ pub fn render(cr: &Context, st: &RenderState<'_>, icons: &mut IconCache) -> (Rec
             (0x59352b, 1.0)
         };
         let fg = if hov || is_shutdown { (0xff6b7a, 1.0) } else { (0xff9e64, 1.0) };
-        draw_button(cr, rect, lbl, "JetBrainsMono Nerd Font Bold 8", (0x24191d, 1.0), border, fg, 7.0);
+        draw_button(cr, rect, lbl, "Inter Bold 8.5", (0x24191d, 1.0), border, fg, 7.0);
     }
 
     y += 30.0 + 10.0;
@@ -154,7 +154,7 @@ pub fn render(cr: &Context, st: &RenderState<'_>, icons: &mut IconCache) -> (Rec
     cr.set_line_width(1.25);
     let _ = cr.stroke();
 
-    let prompt = make_layout(cr, "JetBrainsMono Nerd Font Bold 11", ">", None);
+    let prompt = make_layout(cr, "Inter Bold 11.5", ">", None);
     let (pw, ph) = prompt.pixel_size();
     cr.move_to(search_r.x + 12.0, search_r.y + (search_r.h - ph as f64) * 0.5);
     rgba(cr, 0x84fad8, 1.0);
@@ -190,13 +190,13 @@ pub fn render(cr: &Context, st: &RenderState<'_>, icons: &mut IconCache) -> (Rec
                     let _ = cr.fill();
                 }
 
-                let badge_r = Rect { x: rr.x + 10.0, y: rr.y + (rr.h - 20.0) * 0.5, w: 58.0, h: 20.0 };
+                let badge_r = Rect { x: rr.x + 10.0, y: rr.y + (rr.h - 20.0) * 0.5, w: 64.0, h: 20.0 };
                 let is_power = item.cat == "Power";
                 draw_button(
                     cr,
                     badge_r,
                     item.cat,
-                    "JetBrainsMono Nerd Font Bold 8",
+                    "Inter Bold 8.5",
                     (0x1e222a, 1.0),
                     if is_power { (0x5c3c29, 1.0) } else { (0x354156, 1.0) },
                     if is_power { (0xff9e64, 1.0) } else { (0x84fad8, 1.0) },
@@ -205,7 +205,7 @@ pub fn render(cr: &Context, st: &RenderState<'_>, icons: &mut IconCache) -> (Rec
 
                 let mut state_w = 0.0;
                 if !item.state.is_empty() {
-                    let sl = make_layout(cr, "JetBrainsMono Nerd Font Bold 9", &item.state, None);
+                    let sl = make_layout(cr, "Inter Bold 9.5", &item.state, None);
                     let (sw, sh) = sl.pixel_size();
                     state_w = sw as f64 + 16.0;
                     cr.move_to(rr.x + rr.w - 12.0 - sw as f64, rr.y + (rr.h - sh as f64) * 0.5);
@@ -215,7 +215,7 @@ pub fn render(cr: &Context, st: &RenderState<'_>, icons: &mut IconCache) -> (Rec
 
                 let lx = badge_r.x + badge_r.w + 12.0;
                 let max_lw = (rr.x + rr.w - 12.0 - state_w - lx).max(60.0);
-                let ll = make_layout(cr, "Noto Sans 10", item.label, Some(max_lw));
+                let ll = make_layout(cr, "Inter, Noto Sans 10.5", item.label, Some(max_lw));
                 let (_, lh) = ll.pixel_size();
                 cr.move_to(lx, rr.y + (rr.h - lh as f64) * 0.5);
                 rgba(cr, 0xe6ebf5, 1.0);
@@ -250,7 +250,7 @@ pub fn render(cr: &Context, st: &RenderState<'_>, icons: &mut IconCache) -> (Rec
                     rgba(cr, 0x2c3545, 0.8);
                     let _ = cr.fill();
                     let initial = app.name.chars().next().unwrap_or('?').to_uppercase().to_string();
-                    let fl = make_layout(cr, "JetBrainsMono Nerd Font Bold 10", &initial, None);
+                    let fl = make_layout(cr, "Inter Bold 10.5", &initial, None);
                     let (fw, fh) = fl.pixel_size();
                     cr.move_to(ix + (28.0 - fw as f64) * 0.5, iy + (28.0 - fh as f64) * 0.5);
                     rgba(cr, 0x84fad8, 1.0);
@@ -260,15 +260,15 @@ pub fn render(cr: &Context, st: &RenderState<'_>, icons: &mut IconCache) -> (Rec
                 let tx = ix + 28.0 + 12.0;
                 let max_tw = (rr.x + rr.w - 12.0 - tx).max(80.0);
                 if app.sub.is_empty() {
-                    let nl = make_layout(cr, "Noto Sans SemiBold 10", &app.name, Some(max_tw));
+                    let nl = make_layout(cr, "Inter SemiBold, Noto Sans SemiBold 10.5", &app.name, Some(max_tw));
                     let (_, nh) = nl.pixel_size();
                     cr.move_to(tx, rr.y + (rr.h - nh as f64) * 0.5);
                     rgba(cr, 0xe6ebf5, 1.0);
                     pangocairo::functions::show_layout(cr, &nl);
                 } else {
-                    let nl = make_layout(cr, "Noto Sans SemiBold 10", &app.name, Some(max_tw));
+                    let nl = make_layout(cr, "Inter SemiBold, Noto Sans SemiBold 10.5", &app.name, Some(max_tw));
                     let (_, nh) = nl.pixel_size();
-                    let dl = make_layout(cr, "Noto Sans 8.5", &app.sub, Some(max_tw));
+                    let dl = make_layout(cr, "Inter, Noto Sans 9", &app.sub, Some(max_tw));
                     let (_, dh) = dl.pixel_size();
                     let total_h = (nh + dh) as f64 + 1.0;
                     let top_y = rr.y + (rr.h - total_h) * 0.5;
@@ -288,23 +288,23 @@ pub fn render(cr: &Context, st: &RenderState<'_>, icons: &mut IconCache) -> (Rec
     if let Some(clabel) = st.confirm_label {
         y += 8.0;
         let bar = Rect { x: inner_x, y, w: inner_w, h: 32.0 };
-        let ml = make_layout(cr, "Noto Sans Bold 10", &format!("Confirm {clabel}?"), None);
+        let ml = make_layout(cr, "Inter Bold 10.5", &format!("Confirm {clabel}?"), None);
         let (_, mh) = ml.pixel_size();
         cr.move_to(bar.x + 4.0, bar.y + (bar.h - mh as f64) * 0.5);
         rgba(cr, 0xff9e64, 1.0);
         pangocairo::functions::show_layout(cr, &ml);
 
-        let yes_r = Rect { x: bar.x + bar.w - 58.0, y: bar.y + 3.0, w: 58.0, h: 26.0 };
-        let cancel_r = Rect { x: yes_r.x - 8.0 - 72.0, y: bar.y + 3.0, w: 72.0, h: 26.0 };
+        let yes_r = Rect { x: bar.x + bar.w - 62.0, y: bar.y + 3.0, w: 62.0, h: 26.0 };
+        let cancel_r = Rect { x: yes_r.x - 8.0 - 76.0, y: bar.y + 3.0, w: 76.0, h: 26.0 };
         hits.confirm_cancel = Some(cancel_r);
         hits.confirm_yes = Some(yes_r);
 
-        draw_button(cr, cancel_r, "Cancel", "JetBrainsMono Nerd Font 9", (0x1e222a, 1.0), (0x354156, 1.0), (0xe6ebf5, 1.0), 6.0);
+        draw_button(cr, cancel_r, "Cancel", "Inter 9.5", (0x1e222a, 1.0), (0x354156, 1.0), (0xe6ebf5, 1.0), 6.0);
         draw_button(
             cr,
             yes_r,
             "Yes",
-            "JetBrainsMono Nerd Font Bold 9",
+            "Inter Bold 9.5",
             if hovered(yes_r) { (0x3b2228, 1.0) } else { (0x2a1d21, 1.0) },
             if hovered(yes_r) { (0xff6b7a, 1.0) } else { (0x593039, 1.0) },
             (0xff6b7a, 1.0),
@@ -328,7 +328,7 @@ pub fn render(cr: &Context, st: &RenderState<'_>, icons: &mut IconCache) -> (Rec
     } else {
         "Tab Apps  ·  Alt+L/R/P Power  ·  ↑/↓ / Ctrl+J/K Select  ·  Ctrl+F/B Page  ·  Enter Run  ·  Esc Close".to_string()
     };
-    let hl = make_layout(cr, "JetBrainsMono Nerd Font 8", &hint_txt, Some(inner_w));
+    let hl = make_layout(cr, "Inter, Noto Sans 8.5", &hint_txt, Some(inner_w));
     let (hw, _) = hl.pixel_size();
     cr.move_to(inner_x + (inner_w - hw as f64) * 0.5, y);
     rgba(cr, 0x8b93a7, 1.0);

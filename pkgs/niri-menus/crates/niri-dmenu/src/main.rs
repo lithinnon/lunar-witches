@@ -179,7 +179,7 @@ impl App {
                 cr.set_line_width(1.25);
                 let _ = cr.stroke();
 
-                let pl = make_layout(cr, "JetBrainsMono Nerd Font Bold 10", &self.prompt, None);
+                let pl = make_layout(cr, "Inter Bold, Noto Sans Bold 10.5", &self.prompt, None);
                 let (pw, ph) = pl.pixel_size();
                 cr.move_to(search_r.x + 12.0, search_r.y + (search_r.h - ph as f64) * 0.5);
                 rgba(cr, 0x84fad8, 1.0);
@@ -207,7 +207,7 @@ impl App {
                         rgba(cr, 0x1e222a, 0.75);
                         let _ = cr.fill();
                     }
-                    let ll = make_layout(cr, "Noto Sans 10", entry, Some(inner_w - 20.0));
+                    let ll = make_layout(cr, "Inter, Noto Sans 10.5", entry, Some(inner_w - 20.0));
                     let (_, lh) = ll.pixel_size();
                     cr.move_to(rr.x + 10.0, rr.y + (rr.h - lh as f64) * 0.5);
                     rgba(cr, if vis_idx == self.selected { 0xffffff } else { 0xe6ebf5 }, 1.0);
@@ -216,7 +216,7 @@ impl App {
                 }
 
                 y += list_h + 10.0;
-                let hl = make_layout(cr, "JetBrainsMono Nerd Font 8", "↑/↓ Select  ·  Enter Confirm  ·  Esc Cancel", Some(inner_w));
+                let hl = make_layout(cr, "Inter, Noto Sans 8.5", "↑/↓ Select  ·  Enter Confirm  ·  Esc Cancel", Some(inner_w));
                 let (hw, _) = hl.pixel_size();
                 cr.move_to(inner_x + (inner_w - hw as f64) * 0.5, y);
                 rgba(cr, 0x8b93a7, 1.0);

@@ -32,15 +32,15 @@ window {
 }
 .toast-tag {
     color: #84fad8;
-    font-family: "JetBrainsMono Nerd Font", monospace;
-    font-size: 11px;
+    font-family: "Inter", "Noto Sans", sans-serif;
+    font-size: 11.5px;
     font-weight: 700;
     letter-spacing: 0.05em;
 }
 .toast-sub {
     color: #8b93a7;
-    font-family: "Noto Sans", sans-serif;
-    font-size: 11px;
+    font-family: "Inter", "Noto Sans", sans-serif;
+    font-size: 11.5px;
 }
 .keycap {
     background: #1e222a;
@@ -61,8 +61,8 @@ window {
 }
 .hint-label {
     color: #e6ebf5;
-    font-family: "Noto Sans", sans-serif;
-    font-size: 12px;
+    font-family: "Inter", "Noto Sans", sans-serif;
+    font-size: 12.5px;
     margin-left: 6px;
 }
 """

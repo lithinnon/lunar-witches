@@ -45,11 +45,11 @@ pub struct RenderState<'a> {
 
 fn chip_font(entry: &SymbolEntry) -> &'static str {
     if entry.is_latex {
-        "JetBrainsMono Nerd Font 9"
+        "JetBrainsMono Nerd Font 9.5"
     } else if entry.is_kaomoji || entry.glyph.chars().count() > 2 {
-        "JetBrainsMono Nerd Font 10"
+        "JetBrainsMono Nerd Font 10.5"
     } else {
-        "Noto Color Emoji, JetBrainsMono Nerd Font 13.5"
+        "Noto Color Emoji, JetBrainsMono Nerd Font 14"
     }
 }
 
@@ -124,7 +124,7 @@ pub fn render(cr: &Context, st: &RenderState<'_>) -> (Rect, HitRegions) {
     let mut tx = inner_x;
     for (i, (name, _)) in TABS.iter().enumerate() {
         let lbl = format!("{} {name}", i + 1);
-        let tl = make_layout(cr, "JetBrainsMono Nerd Font Bold 8.5", &lbl, None);
+        let tl = make_layout(cr, "Inter Bold 9", &lbl, None);
         let (tw, _) = tl.pixel_size();
         let rect = Rect { x: tx, y, w: tw as f64 + 20.0, h: 28.0 };
         let active = i == st.tab_idx;
@@ -135,7 +135,7 @@ pub fn render(cr: &Context, st: &RenderState<'_>) -> (Rect, HitRegions) {
         } else {
             ((0x1e222a, 1.0), (0x2c3545, 1.0), (0x8b93a7, 1.0))
         };
-        draw_button(cr, rect, &lbl, "JetBrainsMono Nerd Font Bold 8.5", bg, border, fg, 7.0);
+        draw_button(cr, rect, &lbl, "Inter Bold 9", bg, border, fg, 7.0);
         hits.tabs.push((i, rect));
         tx += rect.w + 6.0;
     }
@@ -224,11 +224,11 @@ pub fn render(cr: &Context, st: &RenderState<'_>) -> (Rect, HitRegions) {
         }
 
         let (g_font, g_col, g_w) = if item.is_latex {
-            ("JetBrainsMono Nerd Font 9.5", 0x84fad8, 154.0)
+            ("JetBrainsMono Nerd Font 10", 0x84fad8, 154.0)
         } else if item.is_kaomoji || item.glyph.chars().count() > 2 {
-            ("JetBrainsMono Nerd Font 10", 0xe6ebf5, 130.0)
+            ("JetBrainsMono Nerd Font 10.5", 0xe6ebf5, 130.0)
         } else {
-            ("Noto Color Emoji, JetBrainsMono Nerd Font 13.5", 0xe6ebf5, 38.0)
+            ("Noto Color Emoji, JetBrainsMono Nerd Font 14", 0xe6ebf5, 38.0)
         };
 
         let gl = make_layout(cr, g_font, &item.glyph, Some(g_w));
@@ -239,7 +239,7 @@ pub fn render(cr: &Context, st: &RenderState<'_>) -> (Rect, HitRegions) {
 
         let dx = rr.x + 10.0 + g_w + 10.0;
         let max_dw = (rr.x + rr.w - 10.0 - dx).max(60.0);
-        let dl = make_layout(cr, "Noto Sans 9.5", &item.desc, Some(max_dw));
+        let dl = make_layout(cr, "Inter, Noto Sans 10", &item.desc, Some(max_dw));
         let (_, dh) = dl.pixel_size();
         cr.move_to(dx, rr.y + (rr.h - dh as f64) * 0.5);
         rgba(cr, 0xc5ccd9, 1.0);
@@ -257,7 +257,7 @@ pub fn render(cr: &Context, st: &RenderState<'_>) -> (Rect, HitRegions) {
         "Tab / Alt+1–{} Group  ·  Arrows / Ctrl+HJKL Select  ·  Enter Insert  ·  Alt+c Copy  ·  Esc Close  ·  {count}",
         TABS.len()
     );
-    let hl = make_layout(cr, "JetBrainsMono Nerd Font 8", &hint_txt, Some(inner_w));
+    let hl = make_layout(cr, "Inter, Noto Sans 8.5", &hint_txt, Some(inner_w));
     let (hw, _) = hl.pixel_size();
     cr.move_to(inner_x + (inner_w - hw as f64) * 0.5, y);
     rgba(cr, 0x8b93a7, 1.0);

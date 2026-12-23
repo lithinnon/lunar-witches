@@ -87,13 +87,13 @@ case "$cmd" in
       read -r _pid until_epoch _token _label < "$state_file"
       if [ "$until_epoch" -gt 0 ] 2>/dev/null; then
         until_hm="$(date -d "@$until_epoch" +%H:%M)"
-        printf '{"text":"AWAKE ->%s","tooltip":"Keep Awake until %s · Click: off · Right-click: menu","class":"awake"}\n' "$until_hm" "$until_hm"
+        printf '{"text":"󰖨 %s","tooltip":"Keep Awake until %s · Click: off · Right-click: menu","class":"awake"}\n' "$until_hm" "$until_hm"
       else
-        printf '{"text":"AWAKE","tooltip":"Keep Awake (indefinite) · Click: off · Right-click: menu","class":"awake"}\n'
+        printf '{"text":"󰖨","tooltip":"Keep Awake (indefinite) · Click: off · Right-click: menu","class":"awake"}\n'
       fi
     else
       rm -f "$state_file"
-      printf '{"text":"IDLE","tooltip":"Normal idle (5m lock / 10m off) · Click: keep awake · Right-click: menu","class":"idle"}\n'
+      printf '{"text":"󰖔","tooltip":"Normal idle (5m lock / 10m off) · Click: keep awake · Right-click: menu","class":"idle"}\n'
     fi
     ;;
   on)

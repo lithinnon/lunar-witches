@@ -388,9 +388,7 @@ lib.mkIf enabled {
       "pulseaudio"
       "network"
       "bluetooth"
-      "battery"
-      "custom/idle"
-      "custom/display"
+      "group/battery-idle"
       "custom/service-deck"
       "custom/hotkeys"
       "custom/quick-menu"
@@ -432,6 +430,13 @@ lib.mkIf enabled {
       format-off = "BT OFF";
       on-click = "blueman-manager";
     };
+    "group/battery-idle" = {
+      orientation = "horizontal";
+      modules = [
+        "custom/idle"
+        "battery"
+      ];
+    };
     battery = {
       states = {
         warning = 30;
@@ -449,11 +454,6 @@ lib.mkIf enabled {
       signal = 8;
       on-click = "idle-ctl toggle";
       on-click-right = "idle-ctl menu";
-    };
-    "custom/display" = {
-      format = "DISP";
-      tooltip = "Display mode OSD (Mod+P)";
-      on-click = "niri-display-osd";
     };
     "custom/service-deck" = {
       format = "DECK";
