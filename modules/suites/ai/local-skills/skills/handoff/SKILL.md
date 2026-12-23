@@ -21,8 +21,9 @@ Write or update a concise handoff document so a fresh agent can immediately act 
 
 - If the user gives an ID (e.g. `resume a7f3`): glob `*-a7f3-*.md` in `.state/handoffs/` (if in a git repo) and `${XDG_STATE_HOME:-~/.local/state}/agent-handoffs/`.
 - If the user says `read handoff` / `resume handoff` with no ID:
-  - Inside a git repo: check `.state/handoffs/` (newest file; list choices if multiple).
-  - Outside a git repo: grep `^- \*\*CWD:\*\* <current cwd>` in `${XDG_STATE_HOME:-~/.local/state}/agent-handoffs/` (newest match; list choices if multiple).
+  - Inside a git repo: check `.state/handoffs/`.
+  - Outside a git repo: grep `^- \*\*CWD:\*\* <current cwd>` in `${XDG_STATE_HOME:-~/.local/state}/agent-handoffs/`.
+  - Always read the **newest** matching handoff and continue immediately in the same turn. If multiple matches exist, note in one line that you picked the latest (`<id>`), list the other matching IDs (plus a quick `ls -1t` command to list handoffs), and do **not** stall waiting for confirmation.
 
 ## Rules
 
