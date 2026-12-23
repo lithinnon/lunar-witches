@@ -20,6 +20,19 @@
             makeWrapper "${pkg}/bin/${binName}" "$out/bin/${binName}" \
               --set SSH_TTY /dev/null \
               ${extraArgs}
+
+            if [ -d "$out/share/applications" ]; then
+              for desktop in "$out/share/applications/"*.desktop; do
+                [ -e "$desktop" ] || continue
+                if grep -q "^Exec=.*${binName}" "$desktop"; then
+                  real="$(readlink -f "$desktop")"
+                  rm "$desktop"
+                  cp "$real" "$desktop"
+                  chmod u+w "$desktop"
+                  sed -i "s|^Exec=.*${binName}|Exec=$out/bin/${binName}|" "$desktop"
+                fi
+              done
+            fi
           '';
         };
 
