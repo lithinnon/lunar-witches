@@ -19,7 +19,7 @@ lunar-witches/
 │   ├── suites/     # Software suites (niri, apps, gaming, ai, development)
 │   └── users/      # Declarative Home Manager user profiles
 ├── pkgs/           # In-tree derivations (mem-ttm, asus-power-sync)
-├── shells/         # Flake devShells (default)
+├── shells/         # Flake devShells (default) & maintenance apps (update, update-pkgs)
 ├── spirit-world/   # (Private submodule) Encrypted SOPS secrets, overlays & credentials
 └── retrospects/    # (Worktree branch) Indexed knowledge base (ADRs, manuals, proofs)
 ```
@@ -30,7 +30,7 @@ lunar-witches/
 
 ## 2. Development Shells
 
-- `nix develop`: Core Flake hacking (`nixd`, `nixfmt`).
+- `nix develop`: Core Flake hacking (`nixd`, `nixfmt`, `update-pkgs`).
 
 ROCm comes from [therock-nixos](https://github.com/lithinnon/therock-nixos), the system's only ROCm: the system has its diagnostics (`rocminfo`, `amd-smi`), and GPU projects link it in their own flake:
 
@@ -43,11 +43,13 @@ ROCm comes from [therock-nixos](https://github.com/lithinnon/therock-nixos), the
 ## 3. Daily Operations
 
 ```bash
-nix fmt                                                                             # Format syntax
-nh os build /home/nnon/lunar-witches --dry                                          # Dry evaluation
-nh os build /home/nnon/lunar-witches                                                # Build generation
-nh os switch /home/nnon/lunar-witches                                               # Activate generation
-nh clean all --keep 3                                                               # Prune old generations
+nix fmt                              # Format syntax
+nix run .#update                     # Update flake inputs + pinned pkgs/
+nix run .#update-pkgs -- --check     # Check pinned pkgs/ for updates (dry-run)
+nh os build . --dry                  # Dry evaluation
+nh os build .                        # Build generation
+nh os switch .                       # Activate generation
+nh clean all --keep 3                # Prune old generations
 ```
 
 ---

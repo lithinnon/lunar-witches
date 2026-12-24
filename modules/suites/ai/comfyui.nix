@@ -23,7 +23,7 @@
         owner = "Comfy-Org";
         repo = "ComfyUI";
         tag = "v${cfg.version}";
-        hash = "sha256-8ew1wqgDIgqUXKUAXRQ5+FZHdwvknhh82QBsMzGhPOM=";
+        hash = "sha256-gZmw9PeNw3ciwHGnoBujQWaExzGykNFVaAlV6dIWyY4=";
       };
 
       comfyPythonOverlay =
@@ -107,7 +107,7 @@
 
         version = lib.mkOption {
           type = lib.types.str;
-          default = "0.49.0";
+          default = "0.50.0";
           description = "Pinned Comfy-Org/ComfyUI release version.";
         };
 

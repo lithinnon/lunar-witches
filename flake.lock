@@ -29,11 +29,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797976109,
-        "narHash": "sha256-c9wbGQVuBmhgDn5kNqfI1twhqBwUs5ev1GxDcYwiY0E=",
+        "lastModified": 1798062494,
+        "narHash": "sha256-xpeKdbrfFrchxZMcsqEy07MUxSKlP90p0diof3HTXLU=",
         "owner": "Hy4ri",
         "repo": "antigravity-flake",
-        "rev": "9f8c722b8a1996e80404fdff64d601f3da233461",
+        "rev": "8337802a0fba1da4d922380663ce1f899581ad00",
         "type": "github"
       },
       "original": {
@@ -49,11 +49,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797957834,
-        "narHash": "sha256-7g5N/5KOr8dbTq9V8yJ2byix9ntUQJMKPEq1YZC/ryM=",
+        "lastModified": 1798073469,
+        "narHash": "sha256-25QTBM2+7wy/votJDNK9chaeb6M3FL5LKqeUYFmlKRY=",
         "owner": "Wyze3306",
         "repo": "BedrockOnLinux",
-        "rev": "07f5c3c2d6e12cdb6a648d671894be0d3a3f6cbb",
+        "rev": "dd27e1da7affd0d580ccceadde9916c44371ca71",
         "type": "github"
       },
       "original": {
@@ -74,11 +74,11 @@
         "rust-overlay": "rust-overlay_2"
       },
       "locked": {
-        "lastModified": 1797789801,
-        "narHash": "sha256-IAio6ZctCIXkBF1UOftPPNoJpA0IKOTpP9bTRpo5zto=",
+        "lastModified": 1798048366,
+        "narHash": "sha256-dGlDIJiJZTvetj0fDOligbjW5ApC0OcQefs9636oXo8=",
         "ref": "refs/heads/main",
-        "rev": "8b5ddfd946af4eb4dca21d583f339660a2eb5e23",
-        "revCount": 262,
+        "rev": "c80030d53946f17fa78511da3a09ce7967961b5c",
+        "revCount": 271,
         "type": "git",
         "url": "https://codeberg.org/wvhulle/bootvine"
       },
@@ -113,11 +113,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1797988161,
-        "narHash": "sha256-gUv4jDLKlAoKwCUa1qnvt7SaewZrOeFo9PQJ19S/q9I=",
+        "lastModified": 1798055289,
+        "narHash": "sha256-ENcQ22dtpr6s6vE/osQKPYX+6T01S3nnVhlVExdodNI=",
         "owner": "chaotic-cx",
         "repo": "nyx",
-        "rev": "75256c962a257cee4fc70a2bec72038f21b275d9",
+        "rev": "dc8f158e0b46a039f5dbcd3d4395ed69ceaef1b0",
         "type": "github"
       },
       "original": {
@@ -323,11 +323,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797947730,
-        "narHash": "sha256-k43TF/UcOVGea9bDjoanhevvhwjc2xe+JACCdN8cMys=",
+        "lastModified": 1798081427,
+        "narHash": "sha256-jG8yArUAT/y+3AZhlIkb5jQvKiLwk5zS7Osvq5U5FvY=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "2bceff1495c3d01fd16f646361c7916b4c1a577c",
+        "rev": "46141248e1f027240150fe3c140c25ec66523efa",
         "type": "github"
       },
       "original": {
@@ -508,11 +508,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797920007,
-        "narHash": "sha256-6kSWzBMio+YeVFQ3GeOQI8H3exZwCDNlXsbXofvH86Y=",
+        "lastModified": 1798004312,
+        "narHash": "sha256-14XMHI0AMIwbjUWfMGXQaMc+CyQaM0bYI0OCvogiOhQ=",
         "owner": "nix-community",
         "repo": "nix-vscode-extensions",
-        "rev": "1ef3badaf897c0379b9e1850b981aeb619e5e105",
+        "rev": "070e60a20d878be786dcc091dc2bfe6b8aaa3deb",
         "type": "github"
       },
       "original": {

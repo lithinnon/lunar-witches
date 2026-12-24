@@ -33,8 +33,8 @@
   libtracefs,
   libxml2_13,
   patchelf,
-  version ? "2026-10-02-1872",
-  hash ? "sha256-FJZH18yvBPYzBlYIlp9MRCUOFeXth0RZeax4zsP58C0=",
+  version ? "2026-12-15-8",
+  hash ? "sha256-ulzmwZ/C8TeMtupnIosDWr/ziGp+j9HpHaWYZSCooyo=",
 }:
 
 let
