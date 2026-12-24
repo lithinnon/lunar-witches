@@ -19,7 +19,7 @@ Write or update a concise handoff document so a fresh agent can immediately act 
 
 ## Resuming
 
-- **Automatic check on non-trivial tasks:** Check only handoffs scoped to the current workspace (`.state/handoffs/` inside git; grep `^- \*\*CWD:\*\* <current cwd>$` in `${XDG_STATE_HOME:-~/.local/state}/agent-handoffs/` outside git — never pull in handoffs from other projects). Read the **newest** matching handoff as situational context (open older ones only if relevant) and judge whether its content relates to the current workflow: apply relevant context/constraints, ignore it if unrelated, and do **not** execute its `Next Steps` unless relevant to the request or explicitly asked to resume.
+- **Automatic turn-1 check (when using tools):** On turn 1 of any conversation that uses tools (skip only pure chat replies needing no tools), check only handoffs scoped to the current workspace (`.state/handoffs/` inside git; grep `^- \*\*CWD:\*\* <current cwd>$` in `${XDG_STATE_HOME:-~/.local/state}/agent-handoffs/` outside git — never pull in handoffs from other projects). Always read the **newest** matching handoff in full before judging relevance (never skip based on filename alone; open older ones only if relevant). Apply relevant context/constraints, ignore it if unrelated, and do **not** execute its `Next Steps` unless relevant to the request or explicitly asked to resume.
 - If the user gives an ID (e.g. `resume a7f3`): glob `*-a7f3-*.md` in `.state/handoffs/` (if in a git repo) and `${XDG_STATE_HOME:-~/.local/state}/agent-handoffs/`.
 - If the user says `read handoff` / `resume handoff` with no ID:
   - Inside a git repo: check `.state/handoffs/`.
