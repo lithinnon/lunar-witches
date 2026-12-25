@@ -165,6 +165,29 @@
                 };
               };
             };
+
+            "creative/g4-styletune-qk-heretic-26b-a4b" = {
+              target = "Gemma-4-26B-A4B-StyleTune-QK-Heretic-Loom-SWA32K";
+              modelPath = "g4-styletune-qk-heretic-26b-a4b-loom-swa32k";
+              preset = "chat";
+              device = "amdgpu";
+              memoryBytes = 21000000000;
+              extraFlags = [
+                "--weight_slab_bytes=256mib"
+                "--state_slab_bytes=32mib"
+              ];
+              group = "generative";
+              ttl = 1200;
+              filters = {
+                # Keep `reasoning_effort` ("none" / "high") so clients can toggle Thinking ON/OFF;
+                # only strip OpenRouter's `reasoning` object which loom-serve rejects as unknown.
+                stripParams = "reasoning";
+                setParams = {
+                  min_p = 0.05;
+                  top_k = 64;
+                };
+              };
+            };
           };
         };
       };
