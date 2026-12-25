@@ -1,8 +1,8 @@
 # Open Verification & Cleanup (`lunar-qualia`)
 
-- **Updated:** 2026-12-23
+- **Updated:** 2026-12-25
 - **Scope:** project
-- **Tags:** s2idle, sleep, suspend, EBUSY, mmc0, vrr, edp, keepassxc, nmh, btrfs, impermanence, snapshots
+- **Tags:** s2idle, sleep, suspend, EBUSY, mmc0, vrr, edp, btrfs, impermanence, snapshots
 
 Standing multi-week verification and burn-in cleanup items (graduated out of ephemeral session handoffs):
 
@@ -14,7 +14,6 @@ Standing multi-week verification and burn-in cleanup items (graduated out of eph
   - T21: fresh boot with `Automatic` on `eDP-1` before sleep (check RCG, sleeps, game).
   - T22: `drm.debug=0x2` + KWin CSV.
   - **Constraint:** Never toggle VRR after sleep.
-- **KeePassXC Step D cleanup:**
-  - Complete Step D cleanup and uncheck KeePassXC startup NMH overwrite (Gen 268 live).
 - **Impermanence Stage-B burn-in:**
-  - Prune Btrfs safety snapshots (`@pre_impermanence`, `@home_pre_stage_a`, `@home_pre_impermanence`) after 7–14 days of Stage-B burn-in.
+  - Stage-A (`@pre_impermanence`, `@home_pre_stage_a`) created `2026-12-20 22:17 +0700`; Stage-B (`@home_pre_impermanence`, Gen 513, `8507472`) went live **`2026-12-21`** (`12:11` subvol creation / `12:32` Gen 513 switch).
+  - Prune Btrfs safety snapshots (`@pre_impermanence`, `@home_pre_stage_a`, `@home_pre_impermanence`) after 7–14 days of Stage-B burn-in: **`2026-12-28` – `2027-01-04`**.
