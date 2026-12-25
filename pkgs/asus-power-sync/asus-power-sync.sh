@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# asus-power-sync: Unified ASUS laptop hardware state coordinator (Panel Overdrive & SD Card Reader PCIe PM)
+# asus-power-sync: Unified ASUS laptop power state coordinator
+# Coordinates power-profiles-daemon (power-saver on battery, performance on AC),
+# ASUS LCD panel overdrive (panel_od), and Realtek SD card reader/card runtime PM.
 set -euo pipefail
 
 check_ac() {
@@ -30,8 +32,27 @@ safe_write() {
 
 ASUS_WMI_DIR="/sys/devices/platform/asus-nb-wmi"
 PANEL_OD="$ASUS_WMI_DIR/panel_od"
+STATE_FILE="/run/asus-power-sync.state"
 
-apply_state() {
+sync_power_profile() {
+    local state="$1"
+    if ! command -v powerprofilesctl >/dev/null 2>&1; then
+        return 0
+    fi
+    local target
+    case "$state" in
+        battery) target="power-saver" ;;
+        ac) target="performance" ;;
+        *) return 0 ;;
+    esac
+    local current
+    current="$(powerprofilesctl get 2>/dev/null || echo "")"
+    if [ "$current" != "$target" ]; then
+        powerprofilesctl set "$target" 2>/dev/null || true
+    fi
+}
+
+apply_hardware_state() {
     local state="$1"
     case "$state" in
         battery)
@@ -70,30 +91,60 @@ apply_state() {
     esac
 }
 
+record_state() {
+    local state="$1"
+    if [ -w "$(dirname "$STATE_FILE")" ]; then
+        printf '%s\n' "$state" > "$STATE_FILE" 2>/dev/null || true
+    fi
+}
+
+apply_state() {
+    local state="$1"
+    local force_profile="${2:-0}"
+
+    apply_hardware_state "$state"
+
+    local prev_state=""
+    if [ -r "$STATE_FILE" ]; then
+        prev_state="$(cat "$STATE_FILE" 2>/dev/null || echo "")"
+    fi
+
+    # Sync PPD profile on boot (no state file yet), real AC <-> battery transitions, or explicit calls.
+    # Preserve manual user profile toggles across unrelated udev events (e.g. USB-C peripherals, MMC add).
+    if [ "$force_profile" -eq 1 ] || [ "$state" != "$prev_state" ]; then
+        sync_power_profile "$state"
+        record_state "$state"
+    fi
+}
+
 TARGET_STATE="${1:-auto}"
 
 case "$TARGET_STATE" in
     auto)
         if check_ac; then
-            apply_state "ac"
+            apply_state "ac" 0
         else
-            apply_state "battery"
+            apply_state "battery" 0
         fi
         ;;
     battery|bat|discharge)
-        apply_state "battery"
+        apply_state "battery" 1
         ;;
     ac|plugged|performance)
         # Failsafe: Never force AC state if physically running on battery
         if ! check_ac; then
-            apply_state "battery"
+            apply_state "battery" 1
         else
-            apply_state "ac"
+            apply_state "ac" 1
         fi
         ;;
     status)
         echo "=== ASUS Hardware Power State ==="
         echo "AC Connected: $(check_ac && echo 'YES' || echo 'NO')"
+        echo "Tracked Power State: $(cat "$STATE_FILE" 2>/dev/null || echo 'uninitialized')"
+        if command -v powerprofilesctl >/dev/null 2>&1; then
+            echo "Power Profile (PPD): $(powerprofilesctl get 2>/dev/null || echo 'unavailable')"
+        fi
         if [ -d "$ASUS_WMI_DIR" ]; then
             echo "ASUS Panel Overdrive: $(cat "$PANEL_OD" 2>/dev/null || echo 'unsupported')"
             echo "ASUS Thermal Policy: $(cat "$ASUS_WMI_DIR/throttle_thermal_policy" 2>/dev/null || echo 'unsupported')"
@@ -101,6 +152,7 @@ case "$TARGET_STATE" in
             echo "ASUS Platform: Not detected"
         fi
         echo "ACPI Platform Profile: $(cat /sys/firmware/acpi/platform_profile 2>/dev/null || echo 'unsupported')"
+        echo "CPU EPP: $(cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference 2>/dev/null || echo 'unsupported')"
         for ctrl in /sys/bus/pci/drivers/rtsx_pci/*/power/control; do
             if [ -f "$ctrl" ]; then
                 dev_dir="$(dirname "$(dirname "$ctrl")")"

@@ -158,10 +158,8 @@ pub fn run_quick_action(action: &QuickAction) {
         }
         QuickAction::CyclePowerProfile => {
             let nxt = match power_profile().as_str() {
-                "power-saver" => "balanced",
-                "balanced" => "performance",
-                "performance" => "power-saver",
-                _ => "balanced",
+                "power-saver" => "performance",
+                _ => "power-saver",
             };
             let _ = Command::new("powerprofilesctl").args(["set", nxt]).status();
             notify("Power Profile", nxt);
@@ -237,7 +235,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
         QuickEntry {
             cat: "Toggle",
             label: "Power Profile",
-            keywords: "performance balanced saver battery turbo",
+            keywords: "performance saver power battery turbo quiet",
             state: get("pwr"),
             action: QuickAction::CyclePowerProfile,
             keep_open: true,
