@@ -185,7 +185,7 @@ impl App {
             self.exit = true;
             return;
         }
-        if !svc.is_installed {
+        if !svc.is_installed && !(action == "stop" && svc.is_active) {
             self.banner = Some((format!("{} is not installed", svc.display_name()), true));
             self.dirty = true;
             return;

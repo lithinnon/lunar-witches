@@ -154,6 +154,9 @@
                 "local-fs.target"
                 "systemd-tmpfiles-setup.service"
               ];
+              before = [
+                "linger-users.service"
+              ];
             };
 
         # System + Stage B User state allowlist.
@@ -164,6 +167,7 @@
 
           directories = [
             "/var/lib/nixos"
+            "/var/lib/service-deck"
             {
               directory = "/var/lib/private";
               mode = "0700";
@@ -321,6 +325,7 @@
               ".local/share/direnv"
               ".config/sqlitebrowser"
               ".local/state/home-manager"
+              ".local/state/service-deck"
               ".local/state/nvim"
               ".local/state/rom"
               ".local/share/ct-learning"

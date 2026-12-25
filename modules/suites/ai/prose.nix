@@ -118,9 +118,6 @@
                   }:${pkgs.sillytavern}/lib/node_modules/sillytavern/public/scripts/extensions/third-party"
                 ];
               };
-              Install = {
-                WantedBy = [ "default.target" ];
-              };
             };
           }
         ];

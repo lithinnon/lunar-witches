@@ -313,7 +313,7 @@ pub fn render(cr: &Context, st: &RenderState<'_>) -> (Rect, HitRegions) {
             None
         };
 
-        let toggle_btn = if svc.is_installed {
+        let toggle_btn = if svc.is_installed || svc.is_active {
             let r = Rect { x: rx - 62.0, y: btn_y, w: 62.0, h: btn_h };
             if svc.is_active {
                 draw_button(

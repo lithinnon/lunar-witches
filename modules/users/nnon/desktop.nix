@@ -231,6 +231,7 @@
             id = "syncthing.service";
             name = "Syncthing File Sync";
             scope = "system";
+            autostart = true;
           }
         ];
       }
@@ -240,29 +241,40 @@
         icon = "applications-science";
         services = [
           {
+            id = "antigravity-cli-daemon.service";
+            name = "Antigravity Remote";
+            scope = "user";
+            autostart = true;
+          }
+          {
             id = "sillytavern.service";
             name = "SillyTavern";
             scope = "user";
+            autostart = false;
           }
           {
             id = "llama-swap.service";
             name = "llama-swap";
             scope = "user";
+            autostart = false;
           }
           {
             id = "open-webui.service";
             name = "Open WebUI";
             scope = "system";
+            autostart = false;
           }
           {
             id = "deepseek-harness.service";
             name = "DeepSeek Harness";
             scope = "user";
+            autostart = false;
           }
           {
             id = "comfyui.service";
             name = "ComfyUI";
             scope = "user";
+            autostart = false;
           }
         ];
       }
@@ -275,6 +287,7 @@
             id = "game-stream.service";
             name = "Game Stream";
             scope = "user";
+            autostart = false;
           }
         ];
       }

@@ -62,6 +62,8 @@ pub struct DeckService {
     pub unit_state: String,
     #[serde(default = "default_true")]
     pub is_installed: bool,
+    #[serde(default)]
+    pub can_toggle_enable: Option<bool>,
 }
 
 fn default_true() -> bool {
@@ -78,7 +80,9 @@ impl DeckService {
     }
 
     pub fn can_toggle_enable(&self) -> bool {
-        self.is_installed && self.unit_state != "static" && self.unit_state != "generated"
+        self.can_toggle_enable.unwrap_or_else(|| {
+            self.is_installed && self.unit_state != "static" && self.unit_state != "generated"
+        })
     }
 
     pub fn status_label(&self) -> &str {

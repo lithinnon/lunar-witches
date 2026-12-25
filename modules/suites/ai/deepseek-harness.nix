@@ -128,10 +128,6 @@
                   "DSH_WEB_SEARCH_PROVIDER=brave"
                 ];
               };
-
-              Install = {
-                WantedBy = [ "default.target" ];
-              };
             };
           }
         )

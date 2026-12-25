@@ -59,7 +59,7 @@
       # remain normal writable directories for local agent customizations.
       home-manager.sharedModules = [
         (
-          { osConfig, ... }:
+          { config, osConfig, ... }:
           let
             skillLinks = lib.concatMapAttrs (
               _poolName:
@@ -75,6 +75,28 @@
           {
             home.file = skillLinks // {
               ".gemini/config/plugins/usage-monitor".source = pkgs.antigravity-usage-monitor;
+            };
+
+            # Declarative Remote Control + shared local CLI server daemon
+            # (survives Stage-B impermanence and tracks flake store-path upgrades).
+            systemd.user.services.antigravity-cli-daemon = {
+              Unit = {
+                Description = "Antigravity CLI Remote Control daemon";
+                After = [ "network.target" ];
+                StartLimitIntervalSec = 0;
+              };
+
+              Service = {
+                Type = "simple";
+                ExecStart = "${google-antigravity-cli}/bin/agy remote-control serve";
+                Restart = "on-failure";
+                RestartSec = "10s";
+                RestartPreventExitStatus = 3;
+                TimeoutStopSec = "30s";
+                Environment = [
+                  "PATH=${config.home.homeDirectory}/.local/bin:${config.home.homeDirectory}/.local/share/cargo/bin:/etc/profiles/per-user/${config.home.username}/bin:/run/wrappers/bin:/run/current-system/sw/bin"
+                ];
+              };
             };
           }
         )

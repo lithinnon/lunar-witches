@@ -20,10 +20,13 @@
         openDefaultPorts = lib.mkDefault true;
       };
 
-      systemd.services.syncthing.serviceConfig = lib.mkIf cfg.enable {
-        Nice = 19;
-        CPUSchedulingPolicy = "idle";
-        IOSchedulingClass = "idle";
+      systemd.services.syncthing = lib.mkIf cfg.enable {
+        wantedBy = lib.mkForce [ ];
+        serviceConfig = {
+          Nice = 19;
+          CPUSchedulingPolicy = "idle";
+          IOSchedulingClass = "idle";
+        };
       };
     };
 }
