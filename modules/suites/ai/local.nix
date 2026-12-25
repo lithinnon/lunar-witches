@@ -149,44 +149,18 @@
               ttl = 1200;
             };
 
-            "creative/g4-meromero-26b-a4b" = {
-              target = "G4-MeroMero-26B-A4B-Heretic-Loom-SWA64K";
-              modelPath = "g4-meromero-26b-a4b-heretic-loom-swa64k";
-              preset = "chat";
-              device = "amdgpu";
-              memoryBytes = 22000000000;
-              group = "generative";
-              ttl = 1200;
-              filters = {
-                stripParams = "reasoning, reasoning_effort";
-                setParams = {
-                  min_p = 0.05;
-                  top_k = 64;
-                };
-              };
-            };
-
             "creative/g4-styletune-qk-heretic-26b-a4b" = {
-              target = "Gemma-4-26B-A4B-StyleTune-QK-Heretic-Loom-SWA32K";
-              modelPath = "g4-styletune-qk-heretic-26b-a4b-loom-swa32k";
+              target = "Gemma-4-26B-A4B-StyleTune-QK-Heretic-Loom";
+              modelPath = "g4-styletune-qk-heretic-26b-a4b-loom";
               preset = "chat";
               device = "amdgpu";
-              memoryBytes = 21000000000;
+              memoryBytes = 21500000000;
               extraFlags = [
                 "--weight_slab_bytes=256mib"
                 "--state_slab_bytes=32mib"
               ];
               group = "generative";
               ttl = 1200;
-              filters = {
-                # Keep `reasoning_effort` ("none" / "high") so clients can toggle Thinking ON/OFF;
-                # only strip OpenRouter's `reasoning` object which loom-serve rejects as unknown.
-                stripParams = "reasoning";
-                setParams = {
-                  min_p = 0.05;
-                  top_k = 64;
-                };
-              };
             };
           };
         };
