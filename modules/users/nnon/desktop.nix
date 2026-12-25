@@ -293,24 +293,24 @@
     ];
   };
 
-  # Daily CoW + SQLite-consistent backups of Brave, Waterfox (Flatpak), and matching
-  # KWallet/GNOME Keyring databases into ~/.local/share/browser-backups/ (14 retained).
+  # Twice-weekly CoW + SQLite-consistent backups of Brave, Waterfox (Flatpak), and matching
+  # KWallet/GNOME Keyring databases into ~/.local/share/browser-backups/ (8 retained, ~4 weeks).
   systemd.user.services."browser-backup" = {
     Unit = {
       Description = "Back up browser logins, storage, and keyring databases";
     };
     Service = {
       Type = "oneshot";
-      ExecStart = "${pkgs.browser-backup}/bin/browser-backup backup --keep 14";
+      ExecStart = "${pkgs.browser-backup}/bin/browser-backup backup --keep 8";
     };
   };
 
   systemd.user.timers."browser-backup" = {
     Unit = {
-      Description = "Daily browser login/storage/keyring backup";
+      Description = "Twice-weekly browser login/storage/keyring backup";
     };
     Timer = {
-      OnCalendar = "daily";
+      OnCalendar = "Mon,Thu 00:00:00";
       Persistent = true;
       RandomizedDelaySec = "15m";
     };

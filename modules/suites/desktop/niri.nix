@@ -20,11 +20,33 @@
         #   the .webp screen-locker background loads everywhere (system + HM).
         # - Drop unused cliphist contrib scripts (cliphist-fuzzel-img, cliphist-wofi-img, etc.)
         #   so cliphist does not pull fuzzel/resvg (43 MiB)/wofi/chafa into the closure.
+        # - Silence xwayland-satellite default INFO/DEBUG window-property log spam (RUST_LOG=warn).
+        # - Fix blueman's dbusmenu GetGroupProperties omitting root ID 0, which caused Waybar's
+        #   libdbusmenu-glib tray to spam "Unable to replace properties on 0" every ~20s.
         nixpkgs.overlays = [
           (final: prev: {
             cliphist = prev.cliphist.overrideAttrs (_old: {
               postPatch = "";
               postInstall = "";
+            });
+            xwayland-satellite = final.symlinkJoin {
+              name = "${prev.xwayland-satellite.name}-quiet";
+              paths = [ prev.xwayland-satellite ];
+              nativeBuildInputs = [ final.makeWrapper ];
+              postBuild = ''
+                rm "$out/bin/xwayland-satellite"
+                makeWrapper "${prev.xwayland-satellite}/bin/xwayland-satellite" "$out/bin/xwayland-satellite" \
+                  --set-default RUST_LOG warn
+              '';
+              meta = builtins.removeAttrs prev.xwayland-satellite.meta [ "outputsToInstall" ];
+            };
+            blueman = prev.blueman.overrideAttrs (old: {
+              postPatch = (old.postPatch or "") + ''
+                substituteInPlace blueman/main/indicators/StatusNotifierItem.py \
+                  --replace-fail \
+                    'lambda ids, props: [(idx, self._render_item(item)) for idx, item in self._iterate_items()' \
+                    "lambda ids, props: ([(0, {'children-display': GLib.Variant('s', 'submenu')})] if 0 in ids else []) + [(idx, self._render_item(item)) for idx, item in self._iterate_items()"
+              '';
             });
             swaylock = prev.swaylock.overrideAttrs (old: {
               postInstall = (old.postInstall or "") + ''
@@ -72,7 +94,7 @@
           };
         };
 
-        # Recover GTK3 XDG autostart daemons if libxkbcommon/GDK3 aborts during early Niri startup.
+        # Keep GTK3 XDG autostart daemons supervised against unexpected exits.
         systemd.user.services."app-polkit\\x2dgnome\\x2dauthentication\\x2dagent\\x2d1@autostart" = {
           overrideStrategy = "asDropin";
           restartIfChanged = false;

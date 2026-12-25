@@ -71,6 +71,26 @@
           flake = config.core.flakePath;
         };
 
+        # Reduce SSD write wear: mount /tmp on a bounded tmpfs while keeping large
+        # Nix build trees on disk (/var/tmp, compressed Btrfs) so big builds never
+        # ENOSPC or starve unified RAM when GPU/TTM workloads are active.
+        boot.tmp = {
+          useTmpfs = lib.mkDefault true;
+          tmpfsSize = lib.mkDefault "4G";
+        };
+        systemd.services.nix-daemon.environment.TMPDIR = lib.mkDefault "/var/tmp";
+
+        # Bound persistent journal and coredump disk/write footprints.
+        services.journald.settings.Journal = {
+          SystemMaxUse = lib.mkDefault "500M";
+          RuntimeMaxUse = lib.mkDefault "128M";
+        };
+        systemd.coredump.settings.Coredump = {
+          ProcessSizeMax = lib.mkDefault "256M";
+          ExternalSizeMax = lib.mkDefault "256M";
+          MaxUse = lib.mkDefault "256M";
+        };
+
         programs.fish.enable = true;
         programs.ssh.startAgent = true;
 

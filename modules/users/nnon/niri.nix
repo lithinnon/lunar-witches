@@ -566,8 +566,15 @@ lib.mkIf enabled {
     ];
   };
 
-  # Supervise Waybar under systemd --user instead of fire-and-forget spawn-at-startup
-  # so it recovers cleanly if GTK3/libxkbcommon aborts during early Niri keymap init.
+  # Apply initial eDP-1 off state when docked BEFORE graphical-session.target and
+  # xdg-desktop-autostart.target launch GTK3 daemons (waybar, polkit-gnome, nm-applet),
+  # preventing the mid-init wl_output global_remove heap corruption crash at login.
+  xdg.configFile."systemd/user/niri.service.d/20-lid-sync.conf".text = ''
+    [Service]
+    ExecStartPost=-${lidSyncScript}/bin/niri-lid-sync init
+  '';
+
+  # Supervise Waybar under systemd --user instead of fire-and-forget spawn-at-startup.
   systemd.user.services.waybar = {
     Unit = {
       Description = "Waybar status bar";
