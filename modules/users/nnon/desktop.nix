@@ -137,7 +137,6 @@
         "x-scheme-handler/http" = "brave-browser.desktop";
         "x-scheme-handler/https" = "brave-browser.desktop";
         "x-scheme-handler/mailto" = "brave-browser.desktop";
-        "x-scheme-handler/antigravity" = "antigravity-ide.desktop";
         "x-scheme-handler/claude-cli" = "claude-code-url-handler.desktop";
         "x-scheme-handler/curseforge" = "org.prismlauncher.PrismLauncher.desktop";
         "x-scheme-handler/discord" = "equibop.desktop";

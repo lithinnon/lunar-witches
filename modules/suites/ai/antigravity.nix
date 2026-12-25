@@ -1,4 +1,4 @@
-# Capability suite: Google Antigravity 2.0 & CLI
+# Capability suite: Google Antigravity CLI
 { inputs, ... }:
 
 {
@@ -38,18 +38,6 @@
 
       antigravityPkgs = inputs.antigravity-flake.packages.${pkgs.stdenv.hostPlatform.system};
 
-      google-antigravity = wrapWithKeyringBypass {
-        pkg = antigravityPkgs.antigravity;
-        binName = "antigravity-app";
-        extraArgs = ''--add-flags "--password-store=gnome-libsecret" --add-flags "--remote-debugging-port=0"'';
-      };
-
-      google-antigravity-ide = wrapWithKeyringBypass {
-        pkg = antigravityPkgs.antigravity-ide;
-        binName = "antigravity-ide";
-        extraArgs = ''--add-flags "--password-store=gnome-libsecret"'';
-      };
-
       google-antigravity-cli = wrapWithKeyringBypass {
         pkg = antigravityPkgs.antigravity-cli;
         binName = "agy";
@@ -61,8 +49,6 @@
       };
 
       environment.systemPackages = [
-        google-antigravity
-        google-antigravity-ide
         google-antigravity-cli
         pkgs.mcp-nixos
         pkgs.nodejs
