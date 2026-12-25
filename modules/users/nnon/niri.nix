@@ -353,6 +353,16 @@ lib.mkIf enabled {
     };
   };
 
+  # Event-driven UPower D-Bus battery alerter into SwayNC (0.00 Hz idle wakeups, ADR 0019).
+  services.poweralertd = lib.mkIf (osConfig.services.upower.enable or false) {
+    enable = true;
+    extraArgs = [
+      "-s"
+      "-i"
+      "line power"
+    ];
+  };
+
   # Lock screen config only (not a daemon)
   programs.swaylock = {
     enable = true;
@@ -454,8 +464,8 @@ lib.mkIf enabled {
     };
     battery = {
       states = {
-        warning = 30;
-        critical = 15;
+        warning = 20;
+        critical = 10;
       };
       format = "BAT {capacity}%";
       format-charging = "CHG {capacity}%";
