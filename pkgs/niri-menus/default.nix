@@ -14,11 +14,13 @@
   wl-clipboard,
   wtype,
   libnotify,
+  wireplumber,
+  brightnessctl,
 }:
 
 rustPlatform.buildRustPackage {
   pname = "niri-menus";
-  version = "0.5.0";
+  version = "0.6.0";
 
   src = lib.cleanSourceWith {
     src = ./.;
@@ -51,9 +53,11 @@ rustPlatform.buildRustPackage {
   WL_PASTE_BIN = "${wl-clipboard}/bin/wl-paste";
   WTYPE_BIN = "${wtype}/bin/wtype";
   NOTIFY_BIN = "${libnotify}/bin/notify-send";
+  WPCTL_BIN = "${wireplumber}/bin/wpctl";
+  BRIGHTNESSCTL_BIN = "${brightnessctl}/bin/brightnessctl";
 
   meta = {
-    description = "Instant native Rust Wayland (wlr-layer-shell) + Cairo/Pango overlays for Niri (quick-menu, cliphist-menu, symbols-menu, service-deck-menu, niri-dmenu)";
+    description = "Instant native Rust Wayland (wlr-layer-shell) + Cairo/Pango overlays for Niri (quick-menu, cliphist-menu, symbols-menu, service-deck-menu, niri-dmenu, niri-osd)";
     platforms = lib.platforms.linux;
   };
 }

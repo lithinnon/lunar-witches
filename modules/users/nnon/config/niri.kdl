@@ -221,13 +221,13 @@ binds {
     Mod+Alt+Slash hotkey-overlay-title="Native hotkey overlay" { show-hotkey-overlay; }
     Mod+Escape hotkey-overlay-title="Lock screen" { spawn "swaylock" "-f"; }
     Mod+Shift+E hotkey-overlay-title="Quit Niri" { quit; }
-    XF86AudioRaiseVolume allow-when-locked=true hotkey-overlay-title="Volume +5%" { spawn "wpctl" "set-volume" "-l" "1.0" "@DEFAULT_AUDIO_SINK@" "5%+"; }
-    XF86AudioLowerVolume allow-when-locked=true hotkey-overlay-title="Volume -5%" { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%-"; }
-    XF86AudioMute allow-when-locked=true hotkey-overlay-title="Mute audio" { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
-    XF86AudioMicMute allow-when-locked=true hotkey-overlay-title="Mute microphone" { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
+    XF86AudioRaiseVolume allow-when-locked=true hotkey-overlay-title="Volume +5%" { spawn "niri-osd" "volume" "+5%"; }
+    XF86AudioLowerVolume allow-when-locked=true hotkey-overlay-title="Volume -5%" { spawn "niri-osd" "volume" "-5%"; }
+    XF86AudioMute allow-when-locked=true hotkey-overlay-title="Mute audio" { spawn "niri-osd" "volume" "mute"; }
+    XF86AudioMicMute allow-when-locked=true hotkey-overlay-title="Mute microphone" { spawn "niri-osd" "mic" "mute"; }
     XF86AudioPlay allow-when-locked=true hotkey-overlay-title="Play / Pause" { spawn "playerctl" "play-pause"; }
     XF86AudioNext allow-when-locked=true hotkey-overlay-title="Next track" { spawn "playerctl" "next"; }
     XF86AudioPrev allow-when-locked=true hotkey-overlay-title="Previous track" { spawn "playerctl" "previous"; }
-    XF86MonBrightnessUp allow-when-locked=true hotkey-overlay-title="Brightness +5%" { spawn "brightnessctl" "set" "5%+"; }
-    XF86MonBrightnessDown allow-when-locked=true hotkey-overlay-title="Brightness -5%" { spawn "brightnessctl" "set" "5%-"; }
+    XF86MonBrightnessUp allow-when-locked=true hotkey-overlay-title="Brightness +5%" { spawn "niri-osd" "brightness" "+5%"; }
+    XF86MonBrightnessDown allow-when-locked=true hotkey-overlay-title="Brightness -5%" { spawn "niri-osd" "brightness" "-5%"; }
 }

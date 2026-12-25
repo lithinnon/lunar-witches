@@ -428,7 +428,9 @@ lib.mkIf enabled {
       format = "VOL {volume}%";
       format-muted = "MUTED";
       on-click = "pavucontrol";
-      on-click-right = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle";
+      on-click-right = "niri-osd volume mute";
+      on-scroll-up = "niri-osd volume +5%";
+      on-scroll-down = "niri-osd volume -5%";
     };
     network = {
       format-wifi = "WiFi {signalStrength}%";
