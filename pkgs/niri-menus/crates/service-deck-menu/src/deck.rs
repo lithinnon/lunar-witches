@@ -1,7 +1,8 @@
 //! Backend client for `service-deck-helper`, log viewer, and notifications.
 
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
+use menu_core::sys::{clean_command, detached_command};
 use serde::Deserialize;
 
 pub const WL_COPY: &str = match option_env!("WL_COPY_BIN") {
@@ -108,7 +109,7 @@ pub struct FlatService {
 }
 
 pub fn fetch_status() -> Result<DeckStatus, String> {
-    let out = Command::new("service-deck-helper")
+    let out = clean_command("service-deck-helper")
         .arg("status")
         .stderr(Stdio::piped())
         .output()
@@ -125,7 +126,7 @@ pub fn fetch_status() -> Result<DeckStatus, String> {
 }
 
 pub fn run_service_action(scope: &str, svc_id: &str, action: &str) -> Result<(), String> {
-    let out = Command::new("service-deck-helper")
+    let out = clean_command("service-deck-helper")
         .args(["service", action, scope, svc_id])
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
@@ -144,7 +145,7 @@ pub fn run_service_action(scope: &str, svc_id: &str, action: &str) -> Result<(),
 }
 
 pub fn run_group_action(group_id: &str, action: &str) -> Result<(), String> {
-    let out = Command::new("service-deck-helper")
+    let out = clean_command("service-deck-helper")
         .args(["group", action, group_id])
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
@@ -163,30 +164,21 @@ pub fn run_group_action(group_id: &str, action: &str) -> Result<(), String> {
 }
 
 pub fn open_logs(scope: &str, svc_id: &str) {
-    let mut cmd = Command::new("ghostty");
+    let mut cmd = detached_command("ghostty");
     cmd.arg("-e").arg("journalctl");
     if scope == "user" {
         cmd.arg("--user");
     }
     cmd.args(["-u", svc_id, "-n", "120", "-f"]);
-    let _ = cmd
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn();
+    let _ = cmd.spawn();
 }
 
 pub fn notify(title: &str, body: &str, critical: bool) {
-    let mut cmd = Command::new(NOTIFY_BIN);
+    let mut cmd = detached_command(NOTIFY_BIN);
     if critical {
         cmd.args(["-u", "critical"]);
     } else {
         cmd.args(["-t", "2500"]);
     }
-    let _ = cmd
-        .args(["-a", "Service Deck", title, body])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn();
+    let _ = cmd.args(["-a", "Service Deck", title, body]).spawn();
 }

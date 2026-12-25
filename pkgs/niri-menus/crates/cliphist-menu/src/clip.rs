@@ -7,10 +7,11 @@ use std::fs;
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use cairo::{Format, ImageSurface};
+use menu_core::sys::{clean_command, detached_command};
 
 pub const CLIPHIST: &str = env!("CLIPHIST_BIN");
 pub const WL_COPY: &str = env!("WL_COPY_BIN");
@@ -46,11 +47,8 @@ pub struct ClipEntry {
 }
 
 pub fn notify(title: &str, body: &str) {
-    let _ = Command::new(NOTIFY)
+    let _ = detached_command(NOTIFY)
         .args(["-a", "Clipboard", "-t", "2000", title, body])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
         .spawn();
 }
 
@@ -167,7 +165,7 @@ pub fn load_entries() -> Vec<ClipEntry> {
         }
     }
 
-    let out = Command::new(CLIPHIST)
+    let out = clean_command(CLIPHIST)
         .arg("list")
         .stderr(Stdio::null())
         .output()
@@ -211,7 +209,7 @@ pub fn load_entries() -> Vec<ClipEntry> {
 }
 
 pub fn decode_cliphist_bytes(raw_line: &str) -> Option<Vec<u8>> {
-    let mut child = Command::new(CLIPHIST)
+    let mut child = clean_command(CLIPHIST)
         .arg("decode")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -230,7 +228,7 @@ pub fn decode_cliphist_bytes(raw_line: &str) -> Option<Vec<u8>> {
 }
 
 pub fn copy_bytes(data: &[u8], mime: Option<&str>) {
-    let mut cmd = Command::new(WL_COPY);
+    let mut cmd = clean_command(WL_COPY);
     if let Some(m) = mime {
         cmd.args(["--type", m]);
     }
@@ -281,7 +279,7 @@ pub fn save_pin_bytes(data: &[u8]) -> Option<PathBuf> {
 }
 
 pub fn pin_current_clipboard() -> bool {
-    let types_out = Command::new(WL_PASTE)
+    let types_out = clean_command(WL_PASTE)
         .arg("--list-types")
         .stderr(Stdio::null())
         .output()
@@ -303,7 +301,7 @@ pub fn pin_current_clipboard() -> bool {
         .copied()
         .or_else(|| types.first().copied());
 
-    let mut cmd = Command::new(WL_PASTE);
+    let mut cmd = clean_command(WL_PASTE);
     cmd.arg("--no-newline");
     if let Some(t) = chosen {
         cmd.args(["--type", t]);
@@ -318,7 +316,7 @@ pub fn pin_current_clipboard() -> bool {
 }
 
 pub fn delete_hist_entry(raw_line: &str) {
-    if let Ok(mut child) = Command::new(CLIPHIST)
+    if let Ok(mut child) = clean_command(CLIPHIST)
         .arg("delete")
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
@@ -333,7 +331,7 @@ pub fn delete_hist_entry(raw_line: &str) {
 }
 
 pub fn wipe_history() {
-    let _ = Command::new(CLIPHIST)
+    let _ = clean_command(CLIPHIST)
         .arg("wipe")
         .stdout(Stdio::null())
         .stderr(Stdio::null())

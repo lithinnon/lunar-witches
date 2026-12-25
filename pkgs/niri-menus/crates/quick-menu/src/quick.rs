@@ -1,8 +1,10 @@
 //! Quick Menu entries, concurrent status probes, and toggle/menu/power actions.
 
 use std::collections::HashMap;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::thread;
+
+use menu_core::sys::{clean_command, detached_command};
 
 #[derive(Clone, Debug)]
 pub enum QuickAction {
@@ -32,7 +34,7 @@ fn run_out(cmd: &[&str]) -> String {
     let Some((prog, args)) = cmd.split_first() else {
         return String::new();
     };
-    Command::new(prog)
+    clean_command(prog)
         .args(args)
         .stderr(Stdio::null())
         .output()
@@ -45,20 +47,12 @@ pub fn spawn_detached(cmd: &[String]) {
     let Some((prog, args)) = cmd.split_first() else {
         return;
     };
-    let _ = Command::new(prog)
-        .args(args)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn();
+    let _ = detached_command(prog).args(args).spawn();
 }
 
 fn notify(title: &str, body: &str) {
-    let _ = Command::new("notify-send")
+    let _ = detached_command("notify-send")
         .args(["-a", "Quick Menu", "-t", "2000", title, body])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
         .spawn();
 }
 
@@ -133,41 +127,41 @@ pub fn run_quick_action(action: &QuickAction) {
     match action {
         QuickAction::ToggleWifi => {
             let nxt = if wifi_state() == "ON" { "off" } else { "on" };
-            let _ = Command::new("nmcli").args(["radio", "wifi", nxt]).status();
+            let _ = clean_command("nmcli").args(["radio", "wifi", nxt]).status();
             notify("Wi-Fi", &format!("Turned {}", nxt.to_uppercase()));
         }
         QuickAction::ToggleBt => {
             let nxt = if bt_state() == "ON" { "off" } else { "on" };
-            let _ = Command::new("bluetoothctl").args(["power", nxt]).status();
+            let _ = clean_command("bluetoothctl").args(["power", nxt]).status();
             notify("Bluetooth", &format!("Turned {}", nxt.to_uppercase()));
         }
         QuickAction::ToggleMuteSink => {
-            let _ = Command::new("wpctl")
+            let _ = clean_command("wpctl")
                 .args(["set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
                 .status();
             notify("Audio", &wp_state("@DEFAULT_AUDIO_SINK@"));
         }
         QuickAction::ToggleMuteSource => {
-            let _ = Command::new("wpctl")
+            let _ = clean_command("wpctl")
                 .args(["set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"])
                 .status();
             notify("Microphone", &wp_state("@DEFAULT_AUDIO_SOURCE@"));
         }
         QuickAction::ToggleIdle => {
-            let _ = Command::new("idle-ctl").arg("toggle").status();
+            let _ = clean_command("idle-ctl").arg("toggle").status();
         }
         QuickAction::CyclePowerProfile => {
             let nxt = match power_profile().as_str() {
                 "power-saver" => "performance",
                 _ => "power-saver",
             };
-            let _ = Command::new("powerprofilesctl").args(["set", nxt]).status();
+            let _ = clean_command("powerprofilesctl").args(["set", nxt]).status();
             notify("Power Profile", nxt);
         }
         QuickAction::Spawn(cmd) => spawn_detached(cmd),
         QuickAction::RunSync(cmd) => {
             if let Some((prog, args)) = cmd.split_first() {
-                let _ = Command::new(prog).args(args).status();
+                let _ = clean_command(prog).args(args).status();
             }
         }
         QuickAction::ConfirmOnly => {}

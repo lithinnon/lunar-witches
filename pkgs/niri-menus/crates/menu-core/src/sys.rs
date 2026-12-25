@@ -2,13 +2,60 @@
 //! and Wayland clipboard helpers (`wl-copy` / `wl-paste`).
 
 use std::env;
+use std::ffi::OsStr;
 use std::fs;
 use std::io::Write;
+use std::os::unix::process::CommandExt;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
 use calloop::signals::{Signal, Signals};
 use calloop::LoopHandle;
+
+/// Creates a `Command` that resets the child's signal mask (`sigprocmask` to empty)
+/// before `exec`, preventing `calloop::signals::Signals` (`SIGINT`/`SIGTERM` blocked
+/// for `signalfd`) from leaking into spawned child processes.
+pub fn clean_command(program: impl AsRef<OsStr>) -> Command {
+    let mut cmd = Command::new(program);
+    // SAFETY: `sigemptyset` and `sigprocmask` are async-signal-safe POSIX functions.
+    unsafe {
+        cmd.pre_exec(|| {
+            let mut set: libc::sigset_t = std::mem::zeroed();
+            if libc::sigemptyset(&mut set) != 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            if libc::sigprocmask(libc::SIG_SETMASK, &set, std::ptr::null_mut()) != 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            Ok(())
+        });
+    }
+    cmd
+}
+
+/// Like [`clean_command`], and also detaches the child into a new session (`setsid`)
+/// with null stdio so launched apps don't inherit the menu's process group or stdio.
+pub fn detached_command(program: impl AsRef<OsStr>) -> Command {
+    let mut cmd = Command::new(program);
+    cmd.stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    // SAFETY: `sigemptyset`, `sigprocmask`, and `setsid` are async-signal-safe POSIX functions.
+    unsafe {
+        cmd.pre_exec(|| {
+            let mut set: libc::sigset_t = std::mem::zeroed();
+            if libc::sigemptyset(&mut set) != 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            if libc::sigprocmask(libc::SIG_SETMASK, &set, std::ptr::null_mut()) != 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            let _ = libc::setsid();
+            Ok(())
+        });
+    }
+    cmd
+}
 
 pub fn pid_file(name: &str) -> PathBuf {
     let dir = env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| "/tmp".into());
@@ -61,7 +108,7 @@ pub fn install_term_handler<T: 'static>(
 }
 
 pub fn wl_copy_text(wl_copy_bin: &str, text: &str) {
-    if let Ok(mut child) = Command::new(wl_copy_bin)
+    if let Ok(mut child) = clean_command(wl_copy_bin)
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -74,11 +121,65 @@ pub fn wl_copy_text(wl_copy_bin: &str, text: &str) {
 }
 
 pub fn wl_paste_text(wl_paste_bin: &str) -> Option<String> {
-    Command::new(wl_paste_bin)
+    clean_command(wl_paste_bin)
         .arg("--no-newline")
         .stderr(Stdio::null())
         .output()
         .ok()
         .filter(|o| o.status.success())
         .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn child_sigblk(cmd: &mut Command) -> String {
+        let out = cmd
+            .arg("/proc/self/status")
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .output()
+            .expect("failed to spawn cat /proc/self/status");
+        assert!(out.status.success());
+        String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .find_map(|line| line.strip_prefix("SigBlk:"))
+            .map(|v| v.trim().to_string())
+            .expect("SigBlk missing from /proc/self/status")
+    }
+
+    #[test]
+    fn spawned_commands_unblock_signals_after_signalfd() {
+        let mut prev: libc::sigset_t = unsafe { std::mem::zeroed() };
+        unsafe {
+            assert_eq!(libc::sigprocmask(libc::SIG_SETMASK, std::ptr::null(), &mut prev), 0);
+        }
+
+        let _signals = Signals::new(&[Signal::SIGTERM, Signal::SIGINT])
+            .expect("failed to create calloop Signals");
+
+        let raw_mask = u64::from_str_radix(&child_sigblk(&mut Command::new("cat")), 16)
+            .expect("invalid hex SigBlk");
+        assert_ne!(
+            raw_mask & 0x4002,
+            0,
+            "expected raw Command to inherit blocked SIGINT/SIGTERM"
+        );
+
+        assert_eq!(
+            child_sigblk(&mut clean_command("cat")),
+            "0000000000000000",
+            "clean_command must clear blocked signal mask"
+        );
+        assert_eq!(
+            child_sigblk(&mut detached_command("cat")),
+            "0000000000000000",
+            "detached_command must clear blocked signal mask"
+        );
+
+        unsafe {
+            let _ = libc::sigprocmask(libc::SIG_SETMASK, &prev, std::ptr::null_mut());
+        }
+    }
 }

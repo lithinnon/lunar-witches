@@ -4,7 +4,8 @@ use std::collections::{HashMap, HashSet};
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+
+use menu_core::sys::detached_command;
 
 const FIELD_CODES: &[&str] = &[
     "%f", "%F", "%u", "%U", "%d", "%D", "%n", "%N", "%i", "%c", "%k", "%v", "%m",
@@ -294,11 +295,8 @@ pub fn launch_app(app: &AppEntry, frecency: &mut HashMap<String, i64>) {
         (p, argv)
     };
 
-    let mut cmd = Command::new(&prog);
-    cmd.args(&rest)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
+    let mut cmd = detached_command(&prog);
+    cmd.args(&rest);
     if let Some(dir) = &app.path_dir {
         if Path::new(dir).is_dir() {
             cmd.current_dir(dir);

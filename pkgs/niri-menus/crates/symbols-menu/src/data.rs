@@ -6,7 +6,9 @@ use std::env;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
+
+use menu_core::sys::{clean_command, detached_command};
 
 pub const DATA_DIR: &str = env!("DATA_DIR");
 pub const WL_COPY: &str = env!("WL_COPY_BIN");
@@ -308,7 +310,7 @@ pub fn load_all_tabs() -> (Vec<Vec<SymbolEntry>>, HashMap<String, SymbolEntry>) 
 }
 
 pub fn snapshot_clipboard() -> Option<(String, Vec<u8>)> {
-    let types_out = Command::new(WL_PASTE)
+    let types_out = clean_command(WL_PASTE)
         .arg("--list-types")
         .stderr(Stdio::null())
         .output()
@@ -329,7 +331,7 @@ pub fn snapshot_clipboard() -> Option<(String, Vec<u8>)> {
         .find(|p| types.contains(p))
         .copied()
         .or_else(|| types.first().copied())?;
-    let out = Command::new(WL_PASTE)
+    let out = clean_command(WL_PASTE)
         .args(["--no-newline", "--type", chosen])
         .stderr(Stdio::null())
         .output()
@@ -342,7 +344,7 @@ pub fn snapshot_clipboard() -> Option<(String, Vec<u8>)> {
 }
 
 pub fn copy_utf8(text: &str) {
-    if let Ok(mut child) = Command::new(WL_COPY)
+    if let Ok(mut child) = clean_command(WL_COPY)
         .args(["--type", "text/plain;charset=utf-8"])
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
@@ -359,7 +361,7 @@ pub fn restore_clipboard_if_unchanged(old: Option<(String, Vec<u8>)>, last_typed
     let (Some((mime, data)), Some(typed)) = (old, last_typed) else {
         return;
     };
-    let cur = Command::new(WL_PASTE)
+    let cur = clean_command(WL_PASTE)
         .args(["--no-newline", "--type", "text/plain;charset=utf-8"])
         .stderr(Stdio::null())
         .output()
@@ -367,7 +369,7 @@ pub fn restore_clipboard_if_unchanged(old: Option<(String, Vec<u8>)>, last_typed
         .filter(|o| o.status.success())
         .map(|o| o.stdout);
     if cur.as_deref() == Some(typed) {
-        if let Ok(mut child) = Command::new(WL_COPY)
+        if let Ok(mut child) = clean_command(WL_COPY)
             .args(["--type", &mime])
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
@@ -382,7 +384,7 @@ pub fn restore_clipboard_if_unchanged(old: Option<(String, Vec<u8>)>, last_typed
 }
 
 pub fn send_shift_insert() {
-    let _ = Command::new(WTYPE)
+    let _ = clean_command(WTYPE)
         .args(["-M", "shift", "-k", "Insert", "-m", "shift"])
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -391,10 +393,7 @@ pub fn send_shift_insert() {
 }
 
 pub fn notify_copied(glyph: &str) {
-    let _ = Command::new(NOTIFY)
+    let _ = detached_command(NOTIFY)
         .args(["-a", "Symbols", "-t", "1500", "Copied", glyph])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
         .spawn();
 }
