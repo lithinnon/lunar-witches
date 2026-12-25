@@ -24,6 +24,7 @@
 
     # Core CLI developer utilities & coding agents
     environment.systemPackages = with pkgs; [
+      sccache
       uv
       ghq
       ripgrep

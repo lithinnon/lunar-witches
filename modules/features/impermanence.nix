@@ -308,6 +308,7 @@
               ".dotnet"
               ".local/share/dotnet"
               ".local/share/cargo"
+              ".cache/sccache"
               ".local/share/uv"
               ".local/share/NuGet"
               ".local/share/fastmcp"

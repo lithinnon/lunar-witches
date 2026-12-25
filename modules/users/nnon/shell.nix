@@ -11,6 +11,14 @@
     SSH_ASKPASS = "/run/current-system/sw/bin/conduct";
     SSH_ASKPASS_REQUIRE = "prefer";
 
+    # Shared compiler cache for local Rust & CMake builds outside Nix (auto-exits after 10m idle)
+    RUSTC_WRAPPER = "/run/current-system/sw/bin/sccache";
+    CMAKE_C_COMPILER_LAUNCHER = "/run/current-system/sw/bin/sccache";
+    CMAKE_CXX_COMPILER_LAUNCHER = "/run/current-system/sw/bin/sccache";
+    SCCACHE_DIR = "${config.xdg.cacheHome}/sccache";
+    SCCACHE_CACHE_SIZE = "4G";
+    SCCACHE_IDLE_TIMEOUT = "600";
+
     # XDG Base Directory conformances
     CARGO_HOME = "${config.xdg.dataHome}/cargo";
     DOTNET_CLI_HOME = "${config.xdg.dataHome}/dotnet";

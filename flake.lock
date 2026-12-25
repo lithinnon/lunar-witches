@@ -205,6 +205,21 @@
         "type": "github"
       }
     },
+    "crane_2": {
+      "locked": {
+        "lastModified": 1797626930,
+        "narHash": "sha256-nyuiKlVSUR0uSPxoChkjRiOyr9zib9OAqIDFeCLYntU=",
+        "owner": "ipetkov",
+        "repo": "crane",
+        "rev": "d34be037e76a38deabf3b0e5605781e667f806f0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ipetkov",
+        "repo": "crane",
+        "type": "github"
+      }
+    },
     "digital-egro": {
       "inputs": {
         "nixpkgs": [
@@ -627,6 +642,7 @@
         "chula": "chula",
         "claude-desktop": "claude-desktop",
         "conduct": "conduct",
+        "crane": "crane_2",
         "digital-egro": "digital-egro",
         "disko": "disko",
         "flake-parts": "flake-parts_2",

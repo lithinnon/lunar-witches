@@ -1,4 +1,4 @@
-{ self, ... }:
+{ inputs, ... }:
 
 let
   inTreePackages = {
@@ -21,15 +21,21 @@ in
 {
   perSystem =
     { pkgs, ... }:
+    let
+      pkgsWithCrane = pkgs.extend (_: prev: { craneLib = inputs.crane.mkLib prev; });
+    in
     {
-      packages = (builtins.mapAttrs (_name: path: pkgs.callPackage path { }) inTreePackages) // {
-        equibop = pkgs.callPackage ./equibop { };
+      packages = (builtins.mapAttrs (_name: path: pkgsWithCrane.callPackage path { }) inTreePackages) // {
+        equibop = pkgsWithCrane.callPackage ./equibop { };
       };
     };
 
   flake.overlays.default =
     final: prev:
-    (builtins.mapAttrs (_name: path: final.callPackage path { }) inTreePackages)
+    {
+      craneLib = inputs.crane.mkLib prev;
+    }
+    // (builtins.mapAttrs (_name: path: final.callPackage path { }) inTreePackages)
     // {
       equibop = final.callPackage ./equibop { equibop = prev.equibop; };
     };

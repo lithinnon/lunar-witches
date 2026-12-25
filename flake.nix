@@ -118,6 +118,7 @@
     };
 
     # Libraries / Dependencies
+    crane.url = "github:ipetkov/crane";
     flake-parts = {
       url = "github:hercules-ci/flake-parts";
       inputs.nixpkgs-lib.follows = "nixpkgs";
