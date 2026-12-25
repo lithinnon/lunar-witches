@@ -15,10 +15,9 @@ Keep durable memory strictly separate from ephemeral session handoffs:
 
 ## Reading (Automatic When Relevant)
 
-1. Before non-trivial tasks, read `INDEX.md` in one shot:
+1. When using tools (skip pure chat), read `INDEX.md` in one shot:
    - `<repo>/memory/INDEX.md` first (if present in the current repo).
    - `~/.local/share/agent-memory/INDEX.md` when the task involves cross-project workflows, host/hardware/OS specifics, or user preferences.
-   - Skip on trivial or self-contained replies.
 2. Open **only** the 1–2 note files that match the task. Do **not** dump the entire memory directory into context.
 3. **Optional search CLI (`mem`):** If `mem` is on `$PATH`, you can run `mem search <query>` (searches both project and global memory with FTS5 stemming + trigram typo matching, returning `[scope] path:line` snippets) or `mem list [all|project|global]` to inspect exact paths without guessing.
 4. **Live state wins:** Memory records past decisions and facts. If live repo files or system state disagree with a note, trust live state and flag the stale note.
