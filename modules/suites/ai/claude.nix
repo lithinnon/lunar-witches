@@ -35,6 +35,10 @@
                 type = "stdio";
                 command = "mcp-nixos";
               };
+              unity = {
+                type = "stdio";
+                command = "unity-mcp";
+              };
             };
           };
 

@@ -310,6 +310,7 @@
               ".dotnet"
               ".local/share/dotnet"
               "Unity"
+              ".unity"
               ".config/unityhub"
               ".local/share/unity3d"
               ".local/share/cargo"

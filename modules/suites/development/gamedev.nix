@@ -15,6 +15,16 @@
       unityHub = pkgs.unityhub.override {
         extraPkgs = _: [ dotnetSdk ];
       };
+
+      # Open-source MCP for Unity bridge (CoplayDev/unity-mcp via uvx)
+      unityMcp = pkgs.writeShellApplication {
+        name = "unity-mcp";
+        runtimeInputs = [ pkgs.uv ];
+        text = ''
+          export UNITY_MCP_TELEMETRY_ENABLED="''${UNITY_MCP_TELEMETRY_ENABLED:-false}"
+          exec uvx --from mcpforunityserver mcp-for-unity --transport stdio "$@"
+        '';
+      };
     in
     {
       environment.sessionVariables = {
@@ -24,6 +34,7 @@
       environment.systemPackages = [
         unityHub
         dotnetSdk
+        unityMcp
       ];
 
       home-manager.sharedModules = [
