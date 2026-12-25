@@ -34,7 +34,7 @@ Write or update a concise handoff document so a fresh agent can immediately act 
 
 ## Rules
 
-- **Dense rolling budget (`<= 65 lines`):** Use terse `key: value` / bullet phrasing, not narrative prose. On rolling updates, **prune** resolved `Done`, `Verification`, and `Blocked` items that no longer affect `Next Steps` (keep at most a 1-line pointer for shipped commits).
+- **Dense rolling budget (`<= 65 lines`, `~5 KB` max):** Use terse `key: value` / 1–2 line bullets, not narrative prose. On rolling updates, **prune** resolved `Done`, `Verification`, and `Blocked` items that no longer affect `Next Steps` (keep at most a 1-line pointer for shipped commits).
 - **No `AGENTS.md` duplication:** Record only session/task-specific `Constraints`, not rules already in `AGENTS.md`.
 - Include the current timestamp and state that claims reflect that moment—the next agent must re-verify live state (git status, branch, files) before acting.
 - **Ground every claim in evidence.** Never write unverified assumptions into Done; mark unknowns `UNKNOWN`.
@@ -53,7 +53,7 @@ Write or update a concise handoff document so a fresh agent can immediately act 
 - **Note:** State captured at this moment. Re-verify git status, files, and running checks before acting.
 
 ## Goal
-<What we are trying to achieve and scope boundaries.>
+<1–2 lines: objective and scope boundaries.>
 
 ## Constraints
 - <Active user rules, preferences, or prohibitions that still apply.>
@@ -76,5 +76,5 @@ Write or update a concise handoff document so a fresh agent can immediately act 
 
 ## Finish
 
-1. Re-read the written file once to confirm a fresh agent could start at **Next Steps #1** without asking clarifying questions.
+1. Re-read the written file once to confirm: `<= 65 lines / ~5 KB`, any superseded file was deleted by exact path, and a fresh agent can start at **Next Steps #1** without asking clarifying questions.
 2. Reply with the exact saved file path and its `ID`.
