@@ -11,7 +11,7 @@ Keep durable memory strictly separate from ephemeral session handoffs:
 
 - **Project memory:** `<repo>/memory/` (tracked in the repo; one uniform path across repos).
 - **Global memory:** `~/.local/share/agent-memory/` (user-wide preferences, per-host hardware profiles, cross-project notes).
-- **Ephemeral session state (NOT memory):** `.state/handoffs/` (or `~/.local/state/agent-handoffs/` outside git) — owned by the `handoff` skill. Never write session handoffs, transient TODOs, or in-progress debug scratchpads into `memory/`.
+- **Ephemeral session state (NOT memory):** `.state/handoffs/` (or `~/.local/state/agent-handoffs/` outside git) — owned by the `handoff` skill (including rolling consolidation). Never write session handoffs, transient TODOs, or in-progress debug scratchpads into `memory/`.
 
 ## Reading (Automatic When Relevant)
 

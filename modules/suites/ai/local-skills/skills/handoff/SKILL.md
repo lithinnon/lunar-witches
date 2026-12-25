@@ -13,18 +13,24 @@ Write or update a concise handoff document so a fresh agent can immediately act 
 
 ## ID & Updates (No Duplicates)
 
-- **New handoff:** Pick a unique 4-char lowercase hex `<id>` (e.g. `a7f3`) not already used in the target handoffs directory.
-- **Continuing / updating a handoff:** If this session already wrote a handoff or resumed from an existing one, **reuse its `<id>`**, write the updated file with the new timestamp (`YYYY-MM-DD-HHMM-<id>-<slug>.md`), and **delete the superseded `*-<id>-*.md` file** so strictly one file exists per `<id>`.
-- Record **CWD** in the header as the exact absolute working directory so a fresh session can grep for it without knowing the ID.
+1. **Check existing handoffs first:** List `.state/handoffs/` (inside git) or grep `^- \*\*CWD:\*\* <cwd>$` in `${XDG_STATE_HOME:-~/.local/state}/agent-handoffs/` (outside git).
+2. **Update existing `<id>` (default):** If a handoff exists for this workspace on the same branch/worktree, update it—even if this session did not run `resume <id>`:
+   - **Read it in full first** (if not already read this session) so still-open items are never lost.
+   - Merge carried-over open items with new progress, reuse its `<id>`, write `YYYY-MM-DD-HHMM-<id>-<slug>.md`, then **delete the superseded `*-<id>-*.md` file**.
+3. **New `<id>` (exceptions only):** Pick a fresh 4-char lowercase hex `<id>` (e.g. `a7f3`) only when:
+   - no handoff exists for this workspace,
+   - the user asks for a new/separate handoff, or
+   - work is on a separate branch, worktree, or isolated parallel track.
+4. Always record **CWD** as the exact absolute working directory.
 
 ## Resuming
 
-- **Automatic turn-1 check (when using tools):** On turn 1 of any conversation that uses tools (skip only pure chat replies needing no tools), check only handoffs scoped to the current workspace (`.state/handoffs/` inside git; grep `^- \*\*CWD:\*\* <current cwd>$` in `${XDG_STATE_HOME:-~/.local/state}/agent-handoffs/` outside git — never pull in handoffs from other projects). Always read the **newest** matching handoff in full before judging relevance (never skip based on filename alone; open older ones only if relevant). Apply relevant context/constraints, ignore it if unrelated, and do **not** execute its `Next Steps` unless relevant to the request or explicitly asked to resume.
-- If the user gives an ID (e.g. `resume a7f3`): glob `*-a7f3-*.md` in `.state/handoffs/` (if in a git repo) and `${XDG_STATE_HOME:-~/.local/state}/agent-handoffs/`.
-- If the user says `read handoff` / `resume handoff` with no ID:
-  - Inside a git repo: check `.state/handoffs/`.
-  - Outside a git repo: grep `^- \*\*CWD:\*\* <current cwd>$` in `${XDG_STATE_HOME:-~/.local/state}/agent-handoffs/`.
-  - Always read the **newest** matching handoff and continue immediately in the same turn. If multiple matches exist, note in one line that you picked the latest (`<id>`), list the other matching IDs (plus a quick `ls -1t` command to list handoffs), and do **not** stall waiting for confirmation.
+- **Turn-1 auto-check (when using tools; skip pure chat):**
+  1. Check only this workspace (`.state/handoffs/` inside git; grep `^- \*\*CWD:\*\* <cwd>$` in `${XDG_STATE_HOME:-~/.local/state}/agent-handoffs/` outside git). Never read other projects' handoffs.
+  2. Read the **newest** matching handoff in full before judging relevance (never skip from filename alone; open older ones only if relevant).
+  3. Apply relevant context/constraints; ignore if unrelated. Never execute its `Next Steps` unless relevant to the request or explicitly resuming.
+- **`resume <id>`:** Glob `*-<id>-*.md` in `.state/handoffs/` and `${XDG_STATE_HOME:-~/.local/state}/agent-handoffs/`.
+- **`read handoff` / `resume handoff` (no ID):** Read the newest matching handoff for this workspace and continue in the same turn. If multiple match, note the picked `<id>` + other IDs (with `ls -1t`) in one line; do not stall.
 
 ## Rules
 
