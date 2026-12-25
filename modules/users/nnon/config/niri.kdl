@@ -75,6 +75,11 @@ layout {
 prefer-no-csd
 screenshot-path "~/Pictures/Screenshots/Screenshot-%Y-%m-%d_%H-%M-%S.png"
 
+cursor {
+    xcursor-theme "@cursorTheme@"
+    xcursor-size @cursorSize@
+}
+
 // Allow tray icons (Waybar SNI) and notification clicks (SwayNC) to focus
 // their owning app window even when the activation token lacks a fresh serial.
 debug {
@@ -94,6 +99,8 @@ environment {
     NIXOS_OZONE_WL "1"
     QT_QPA_PLATFORM "wayland;xcb"
     QT_QPA_PLATFORMTHEME "qt6ct"
+    XCURSOR_SIZE "@cursorSize@"
+    XCURSOR_THEME "@cursorTheme@"
     XDG_CURRENT_DESKTOP "niri"
 }
 

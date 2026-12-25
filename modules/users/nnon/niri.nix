@@ -11,6 +11,8 @@ let
 
   # Mint accent matching kdeglobals (132,250,216)
   accentHex = "#84fad8";
+  cursorTheme = "Bibata-Modern-Ice";
+  cursorSize = 24;
   bgHex = "#14161b";
   surfaceHex = "#1e222a";
   fgHex = "#e6ebf5";
@@ -118,6 +120,15 @@ lib.mkIf enabled {
     powerActionScript
   ];
 
+  home.pointerCursor = {
+    enable = true;
+    package = pkgs.bibata-cursors;
+    name = cursorTheme;
+    size = cursorSize;
+    gtk.enable = true;
+    x11.enable = true;
+  };
+
   # Ensure dark mode across GTK4/libadwaita (gnome-text-editor, gnome-calculator, file-roller)
   # and GTK3 apps (nemo via adw-gtk3).
   dconf.settings = {
@@ -125,6 +136,8 @@ lib.mkIf enabled {
       color-scheme = "prefer-dark";
       gtk-theme = "adw-gtk3-dark";
       icon-theme = "breeze-dark";
+      cursor-theme = cursorTheme;
+      cursor-size = cursorSize;
       font-name = "Noto Sans 10";
       monospace-font-name = "JetBrainsMono Nerd Font 10";
     };
@@ -514,6 +527,12 @@ lib.mkIf enabled {
       "--replace-fail"
       "@accentHex@"
       accentHex
+      "--replace-fail"
+      "@cursorTheme@"
+      cursorTheme
+      "--replace-fail"
+      "@cursorSize@"
+      (toString cursorSize)
       "--replace-fail"
       "@wallpaperPath@"
       wallpaperPath

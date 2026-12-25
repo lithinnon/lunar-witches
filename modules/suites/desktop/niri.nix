@@ -172,8 +172,9 @@
           networkmanagerapplet
           blueman
 
-          # Dark GTK & Qt6 theming + icons (breeze-dark for GTK4/Qt6)
+          # Dark GTK & Qt6 theming + icons + cursor (breeze-dark for GTK4/Qt6)
           adw-gtk3
+          bibata-cursors
           qt6Packages.qt6ct
           kdePackages.breeze-icons
 
