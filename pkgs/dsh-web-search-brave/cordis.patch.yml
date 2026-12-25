@@ -1,0 +1,9 @@
+- insert:
+    - id: web-search-brave
+      name: dsh-web-search-brave
+      config:
+        apiKeyEnv: BRAVE_API_KEY
+        fallbackApiKeyEnv: BRAVE_SEARCH_API_KEY
+        count: 10
+        extraSnippets: true
+        requestsPerSecond: 10

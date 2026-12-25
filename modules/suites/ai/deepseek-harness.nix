@@ -3,15 +3,36 @@
 
 {
   flake.nixosModules.suite-ai-deepseek-harness =
-    { lib, pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
+      hasBraveSecret = config.sops.secrets ? "brave_search_api_key";
+      braveSecretPath = config.sops.secrets.brave_search_api_key.path;
+
+      braveCordisPatch = ''
+        - insert:
+            - id: web-search-brave
+              name: ${pkgs.dsh-web-search-brave}/lib/dsh-web-search-brave/index.js
+              config:
+                apiKeyEnv: BRAVE_API_KEY
+                fallbackApiKeyEnv: BRAVE_SEARCH_API_KEY
+                ${lib.optionalString hasBraveSecret "apiKeyFile: ${braveSecretPath}"}
+                count: 10
+                extraSnippets: true
+                requestsPerSecond: 10
+      '';
+
       dshWrapped = pkgs.symlinkJoin {
         name = "deepseek-harness-xdg-${pkgs.deepseek-harness.version}";
         paths = [ pkgs.deepseek-harness ];
         nativeBuildInputs = [ pkgs.makeWrapper ];
         postBuild = ''
           wrapProgram $out/bin/dsh \
-            --run 'export DSH_HOME="''${DSH_HOME:-$HOME/.config/dsh}"'
+            --run 'export DSH_HOME="''${DSH_HOME:-$HOME/.config/dsh}"' ${lib.optionalString hasBraveSecret ''--run 'export DSH_WEB_SEARCH_PROVIDER="''${DSH_WEB_SEARCH_PROVIDER:-brave}"' ''}
         '';
       };
 
@@ -67,6 +88,8 @@
               DSH_HOME = "${config.xdg.configHome}/dsh";
             };
 
+            xdg.configFile."dsh/cordis.patch.yml".text = braveCordisPatch;
+
             xdg.desktopEntries.deepseek-harness = {
               name = "DeepSeek Harness";
               comment = "DeepSeek Harness Web Console";
@@ -100,6 +123,9 @@
                       pkgs.coreutils
                     ]
                   }:/run/current-system/sw/bin"
+                ]
+                ++ lib.optionals hasBraveSecret [
+                  "DSH_WEB_SEARCH_PROVIDER=brave"
                 ];
               };
 
