@@ -1,6 +1,6 @@
 //! Cairo + Pango renderer for bottom-left volume/mic/brightness OSD cards.
 //!
-//! Multiple active OSD channels render side-by-side horizontally without overlap,
+//! Multiple active OSD channels stack vertically bottom-up without overlap,
 //! matching the Lunar Dark palette (`#14161b` / `#1e222a` / `#84fad8` / `#f9e2af` / `#ff6b7a`).
 
 use cairo::Context;
@@ -27,11 +27,20 @@ pub struct OsdEvent {
     pub muted: bool,
 }
 
-/// Computes the exact logical `(width, height)` for `count` side-by-side cards.
+/// Computes the exact logical `(width, height)` for `count` vertically stacked cards.
 pub fn surface_size(count: usize) -> (u32, u32) {
     let n = count.max(1) as u32;
-    let w = n * CARD_W + (n - 1) * CARD_GAP;
-    (w, CARD_H)
+    let h = n * CARD_H + (n - 1) * CARD_GAP;
+    (CARD_W, h)
+}
+
+/// Computes the logical top `y` coordinate for slot `index` in a bottom-up stack of `count` cards.
+///
+/// Slot `0` (oldest active channel) stays pinned at the bottom of the surface so newer channels
+/// stack cleanly upward above it without shifting existing cards on a bottom-anchored layer.
+pub fn card_y(index: usize, count: usize) -> f64 {
+    let from_bottom = count.saturating_sub(1).saturating_sub(index) as u32;
+    (from_bottom * (CARD_H + CARD_GAP)) as f64
 }
 
 fn glyph_for(ev: &OsdEvent) -> &'static str {
@@ -105,40 +114,40 @@ fn value_text(ev: &OsdEvent) -> String {
     }
 }
 
-fn draw_card(cr: &Context, x: f64, ev: &OsdEvent) {
+fn draw_card(cr: &Context, y: f64, ev: &OsdEvent) {
     let w = CARD_W as f64;
     let h = CARD_H as f64;
     // Inset by 1px so the 2px stroke sits cleanly inside the surface without clipping.
     let card = Rect {
-        x: x + 1.0,
-        y: 1.0,
+        x: 1.0,
+        y: y + 1.0,
         w: w - 2.0,
         h: h - 2.0,
     };
     let accent = accent_for(ev);
 
-    // Card background + border
+    // Card background (translucent) + crisp border; foreground elements stay fully opaque
     rounded_rect(cr, card, 12.0);
-    rgba(cr, 0x14161b, 0.94);
+    rgba(cr, 0x14161b, 0.50);
     let _ = cr.fill_preserve();
-    rgba(cr, accent, if ev.muted { 0.80 } else { 0.72 });
+    rgba(cr, accent, if ev.muted { 0.85 } else { 0.78 });
     cr.set_line_width(2.0);
     let _ = cr.stroke();
 
     // Left icon well
     let icon_box_w = 40.0;
-    let icon_x = x + 12.0;
+    let icon_x = 12.0;
     let glyph = make_layout(cr, "JetBrainsMono Nerd Font 19", glyph_for(ev), None);
     let (gw, gh) = glyph.pixel_size();
     cr.move_to(
         icon_x + (icon_box_w - gw as f64) * 0.5 - 2.0,
-        (h - gh as f64) * 0.5,
+        y + (h - gh as f64) * 0.5,
     );
     rgba(cr, accent, 1.0);
     pangocairo::functions::show_layout(cr, &glyph);
 
     // Right column: header row (label + value) & progress bar
-    let content_x = x + 54.0;
+    let content_x = 54.0;
     let content_w = w - 54.0 - 15.0;
 
     let lbl = make_layout(cr, "Inter Bold 8", title_for(ev.kind), None);
@@ -148,9 +157,9 @@ fn draw_card(cr: &Context, x: f64, ev: &OsdEvent) {
     let val = make_layout(cr, "Inter Bold 10.5", &val_str, None);
     let (vw, vh) = val.pixel_size();
 
-    let header_bottom = 31.0;
+    let header_bottom = y + 31.0;
     cr.move_to(content_x, header_bottom - lh as f64 - 1.0);
-    rgba(cr, 0x8b93a7, 1.0);
+    rgba(cr, 0xc5cede, 1.0);
     pangocairo::functions::show_layout(cr, &lbl);
 
     cr.move_to(content_x + content_w - vw as f64, header_bottom - vh as f64);
@@ -159,7 +168,7 @@ fn draw_card(cr: &Context, x: f64, ev: &OsdEvent) {
 
     // Progress bar track
     let bar_h = 8.0;
-    let bar_y = 39.0;
+    let bar_y = y + 39.0;
     let track = Rect {
         x: content_x,
         y: bar_y,
@@ -197,10 +206,10 @@ fn draw_card(cr: &Context, x: f64, ev: &OsdEvent) {
 }
 
 pub fn render(cr: &Context, items: &[OsdEvent]) -> (Rect, ()) {
-    let (total_w, total_h) = surface_size(items.len());
+    let count = items.len();
+    let (total_w, total_h) = surface_size(count);
     for (idx, ev) in items.iter().enumerate() {
-        let x = idx as f64 * (CARD_W + CARD_GAP) as f64;
-        draw_card(cr, x, ev);
+        draw_card(cr, card_y(idx, count), ev);
     }
     (
         Rect {

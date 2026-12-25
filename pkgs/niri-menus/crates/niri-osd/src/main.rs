@@ -8,7 +8,7 @@
 //!   so rapid 40 Hz key repeats or simultaneous volume+brightness triggers never drop or race.
 //! - Anchored bottom-left (`margin_bottom = 20`, `margin_left = 20`), click-through empty input region,
 //!   `KeyboardInteractivity::None`, `Layer::Overlay`.
-//! - Distinct channels (Audio, Mic, Brightness) render side-by-side horizontally without overlap,
+//! - Distinct channels (Audio, Mic, Brightness) stack vertically bottom-up without overlap,
 //!   each with its own independent 3-second expiry timer.
 
 mod render;
@@ -273,7 +273,7 @@ struct SlotTracker {
 }
 
 impl SlotTracker {
-    /// Updates an existing slot in-place (preserving position) or appends a new slot to the right.
+    /// Updates an existing slot in-place (preserving stack order) or appends a new slot above it.
     fn upsert(&mut self, event: OsdEvent, now: Instant) {
         let expires_at = now + OSD_TIMEOUT;
         if let Some(slot) = self.slots.iter_mut().find(|s| s.event.kind == event.kind) {
@@ -597,8 +597,8 @@ fn run_server() {
     let layer_shell = LayerShell::bind(&globals, &qh).expect("wlr-layer-shell unavailable");
     let shm = Shm::bind(&globals, &qh).expect("wl_shm unavailable");
 
-    // Generous memfd for up to 3 side-by-side cards at 2x scale, double-buffered (~2.5 MB virtual).
-    let pool = SlotPool::new(1600 * 200 * 4 * 2, &shm).expect("failed to create shm pool");
+    // Generous memfd for up to 3 vertically stacked cards at 2x scale, double-buffered (~2.6 MB virtual).
+    let pool = SlotPool::new(512 * 640 * 4 * 2, &shm).expect("failed to create shm pool");
 
     let (init_w, init_h) = surface_size(tracker.slots.len());
     let surface = compositor.create_surface(&qh);
@@ -744,7 +744,9 @@ mod tests {
     }
 
     #[test]
-    fn tracks_side_by_side_slots_and_independent_expiry() {
+    fn tracks_stacked_slots_and_independent_expiry() {
+        use crate::render::card_y;
+
         let t0 = Instant::now();
         let mut tr = SlotTracker::default();
 
@@ -757,9 +759,10 @@ mod tests {
             t0,
         );
         assert_eq!(tr.events().len(), 1);
-        assert_eq!(surface_size(tr.events().len()), (232, 62));
+        assert_eq!(surface_size(1), (232, 62));
+        assert_eq!(card_y(0, 1), 0.0);
 
-        // 1s later: brightness changes simultaneously -> appears next to audio without moving audio
+        // 1s later: brightness changes simultaneously -> stacks above audio while audio stays pinned at bottom
         let t1 = t0 + Duration::from_secs(1);
         tr.upsert(
             OsdEvent {
@@ -773,16 +776,44 @@ mod tests {
         assert_eq!(evs.len(), 2);
         assert_eq!(evs[0].kind, OsdKind::Audio);
         assert_eq!(evs[1].kind, OsdKind::Brightness);
-        assert_eq!(surface_size(evs.len()), (474, 62));
+        assert_eq!(surface_size(evs.len()), (232, 134));
+        assert_eq!(card_y(0, 2), 72.0);
+        assert_eq!(card_y(1, 2), 0.0);
 
-        // At t0 + 3s: audio expires, brightness stays for 1 more second
+        // 0.5s later: mic toggles -> stacks at top, audio stays bottom, brightness middle
+        let t2 = t0 + Duration::from_millis(1500);
+        tr.upsert(
+            OsdEvent {
+                kind: OsdKind::Mic,
+                pct: 50,
+                muted: true,
+            },
+            t2,
+        );
+        let evs = tr.events();
+        assert_eq!(evs.len(), 3);
+        assert_eq!(surface_size(evs.len()), (232, 206));
+        assert_eq!(card_y(0, 3), 144.0);
+        assert_eq!(card_y(1, 3), 72.0);
+        assert_eq!(card_y(2, 3), 0.0);
+
+        // At t0 + 3s: audio expires, brightness drops to bottom and mic stays above it
         assert!(tr.prune(t0 + Duration::from_secs(3)));
         let evs = tr.events();
-        assert_eq!(evs.len(), 1);
+        assert_eq!(evs.len(), 2);
         assert_eq!(evs[0].kind, OsdKind::Brightness);
+        assert_eq!(evs[1].kind, OsdKind::Mic);
+        assert_eq!(surface_size(evs.len()), (232, 134));
 
-        // At t1 + 3s: brightness expires too
+        // At t1 + 3s: brightness expires, mic stays alone
         assert!(tr.prune(t1 + Duration::from_secs(3)));
+        let evs = tr.events();
+        assert_eq!(evs.len(), 1);
+        assert_eq!(evs[0].kind, OsdKind::Mic);
+        assert_eq!(surface_size(evs.len()), (232, 62));
+
+        // At t2 + 3s: mic expires too
+        assert!(tr.prune(t2 + Duration::from_secs(3)));
         assert!(tr.is_empty());
     }
 }
