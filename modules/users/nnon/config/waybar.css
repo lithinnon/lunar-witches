@@ -42,9 +42,9 @@ window#waybar {
 #language,
 #pulseaudio,
 #network,
+#custom-vpn,
 #bluetooth,
 #battery-idle,
-#custom-service-deck,
 #custom-hotkeys,
 #custom-quick-menu,
 #custom-notification,
@@ -68,7 +68,6 @@ window#waybar {
 }
 
 #language,
-#custom-service-deck,
 #custom-hotkeys,
 #custom-quick-menu {
   color: @accentHex@;

@@ -30,6 +30,7 @@ pub struct HitRegions {
     pub pwr_reboot: Rect,
     pub pwr_shutdown: Rect,
     pub rows: Vec<(usize, Rect)>,
+    pub row_panels: Vec<(usize, Rect)>,
     pub confirm_cancel: Option<Rect>,
     pub confirm_yes: Option<Rect>,
 }
@@ -203,18 +204,42 @@ pub fn render(cr: &Context, st: &RenderState<'_>, icons: &mut IconCache) -> (Rec
                     5.0,
                 );
 
-                let mut state_w = 0.0;
+                let mut right_used = 12.0;
+                if item.panel_cmd.is_some() {
+                    let pw = 24.0;
+                    let pr = Rect {
+                        x: rr.x + rr.w - 8.0 - pw,
+                        y: rr.y + (rr.h - 22.0) * 0.5,
+                        w: pw,
+                        h: 22.0,
+                    };
+                    let phov = hovered(pr);
+                    draw_button(
+                        cr,
+                        pr,
+                        "▸",
+                        "Inter Bold 10",
+                        if phov { (0x84fad8, 0.22) } else { (0x1a1d24, 1.0) },
+                        if phov { (0x84fad8, 0.95) } else { (0x354156, 1.0) },
+                        if phov { (0x84fad8, 1.0) } else { (0xc5cede, 1.0) },
+                        6.0,
+                    );
+                    hits.row_panels.push((idx, pr));
+                    right_used = pw + 18.0;
+                }
+
+                let mut state_w = right_used;
                 if !item.state.is_empty() {
                     let sl = make_layout(cr, "Inter Bold 9.5", &item.state, None);
                     let (sw, sh) = sl.pixel_size();
-                    state_w = sw as f64 + 16.0;
-                    cr.move_to(rr.x + rr.w - 12.0 - sw as f64, rr.y + (rr.h - sh as f64) * 0.5);
+                    cr.move_to(rr.x + rr.w - right_used - sw as f64, rr.y + (rr.h - sh as f64) * 0.5);
                     rgba(cr, 0x84fad8, 1.0);
                     pangocairo::functions::show_layout(cr, &sl);
+                    state_w = right_used + sw as f64 + 14.0;
                 }
 
                 let lx = badge_r.x + badge_r.w + 12.0;
-                let max_lw = (rr.x + rr.w - 12.0 - state_w - lx).max(60.0);
+                let max_lw = (rr.x + rr.w - state_w - lx).max(60.0);
                 let ll = make_layout(cr, "Inter, Noto Sans 10.5", item.label, Some(max_lw));
                 let (_, lh) = ll.pixel_size();
                 cr.move_to(lx, rr.y + (rr.h - lh as f64) * 0.5);
@@ -326,7 +351,7 @@ pub fn render(cr: &Context, st: &RenderState<'_>, icons: &mut IconCache) -> (Rec
         };
         format!("Tab Quick  ·  Alt+L/R/P Power  ·  ↑/↓ / Ctrl+J/K Select  ·  Ctrl+F/B Page  ·  Enter Launch  ·  {count}")
     } else {
-        "Tab Apps  ·  Alt+L/R/P Power  ·  ↑/↓ / Ctrl+J/K Select  ·  Ctrl+F/B Page  ·  Enter Run  ·  Esc Close".to_string()
+        "Tab Apps · Enter Toggle/Run · Shift+Enter / → Panel · Alt+L/R/P Power · Esc Close".to_string()
     };
     let hl = make_layout(cr, "Inter, Noto Sans 8.5", &hint_txt, Some(inner_w));
     let (hw, _) = hl.pixel_size();

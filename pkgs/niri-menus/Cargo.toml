@@ -8,6 +8,7 @@ members = [
     "crates/service-deck-menu",
     "crates/niri-dmenu",
     "crates/niri-osd",
+    "crates/niri-panel",
 ]
 
 [workspace.package]

@@ -12,6 +12,7 @@ pub enum QuickAction {
     ToggleBt,
     ToggleMuteSink,
     ToggleMuteSource,
+    ToggleVpn,
     ToggleIdle,
     CyclePowerProfile,
     Spawn(Vec<String>),
@@ -26,6 +27,7 @@ pub struct QuickEntry {
     pub keywords: &'static str,
     pub state: String,
     pub action: QuickAction,
+    pub panel_cmd: Option<Vec<String>>,
     pub keep_open: bool,
     pub confirm: Option<Vec<String>>,
 }
@@ -96,6 +98,19 @@ fn idle_state() -> String {
         .unwrap_or_else(|| "IDLE".into())
 }
 
+fn vpn_state() -> String {
+    let out = run_out(&["tailscale", "status", "--json"]);
+    serde_json::from_str::<serde_json::Value>(&out)
+        .ok()
+        .and_then(|v| {
+            v.get("BackendState")
+                .and_then(|s| s.as_str())
+                .map(|s| s == "Running")
+        })
+        .map(|on| if on { "ON".into() } else { "OFF".into() })
+        .unwrap_or_else(|| "OFF".into())
+}
+
 fn power_profile() -> String {
     let out = run_out(&["powerprofilesctl", "get"]);
     if out.is_empty() {
@@ -110,14 +125,16 @@ pub fn probe_quick_states() -> HashMap<&'static str, String> {
     let h_bt = thread::spawn(bt_state);
     let h_vol = thread::spawn(|| wp_state("@DEFAULT_AUDIO_SINK@"));
     let h_mic = thread::spawn(|| wp_state("@DEFAULT_AUDIO_SOURCE@"));
+    let h_vpn = thread::spawn(vpn_state);
     let h_idle = thread::spawn(idle_state);
     let h_pwr = thread::spawn(power_profile);
 
-    let mut map = HashMap::with_capacity(6);
+    let mut map = HashMap::with_capacity(7);
     map.insert("wifi", h_wifi.join().unwrap_or_else(|_| "?".into()));
     map.insert("bt", h_bt.join().unwrap_or_else(|_| "?".into()));
     map.insert("vol", h_vol.join().unwrap_or_else(|_| "?".into()));
     map.insert("mic", h_mic.join().unwrap_or_else(|_| "?".into()));
+    map.insert("vpn", h_vpn.join().unwrap_or_else(|_| "OFF".into()));
     map.insert("idle", h_idle.join().unwrap_or_else(|_| "IDLE".into()));
     map.insert("pwr", h_pwr.join().unwrap_or_else(|_| "unknown".into()));
     map
@@ -146,6 +163,14 @@ pub fn run_quick_action(action: &QuickAction) {
                 .args(["set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"])
                 .status();
             notify("Microphone", &wp_state("@DEFAULT_AUDIO_SOURCE@"));
+        }
+        QuickAction::ToggleVpn => {
+            let nxt = if vpn_state() == "ON" { "down" } else { "up" };
+            let _ = clean_command("tailscale").arg(nxt).status();
+            notify(
+                "Tailscale",
+                if nxt == "up" { "Connected" } else { "Disconnected" },
+            );
         }
         QuickAction::ToggleIdle => {
             let _ = clean_command("idle-ctl").arg("toggle").status();
@@ -184,45 +209,60 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
         QuickEntry {
             cat: "Toggle",
             label: "Wi-Fi",
-            keywords: "wifi wlan wireless network internet",
+            keywords: "wifi wlan wireless network internet ssid scan panel",
             state: get("wifi"),
             action: QuickAction::ToggleWifi,
+            panel_cmd: Some(sv(&["niri-panel", "wifi"])),
             keep_open: true,
             confirm: None,
         },
         QuickEntry {
             cat: "Toggle",
             label: "Bluetooth",
-            keywords: "bt wireless headset",
+            keywords: "bt wireless headset pair devices panel",
             state: get("bt"),
             action: QuickAction::ToggleBt,
+            panel_cmd: Some(sv(&["niri-panel", "bluetooth"])),
             keep_open: true,
             confirm: None,
         },
         QuickEntry {
             cat: "Toggle",
             label: "Audio Output",
-            keywords: "volume sound speaker mute pipewire",
+            keywords: "volume sound speaker headphones mixer stream mute pipewire pavucontrol panel",
             state: get("vol"),
             action: QuickAction::ToggleMuteSink,
+            panel_cmd: Some(sv(&["niri-panel", "audio"])),
             keep_open: true,
             confirm: None,
         },
         QuickEntry {
             cat: "Toggle",
             label: "Microphone",
-            keywords: "mic input mute voice",
+            keywords: "mic input mute voice mixer panel",
             state: get("mic"),
             action: QuickAction::ToggleMuteSource,
+            panel_cmd: Some(sv(&["niri-panel", "audio"])),
+            keep_open: true,
+            confirm: None,
+        },
+        QuickEntry {
+            cat: "Toggle",
+            label: "VPN (Tailscale / BullVPN)",
+            keywords: "vpn tailscale bullvpn wireguard exit node panel",
+            state: get("vpn"),
+            action: QuickAction::ToggleVpn,
+            panel_cmd: Some(sv(&["niri-panel", "vpn"])),
             keep_open: true,
             confirm: None,
         },
         QuickEntry {
             cat: "Toggle",
             label: "Keep Awake / Idle",
-            keywords: "caffeine awake inhibit sleep screen lock",
+            keywords: "caffeine awake inhibit sleep screen lock timer menu",
             state: get("idle"),
             action: QuickAction::ToggleIdle,
+            panel_cmd: Some(sv(&["idle-ctl", "menu"])),
             keep_open: true,
             confirm: None,
         },
@@ -232,6 +272,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
             keywords: "performance saver power battery turbo quiet",
             state: get("pwr"),
             action: QuickAction::CyclePowerProfile,
+            panel_cmd: None,
             keep_open: true,
             confirm: None,
         },
@@ -241,6 +282,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
             keywords: "services systemd daemon unit",
             state: String::new(),
             action: QuickAction::Spawn(sv(&["service-deck-menu"])),
+            panel_cmd: None,
             keep_open: false,
             confirm: None,
         },
@@ -250,6 +292,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
             keywords: "monitor screen mirror extend external internal hdmi",
             state: "Ext/Mir/Only".into(),
             action: QuickAction::Spawn(sv(&["niri-display-osd"])),
+            panel_cmd: None,
             keep_open: false,
             confirm: None,
         },
@@ -259,6 +302,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
             keywords: "shortcuts keybinds cheatsheet help",
             state: String::new(),
             action: QuickAction::Spawn(sv(&["niri-keydeck"])),
+            panel_cmd: None,
             keep_open: false,
             confirm: None,
         },
@@ -268,6 +312,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
             keywords: "clip copy paste pins cliphist",
             state: "Pins+Hist".into(),
             action: QuickAction::Spawn(sv(&["cliphist-menu"])),
+            panel_cmd: None,
             keep_open: false,
             confirm: None,
         },
@@ -277,15 +322,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
             keywords: "emoji kaomoji nerd font math latex",
             state: "Emoji/Kaomoji".into(),
             action: QuickAction::Spawn(sv(&["symbols-menu"])),
-            keep_open: false,
-            confirm: None,
-        },
-        QuickEntry {
-            cat: "Menu",
-            label: "Idle / Keep Awake Options",
-            keywords: "caffeine timer awake inhibit",
-            state: String::new(),
-            action: QuickAction::Spawn(sv(&["idle-ctl", "menu"])),
+            panel_cmd: None,
             keep_open: false,
             confirm: None,
         },
@@ -295,6 +332,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
             keywords: "lockscreen swaylock",
             state: String::new(),
             action: QuickAction::Spawn(sv(&["swaylock", "-f"])),
+            panel_cmd: None,
             keep_open: false,
             confirm: None,
         },
@@ -304,6 +342,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
             keywords: "display off monitor off dpms blank",
             state: String::new(),
             action: QuickAction::RunSync(sv(&["niri", "msg", "action", "power-off-monitors"])),
+            panel_cmd: None,
             keep_open: false,
             confirm: None,
         },
@@ -313,6 +352,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
             keywords: "sleep standby s2idle",
             state: String::new(),
             action: QuickAction::RunSync(sv(&["systemctl", "suspend"])),
+            panel_cmd: None,
             keep_open: false,
             confirm: None,
         },
@@ -322,6 +362,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
             keywords: "logout log out sign out signout exit session",
             state: String::new(),
             action: QuickAction::ConfirmOnly,
+            panel_cmd: None,
             keep_open: false,
             confirm: Some(sv(&["niri", "msg", "action", "quit", "--skip-confirmation"])),
         },
@@ -331,6 +372,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
             keywords: "restart reset",
             state: String::new(),
             action: QuickAction::ConfirmOnly,
+            panel_cmd: None,
             keep_open: false,
             confirm: Some(sv(&["systemctl", "reboot"])),
         },
@@ -340,6 +382,7 @@ pub fn build_quick_entries(states: Option<&HashMap<&'static str, String>>) -> Ve
             keywords: "power off poweroff turn off halt",
             state: String::new(),
             action: QuickAction::ConfirmOnly,
+            panel_cmd: None,
             keep_open: false,
             confirm: Some(sv(&["systemctl", "poweroff"])),
         },

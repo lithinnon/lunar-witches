@@ -258,6 +258,19 @@ impl App {
         self.exit = true;
     }
 
+    fn open_quick_panel(&mut self, idx: usize) -> bool {
+        let Some(cmd) = self
+            .quick_visible
+            .get(idx)
+            .and_then(|e| e.panel_cmd.clone())
+        else {
+            return false;
+        };
+        self.post_action = Some(PostAction::Cmd(cmd));
+        self.exit = true;
+        true
+    }
+
     fn activate_app(&mut self, idx: usize) {
         if let Some(app) = self.apps_visible.get(idx).cloned() {
             self.post_action = Some(PostAction::App(app));
@@ -461,6 +474,9 @@ impl App {
         }
         if matches!(ks, Keysym::Return | Keysym::KP_Enter) {
             if !is_repeat {
+                if shift && self.mode == Mode::Quick && self.open_quick_panel(self.quick_page.selected) {
+                    return;
+                }
                 self.activate_selected();
                 if self.dirty && !self.exit { self.draw(qh); }
             }
@@ -507,7 +523,17 @@ impl App {
                 Keysym::BackSpace => { self.page_mut().input.backspace(); text_changed = true; }
                 Keysym::Delete => { self.page_mut().input.delete_forward(); text_changed = true; }
                 Keysym::Left => { self.page_mut().input.move_left(shift); self.dirty = true; }
-                Keysym::Right => { self.page_mut().input.move_right(shift); self.dirty = true; }
+                Keysym::Right => {
+                    let at_end = self.page().input.cursor == self.page().input.text.len()
+                        && self.page().input.selection().is_none();
+                    if !shift && !alt && !sup && at_end && self.mode == Mode::Quick && !is_repeat {
+                        if self.open_quick_panel(self.quick_page.selected) {
+                            return;
+                        }
+                    }
+                    self.page_mut().input.move_right(shift);
+                    self.dirty = true;
+                }
                 Keysym::Home => { self.page_mut().input.move_home(shift); self.dirty = true; }
                 Keysym::End => { self.page_mut().input.move_end(shift); self.dirty = true; }
                 _ => {
@@ -543,6 +569,7 @@ impl PointerHandler for App {
                     self.hover_pos = Some((x, y));
                     let nr = self.hits.rows.iter().find(|(_, r)| r.contains(x, y)).map(|(i, _)| *i);
                     if nr != self.hovered_row
+                        || self.hits.row_panels.iter().any(|(_, r)| r.contains(x, y))
                         || self.hits.tab_quick.contains(x, y)
                         || self.hits.tab_apps.contains(x, y)
                         || self.hits.pwr_logout.contains(x, y)
@@ -571,6 +598,10 @@ impl PointerHandler for App {
                     else if self.hits.pwr_logout.contains(x, y) { self.open_power_confirm("Log Out", &["niri", "msg", "action", "quit", "--skip-confirmation"]); }
                     else if self.hits.pwr_reboot.contains(x, y) { self.open_power_confirm("Reboot", &["systemctl", "reboot"]); }
                     else if self.hits.pwr_shutdown.contains(x, y) { self.open_power_confirm("Power Off", &["systemctl", "poweroff"]); }
+                    else if let Some((idx, _)) = self.hits.row_panels.iter().find(|(_, r)| r.contains(x, y)).copied() {
+                        self.page_mut().selected = idx;
+                        if self.open_quick_panel(idx) { return; }
+                    }
                     else if let Some((idx, _)) = self.hits.rows.iter().find(|(_, r)| r.contains(x, y)).copied() {
                         self.page_mut().selected = idx;
                         self.activate_selected();

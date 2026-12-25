@@ -16,6 +16,13 @@
   libnotify,
   wireplumber,
   brightnessctl,
+  pipewire,
+  networkmanager,
+  bluez,
+  tailscale,
+  pavucontrol,
+  networkmanagerapplet,
+  blueman,
 }:
 
 let
@@ -57,9 +64,16 @@ craneLib.buildPackage (
     NOTIFY_BIN = "${libnotify}/bin/notify-send";
     WPCTL_BIN = "${wireplumber}/bin/wpctl";
     BRIGHTNESSCTL_BIN = "${brightnessctl}/bin/brightnessctl";
+    PW_DUMP_BIN = "${pipewire}/bin/pw-dump";
+    NMCLI_BIN = "${networkmanager}/bin/nmcli";
+    BLUETOOTHCTL_BIN = "${bluez}/bin/bluetoothctl";
+    TAILSCALE_BIN = "${tailscale}/bin/tailscale";
+    PAVUCONTROL_BIN = "${pavucontrol}/bin/pavucontrol";
+    NM_EDITOR_BIN = "${networkmanagerapplet}/bin/nm-connection-editor";
+    BLUEMAN_BIN = "${blueman}/bin/blueman-manager";
 
     meta = {
-      description = "Instant native Rust Wayland (wlr-layer-shell) + Cairo/Pango overlays for Niri (quick-menu, cliphist-menu, symbols-menu, service-deck-menu, niri-dmenu, niri-osd)";
+      description = "Instant native Rust Wayland (wlr-layer-shell) + Cairo/Pango overlays for Niri (quick-menu, cliphist-menu, symbols-menu, service-deck-menu, niri-dmenu, niri-osd, niri-panel)";
       platforms = lib.platforms.linux;
     };
   }

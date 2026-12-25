@@ -410,9 +410,9 @@ lib.mkIf enabled {
       "niri/language"
       "pulseaudio"
       "network"
+      "custom/vpn"
       "bluetooth"
       "group/battery-idle"
-      "custom/service-deck"
       "custom/hotkeys"
       "custom/quick-menu"
       "custom/notification"
@@ -437,7 +437,7 @@ lib.mkIf enabled {
     pulseaudio = {
       format = "VOL {volume}%";
       format-muted = "MUTED";
-      on-click = "pavucontrol";
+      on-click = "niri-panel audio";
       on-click-right = "niri-osd volume mute";
       on-scroll-up = "niri-osd volume +5%";
       on-scroll-down = "niri-osd volume -5%";
@@ -447,13 +447,21 @@ lib.mkIf enabled {
       format-ethernet = "ETH";
       format-disconnected = "OFFLINE";
       tooltip-format = "{ifname}: {ipaddr}/{cidr}\n{essid}";
-      on-click = "nm-connection-editor";
+      on-click = "niri-panel wifi";
+      on-click-right = "nm-connection-editor";
+    };
+    "custom/vpn" = {
+      format = "VPN";
+      tooltip = "VPN Panel (Tailscale · BullVPN · NM)";
+      on-click = "niri-panel vpn";
+      on-click-right = "nm-connection-editor";
     };
     bluetooth = {
       format = "BT";
       format-connected = "BT {num_connections}";
       format-off = "BT OFF";
-      on-click = "blueman-manager";
+      on-click = "niri-panel bluetooth";
+      on-click-right = "blueman-manager";
     };
     "group/battery-idle" = {
       orientation = "horizontal";
@@ -479,11 +487,6 @@ lib.mkIf enabled {
       signal = 8;
       on-click = "idle-ctl toggle";
       on-click-right = "idle-ctl menu";
-    };
-    "custom/service-deck" = {
-      format = "DECK";
-      tooltip = "Open Service Deck (Mod+S)";
-      on-click = "service-deck-menu";
     };
     "custom/hotkeys" = {
       format = "?";

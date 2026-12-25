@@ -689,6 +689,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "niri-panel"
+version = "0.6.0"
+dependencies = [
+ "cairo-rs",
+ "calloop",
+ "calloop-wayland-source",
+ "libc",
+ "menu-core",
+ "pango",
+ "pangocairo",
+ "serde",
+ "serde_json",
+ "smithay-client-toolkit",
+ "wayland-client",
+]
+
+[[package]]
 name = "nix"
 version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
