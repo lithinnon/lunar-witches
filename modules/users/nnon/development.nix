@@ -32,8 +32,6 @@
         "files.autoSave" = "afterDelay";
         "chat.disableAIFeatures" = true;
         "workbench.settings.showAISearchToggle" = false;
-        "godotTools.lsp.serverPort" = 6005;
-        "godotTools.editorPath.godot4" = "${pkgs.godot_4}/bin/godot";
       };
       extensions = with pkgs.vscode-extensions; [
         mkhl.direnv
@@ -46,7 +44,6 @@
         fill-labs.dependi
         rust-lang.rust-analyzer
         myriad-dreamin.tinymist
-        geequlim.godot-tools
         pkgs.vscode-marketplace.badvoic3.cedt-grader-submit
         # pkgs.vscode-marketplace.anthropic.claude-code
         pkgs.vscode-marketplace.piotrpalarz.vscode-gitignore-generator
@@ -130,15 +127,13 @@
 
   # MCP server registry at ~/.config/mcp/mcp.json — the "generic global"
   # source read by pi's mcp-adapter (and other MCP-aware clients). The
-  # `mcp-nixos` binary ships via suite-ai-antigravity (pkgs.mcp-nixos),
-  # `godot-mcp` ships via suite-development-gamedev (pkgs.godot-mcp), and
+  # `mcp-nixos` binary ships via suite-ai-antigravity (pkgs.mcp-nixos), and
   # `comfy-mcp` ships via suite-ai-comfyui (pkgs/comfyui uv2nix venv).
   # Declarative on purpose: the adapter's interactive setup panel resolves
   # symlinks before writing, so it cannot mutate this file — add servers here.
   home.file.".config/mcp/mcp.json".text = builtins.toJSON {
     mcpServers = {
       nixos.command = "mcp-nixos";
-      godot.command = "godot-mcp";
       comfy = {
         command = "comfy-mcp";
         env.COMFYUI_URL = "http://127.0.0.1:8188";
@@ -152,10 +147,6 @@
       nixos = {
         type = "stdio";
         command = "mcp-nixos";
-      };
-      godot = {
-        type = "stdio";
-        command = "godot-mcp";
       };
       comfy = {
         type = "stdio";

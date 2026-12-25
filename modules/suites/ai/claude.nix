@@ -35,10 +35,6 @@
                 type = "stdio";
                 command = "mcp-nixos";
               };
-              godot = {
-                type = "stdio";
-                command = "godot-mcp";
-              };
             };
           };
 
