@@ -10,14 +10,77 @@ if [ -f AGENTS.md ]; then
   fi
 fi
 
-echo "==> [pre-commit] Formatting repository with nix fmt..."
-nix fmt
-git update-index --again
+mapfile -t staged_all < <(git diff --cached --name-only --diff-filter=ACMRD)
+mapfile -t staged_nix < <(git diff --cached --name-only --diff-filter=ACMR -- '*.nix')
 
-echo "==> [pre-commit] Verifying system convergence (dual closure check)..."
-nix build \
-  .#nixosConfigurations.lunar-qualia.config.system.build.toplevel \
-  .#nixosConfigurations.lunar-qualia-standalone.config.system.build.toplevel \
-  --dry-run --quiet
+if [ "${#staged_nix[@]}" -gt 0 ]; then
+  echo "==> [pre-commit] Formatting ${#staged_nix[@]} staged Nix file(s)..."
+  declare -A pre_fmt_hash=()
+  for f in "${staged_nix[@]}"; do
+    pre_fmt_hash["$f"]=$(sha256sum -- "$f" | awk '{print $1}')
+  done
+
+  treefmt_bin=$(command -v treefmt 2>/dev/null || true)
+  if [[ "$treefmt_bin" == *nixfmt-tree* ]]; then
+    "$treefmt_bin" "${staged_nix[@]}"
+  else
+    nix fmt -- "${staged_nix[@]}"
+  fi
+
+  changed_nix=()
+  for f in "${staged_nix[@]}"; do
+    post_hash=$(sha256sum -- "$f" | awk '{print $1}')
+    if [ "${pre_fmt_hash[$f]}" != "$post_hash" ]; then
+      changed_nix+=("$f")
+    fi
+  done
+  if [ "${#changed_nix[@]}" -gt 0 ]; then
+    git add -- "${changed_nix[@]}"
+  fi
+else
+  echo "==> [pre-commit] Skipping nix fmt (no staged .nix files)."
+fi
+
+needs_eval=0
+for f in "${staged_all[@]}"; do
+  case "$f" in
+    flake.nix|flake.lock|.gitmodules|spirit-world|hosts/*|modules/*|pkgs/*|shells/*|*.nix)
+      needs_eval=1
+      break
+      ;;
+  esac
+done
+
+if [ "$needs_eval" -eq 1 ]; then
+  echo "==> [pre-commit] Verifying system convergence (parallel dual closure check)..."
+  pids=()
+  cleanup() {
+    for p in "${pids[@]}"; do
+      kill "$p" 2>/dev/null || true
+    done
+  }
+  trap cleanup INT TERM
+
+  nix eval --raw .#nixosConfigurations.lunar-qualia.config.system.build.toplevel.drvPath \
+    >/dev/null &
+  pids+=("$!")
+
+  nix eval --raw .#nixosConfigurations.lunar-qualia-standalone.config.system.build.toplevel.drvPath \
+    >/dev/null &
+  pids+=("$!")
+
+  fail=0
+  for p in "${pids[@]}"; do
+    wait "$p" || fail=1
+  done
+  trap - INT TERM
+
+  if [ "$fail" -ne 0 ]; then
+    echo "==> [pre-commit] ERROR: Dual-closure system convergence check failed." >&2
+    exit 1
+  fi
+else
+  echo "==> [pre-commit] Skipping dual closure check (no Nix/system files staged)."
+fi
 
 echo "==> [pre-commit] All invariants verified successfully."
