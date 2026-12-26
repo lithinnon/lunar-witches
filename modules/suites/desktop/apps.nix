@@ -3,8 +3,102 @@
 
 {
   flake.nixosModules.suite-desktop-apps =
-    { pkgs, ... }:
+    {
+      config,
+      options,
+      pkgs,
+      ...
+    }:
     let
+      # Binary-cached Blender with Cycles HIP support retargeted from nixpkgs'
+      # clr to the host's TheRock runtime (zero source build, zero nixpkgs ROCm
+      # in the system closure).
+      blenderPkg =
+        if (options ? therock && config.therock.enable) then
+          let
+            blenderRocm = pkgs.blender.override { rocmSupport = true; };
+            # Keep the path short enough to fit in hipew.c's compiled-in
+            # "/nix/store/<32>-clr-<ver>/lib/libamdhip64.so" .rodata slot, and
+            # avoid a lib/libamdhip64.so layout so therock's rocm_scan.py traces
+            # directly to allowed rock.runtime.
+            blenderHipShim = pkgs.runCommand "tr-hip" { } ''
+              ln -s "${config.therock.rock.runtime}/lib" "$out"
+            '';
+          in
+          pkgs.runCommand "blender-${blenderRocm.version}"
+            {
+              nativeBuildInputs = [ pkgs.python3 ];
+              passthru = (blenderRocm.passthru or { }) // {
+                unrelinked = blenderRocm;
+              };
+              meta = blenderRocm.meta;
+            }
+            ''
+              cp -a --no-preserve=ownership "${blenderRocm}/." "$out"
+              chmod -R u+w "$out"
+
+              python3 - "${blenderRocm}" "$out" "${blenderHipShim}/libamdhip64.so" <<'PY'
+              import os, re, sys
+
+              old_out, new_out, hip_so = sys.argv[1:4]
+              old_hash = os.path.basename(old_out)[:32].encode()
+              new_hash = os.path.basename(new_out)[:32].encode()
+              assert len(old_hash) == 32 and len(new_hash) == 32
+
+              def replace_cstr(buf: bytes, pattern: bytes, replacement: bytes) -> bytes:
+                  matches = list(re.finditer(pattern, buf))
+                  assert matches, f"pattern not found: {pattern!r}"
+                  out = bytearray(buf)
+                  for m in matches:
+                      span_len = m.end() - m.start()
+                      assert len(replacement) <= span_len, (
+                          f"replacement {replacement!r} ({len(replacement)}B) exceeds "
+                          f"slot {m.group(0)!r} ({span_len}B)"
+                      )
+                      out[m.start():m.end()] = replacement + b"\x00" * (span_len - len(replacement))
+                  return bytes(out)
+
+              bin_path = os.path.join(new_out, "bin", ".blender-wrapped")
+              data = open(bin_path, "rb").read()
+              data = replace_cstr(
+                  data,
+                  rb"/nix/store/[0-9a-z]{32}-clr-[^/\x00]+/lib/libamdhip64\.so",
+                  hip_so.encode(),
+              )
+              data = replace_cstr(
+                  data,
+                  rb"/nix/store/[0-9a-z]{32}-clr-[^/\x00]+/bin",
+                  b"/nonexistent",
+              )
+              data = data.replace(old_hash, new_hash)
+              mode = os.stat(bin_path).st_mode
+              open(bin_path, "wb").write(data)
+              os.chmod(bin_path, mode)
+
+              wrap_path = os.path.join(new_out, "bin", "blender")
+              wdata = open(wrap_path, "rb").read().replace(old_out.encode(), new_out.encode())
+              wmode = os.stat(wrap_path).st_mode
+              open(wrap_path, "wb").write(wdata)
+              os.chmod(wrap_path, wmode)
+
+              # Verify zero stray references to nixpkgs clr or the unrelinked blender.
+              clr_re = re.compile(rb"/nix/store/[0-9a-z]{32}-clr-")
+              for dp, _, fs in os.walk(new_out):
+                  for name in fs:
+                      p = os.path.join(dp, name)
+                      if os.path.islink(p):
+                          blob = os.readlink(p).encode()
+                      elif os.path.isfile(p):
+                          blob = open(p, "rb").read()
+                      else:
+                          continue
+                      assert old_hash not in blob, f"stray unrelinked blender ref in {p}"
+                      assert not clr_re.search(blob), f"stray clr ref in {p}"
+              PY
+            ''
+        else
+          pkgs.blender;
+
       # Offload Chromium/Electron disposable caches onto the per-user tmpfs
       # ($XDG_RUNTIME_DIR, /run/user/<uid>) to cut continuous Btrfs CoW SSD churn
       # without rebuilding Brave or Equibop from source.
@@ -245,6 +339,7 @@
         obsidian
         upscayl
         blockbench
+        blenderPkg
         (bottles.override {
           removeWarningPopup = true;
           extraPkgs = pkgs: [ pkgs.vulkan-tools ];

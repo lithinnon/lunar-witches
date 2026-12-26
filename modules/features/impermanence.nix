@@ -335,6 +335,7 @@
 
               # --- Desktop Apps & Browsers ---
               ".config/Blockbench"
+              ".config/blender"
               ".config/BraveSoftware"
               ".var/app/net.waterfox.waterfox/.waterfox"
               ".config/equibop"
