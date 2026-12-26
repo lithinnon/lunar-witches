@@ -1,3 +1,5 @@
+@import url("file://@panelOffsetCss@");
+
 :root {
   --cc-bg: rgba(20, 22, 27, 0.98);
   --noti-border-color: rgba(132, 250, 216, 0.35);

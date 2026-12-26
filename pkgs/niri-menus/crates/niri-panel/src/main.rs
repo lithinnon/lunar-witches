@@ -59,6 +59,7 @@ const WL_PASTE: &str = env!("WL_PASTE_BIN");
 const PAVUCONTROL_BIN: &str = env!("PAVUCONTROL_BIN");
 const NM_EDITOR_BIN: &str = env!("NM_EDITOR_BIN");
 const BLUEMAN_BIN: &str = env!("BLUEMAN_BIN");
+const SWAYNC_CLIENT_BIN: &str = env!("SWAYNC_CLIENT_BIN");
 
 fn runtime_dir() -> PathBuf {
     PathBuf::from(env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| "/tmp".into()))
@@ -70,6 +71,41 @@ fn sock_path() -> PathBuf {
 
 fn lock_path() -> PathBuf {
     runtime_dir().join("niri-panel.lock")
+}
+
+fn swaync_offset_path() -> PathBuf {
+    runtime_dir().join("niri-panel-swaync.css")
+}
+
+/// Atomically update SwayNC's runtime panel-offset CSS in `$XDG_RUNTIME_DIR` and trigger a
+/// non-blocking CSS reload so floating notifications slide below the open panel and return
+/// to the top edge on exit.
+fn apply_swaync_offset(offset_px: Option<u32>, detached: bool) {
+    let dst = swaync_offset_path();
+    let tmp = runtime_dir().join("niri-panel-swaync.css.tmp");
+    let css = match offset_px {
+        Some(px) if px > 0 => format!(
+            ".floating-notifications > scrolledwindow {{\n  margin-top: {px}px;\n}}\n"
+        ),
+        _ => String::new(),
+    };
+    if fs::write(&tmp, css).is_ok() {
+        let _ = fs::rename(&tmp, &dst);
+    }
+    if detached {
+        let _ = detached_command(SWAYNC_CLIENT_BIN)
+            .args(["-rs", "-sw"])
+            .spawn();
+    } else {
+        thread::spawn(|| {
+            let _ = std::process::Command::new(SWAYNC_CLIENT_BIN)
+                .args(["-rs", "-sw"])
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status();
+        });
+    }
 }
 
 struct FileLock {
@@ -151,6 +187,7 @@ struct App {
     status_msg: Option<(String, bool)>,
     wifi_pw: Option<WifiPromptState>,
     fallback_cmd: Option<&'static str>,
+    swaync_offset: Option<u32>,
 
     tx: Sender<BgMsg>,
 }
@@ -641,6 +678,14 @@ impl LayerShellHandler for App {
         self.configured = true;
         self.dirty = true;
         self.draw(qh);
+        // Waybar reserves 32px at top on Top layer where SwayNC floating toasts anchor;
+        // shift toasts cleanly 8px below niri-panel's bottom edge.
+        let panel_bottom = self.hits.panel.y + self.hits.panel.h;
+        let offset = (panel_bottom - 32.0 + 8.0).max(0.0).round() as u32;
+        if self.swaync_offset != Some(offset) {
+            self.swaync_offset = Some(offset);
+            apply_swaync_offset(Some(offset), false);
+        }
     }
 }
 
@@ -1119,6 +1164,7 @@ fn main() {
         status_msg: None,
         wifi_pw: None,
         fallback_cmd: None,
+        swaync_offset: None,
         tx,
     };
     app.probe_tab(initial_tab, false);
@@ -1127,6 +1173,10 @@ fn main() {
         if event_loop.dispatch(None, &mut app).is_err() {
             break;
         }
+    }
+
+    if app.swaync_offset.take().is_some() {
+        apply_swaync_offset(None, true);
     }
 
     if let Ok(_lock) = FileLock::acquire() {

@@ -23,6 +23,7 @@
   pavucontrol,
   networkmanagerapplet,
   blueman,
+  swaynotificationcenter,
 }:
 
 let
@@ -71,6 +72,7 @@ craneLib.buildPackage (
     PAVUCONTROL_BIN = "${pavucontrol}/bin/pavucontrol";
     NM_EDITOR_BIN = "${networkmanagerapplet}/bin/nm-connection-editor";
     BLUEMAN_BIN = "${blueman}/bin/blueman-manager";
+    SWAYNC_CLIENT_BIN = "${swaynotificationcenter}/bin/swaync-client";
 
     meta = {
       description = "Instant native Rust Wayland (wlr-layer-shell) + Cairo/Pango overlays for Niri (quick-menu, cliphist-menu, symbols-menu, service-deck-menu, niri-dmenu, niri-osd, niri-panel)";

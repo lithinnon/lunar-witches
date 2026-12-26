@@ -297,7 +297,9 @@ lib.mkIf enabled {
     settings = {
       positionX = "right";
       positionY = "top";
-      layer = "overlay";
+      # Keep floating toasts on Top layer so Overlay menus (niri-panel, quick-menu, etc.)
+      # always stack strictly above notifications regardless of map order.
+      layer = "top";
       control-center-layer = "overlay";
       layer-shell = true;
       cssPriority = "user";
@@ -350,8 +352,21 @@ lib.mkIf enabled {
         surfaceHex
         ;
       notificationTimeout = toString notificationTimeout;
+      panelOffsetCss = "${osConfig.users.users.nnon.home}/.config/swaync/panel-offset.css";
     };
   };
+
+  # Ensure the tmpfs runtime CSS imported by swaync.css always exists before swaync starts
+  # (used by niri-panel to shift floating toasts below the panel while it is open).
+  systemd.user.services.swaync.Service.ExecStartPre = [
+    (pkgs.writeShellScript "swaync-init-panel-offset" ''
+      set -euo pipefail
+      rt="''${XDG_RUNTIME_DIR:-/tmp}"
+      mkdir -p "$HOME/.config/swaync"
+      : > "$rt/niri-panel-swaync.css"
+      ln -sfn "$rt/niri-panel-swaync.css" "$HOME/.config/swaync/panel-offset.css"
+    '')
+  ];
 
   # Event-driven UPower D-Bus battery alerter into SwayNC (0.00 Hz idle wakeups, ADR 0019).
   services.poweralertd = lib.mkIf (osConfig.services.upower.enable or false) {
