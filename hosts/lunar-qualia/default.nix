@@ -48,7 +48,6 @@ let
     self.nixosModules.suite-ai-skills
     self.nixosModules.suite-ai-pi
     self.nixosModules.suite-ai-deepseek-harness
-    self.nixosModules.suite-ai-open-webui
     self.nixosModules.suite-ai-local
     self.nixosModules.suite-ai-loom
     self.nixosModules.suite-ai-comfyui

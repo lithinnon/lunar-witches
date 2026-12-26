@@ -119,7 +119,7 @@
           }
         ];
 
-        # Enforce strict 0700 on /var/lib/private for DynamicUser services (e.g. open-webui),
+        # Enforce strict 0700 on /var/lib/private for DynamicUser services,
         # keep /home/nnon parent dirs owned by nnon:users (avoiding root:root HM EACCES),
         # and purge stale Chromium/Electron Singleton* locks after ephemeral /tmp wipes.
         systemd.tmpfiles.rules = [

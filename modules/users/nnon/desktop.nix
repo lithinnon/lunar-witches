@@ -259,12 +259,6 @@
             autostart = false;
           }
           {
-            id = "open-webui.service";
-            name = "Open WebUI";
-            scope = "system";
-            autostart = false;
-          }
-          {
             id = "deepseek-harness.service";
             name = "DeepSeek Harness";
             scope = "user";
