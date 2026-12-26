@@ -109,6 +109,17 @@
                 Environment = [
                   "PATH=/run/current-system/sw/bin"
                 ];
+                NoNewPrivileges = true;
+                PrivateTmp = true;
+                ProtectSystem = "strict";
+                ProtectHome = "tmpfs";
+                InaccessiblePaths = [
+                  "-/persist"
+                  "-/.snapshots"
+                ];
+                BindPaths = [
+                  "%h/.local/share/SillyTavern"
+                ];
                 # Third-party extensions directory bind-mounted read-only from Nix store
                 BindReadOnlyPaths = [
                   "${

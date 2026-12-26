@@ -236,6 +236,27 @@
                   ExecStartPost = "${waitForComfy}";
                   Restart = "on-failure";
                   RestartSec = 3;
+                  Environment = [
+                    "HF_HOME=%h/.cache/huggingface"
+                    "TRITON_HOME=/tmp/triton"
+                    "TRITON_CACHE_DIR=/tmp/triton"
+                    "MIOPEN_USER_DB_PATH=/tmp/miopen"
+                    "TORCH_HOME=/tmp/torch"
+                    "XDG_CACHE_HOME=/tmp/cache"
+                  ];
+                  NoNewPrivileges = true;
+                  PrivateTmp = true;
+                  ProtectSystem = "strict";
+                  ProtectHome = "tmpfs";
+                  InaccessiblePaths = [
+                    "-/persist"
+                    "-/.snapshots"
+                  ];
+                  BindPaths = [
+                    comfyDataDir
+                    "-%h/.cache/huggingface"
+                    "-%h/.local/share/rocm"
+                  ];
                 };
               };
             }

@@ -42,7 +42,6 @@
             keep-derivations = true;
             trusted-users = [
               "root"
-              "@wheel"
             ];
             substituters = [
               "https://cache.nixos.org"
@@ -97,6 +96,40 @@
         users.users.root.hashedPasswordFile = lib.mkIf (
           options ? sops && config.sops.secrets ? "root_password_hash"
         ) config.sops.secrets."root_password_hash".path;
+
+        # Native nftables firewall backend (matches bullvpn kill-switch and Tailscale)
+        networking.nftables.enable = lib.mkDefault true;
+
+        # Local stub resolver with opportunistic DNS-over-TLS (preserves Tailscale split-DNS
+        # and campus/LAN internal resolvers while encrypting upstream queries when supported).
+        services.resolved = {
+          enable = lib.mkDefault true;
+          settings.Resolve = {
+            DNSOverTLS = lib.mkDefault "opportunistic";
+            LLMNR = lib.mkDefault "false";
+          };
+        };
+
+        # Baseline kernel hardening compatible with CachyOS Zen 4, ROCm, KVM, and gaming.
+        boot.kernel.sysctl = {
+          # Block cross-process ptrace (KeePassXC, browsers, ssh-agent) while keeping gdb on children
+          "kernel.yama.ptrace_scope" = lib.mkDefault 1;
+          "kernel.kptr_restrict" = lib.mkOverride 900 2;
+          "kernel.dmesg_restrict" = lib.mkDefault 1;
+          "kernel.unprivileged_bpf_disabled" = lib.mkDefault 1;
+          "net.core.bpf_jit_harden" = lib.mkDefault 2;
+          "fs.suid_dumpable" = lib.mkDefault 0;
+          "fs.protected_fifos" = lib.mkDefault 2;
+          "fs.protected_regular" = lib.mkDefault 2;
+          "net.ipv4.conf.all.accept_redirects" = lib.mkDefault 0;
+          "net.ipv4.conf.default.accept_redirects" = lib.mkDefault 0;
+          "net.ipv6.conf.all.accept_redirects" = lib.mkDefault 0;
+          "net.ipv6.conf.default.accept_redirects" = lib.mkDefault 0;
+          "net.ipv4.conf.all.send_redirects" = lib.mkDefault 0;
+          "net.ipv4.conf.default.send_redirects" = lib.mkDefault 0;
+          "net.ipv4.tcp_syncookies" = lib.mkDefault 1;
+          "net.ipv4.tcp_rfc1337" = lib.mkDefault 1;
+        };
 
         # Graphical AskPass passthrough for conduct
         security.sudo.extraConfig = ''

@@ -269,9 +269,25 @@
                 };
                 Service = {
                   Type = "simple";
-                  ExecStart = "${pkgs.llama-swap}/bin/llama-swap -config %h/.config/llama-swap.yml -listen 127.0.0.1:8080";
+                  ExecStart = "${pkgs.llama-swap}/bin/llama-swap -config ${llamaSwapConfig} -listen 127.0.0.1:8080";
                   Restart = "on-failure";
                   RestartSec = 2;
+                  Environment = [
+                    "HF_HOME=%h/.cache/huggingface"
+                    "XDG_CACHE_HOME=/tmp/cache"
+                  ];
+                  NoNewPrivileges = true;
+                  PrivateTmp = true;
+                  ProtectSystem = "strict";
+                  ProtectHome = "tmpfs";
+                  InaccessiblePaths = [
+                    "-/persist"
+                    "-/.snapshots"
+                  ];
+                  BindPaths = [
+                    "-%h/.local/share/loom"
+                    "-%h/.cache/huggingface"
+                  ];
                 };
               };
             }

@@ -15,7 +15,11 @@
 
       networking.networkmanager = {
         enable = true;
-        wifi.powersave = true;
+        wifi = {
+          powersave = true;
+          scanRandMacAddress = lib.mkDefault true;
+          macAddress = lib.mkDefault "stable";
+        };
         plugins = with pkgs; [
           networkmanager-openvpn
         ];

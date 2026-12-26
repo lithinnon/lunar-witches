@@ -270,12 +270,16 @@ in
     capSysAdmin = false;
   };
 
+  # Dedicated group for seat-stream virtual input devices so the user never needs global `input`
+  # membership (which would expose every physical /dev/input/event* keyboard to every user process).
+  users.groups.stream-input = { };
+
   # Isolate Sunshine's virtual input devices (libvirtualhid + legacy seat-stream) from Niri's seat0
   services.udev.extraRules = ''
     SUBSYSTEM=="input", KERNEL=="input*", ATTR{name}=="libvirtualhid*", TAG+="seat", ENV{ID_SEAT}="seat-stream"
-    SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="libvirtualhid*", TAG+="seat", ENV{ID_SEAT}="seat-stream", MODE="0660", GROUP="input"
+    SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="libvirtualhid*", TAG+="seat", ENV{ID_SEAT}="seat-stream", MODE="0660", GROUP="stream-input"
     SUBSYSTEM=="input", KERNEL=="input*", ATTR{name}=="*(seat-stream)*", TAG+="seat", ENV{ID_SEAT}="seat-stream"
-    SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="*(seat-stream)*", TAG+="seat", ENV{ID_SEAT}="seat-stream", MODE="0660", GROUP="input"
+    SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="*(seat-stream)*", TAG+="seat", ENV{ID_SEAT}="seat-stream", MODE="0660", GROUP="stream-input"
   '';
 
   # Dedicated virtual PipeWire audio sink for streamed games (low priority so desktop audio stays on speakers)

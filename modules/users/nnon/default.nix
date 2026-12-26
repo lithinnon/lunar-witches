@@ -40,8 +40,8 @@
             "video"
             "render"
             "audio"
-            "input"
-          ];
+          ]
+          ++ lib.optional config.services.sunshine.enable "stream-input";
           shell = pkgs.fish;
         };
 

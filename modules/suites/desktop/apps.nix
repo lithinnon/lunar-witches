@@ -162,6 +162,84 @@
         '';
         meta = builtins.removeAttrs pkgs.equibop.meta [ "outputsToInstall" ];
       };
+
+      # Confine double-clicked AppImages in a bubblewrap sandbox: ephemeral tmpfs
+      # $HOME, R/W ~/Downloads, R/O clicked AppImage, Wayland/X11/audio/GPU only
+      # (no host D-Bus session bus, no ~/.ssh, ~/.gnupg, /persist, or browser data).
+      appimageRunSandboxed = pkgs.writeShellApplication {
+        name = "appimage-run-sandboxed";
+        runtimeInputs = [
+          pkgs.bubblewrap
+          pkgs.appimage-run
+          pkgs.coreutils
+        ];
+        text = ''
+          if [ "$#" -lt 1 ]; then
+            echo "Usage: appimage-run-sandboxed <AppImage> [args...]" >&2
+            exit 1
+          fi
+
+          target="$(realpath -- "$1")"
+          shift
+
+          if [ ! -f "$target" ]; then
+            echo "appimage-run-sandboxed: not a file: $target" >&2
+            exit 1
+          fi
+
+          rt="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+          base="$(basename -- "$target")"
+          mount_target="/run/appimage/$base"
+
+          bwrap_args=(
+            --unshare-pid
+            --unshare-uts
+            --die-with-parent
+            --new-session
+            --ro-bind /nix /nix
+            --ro-bind /etc /etc
+            --dev /dev
+            --dev-bind-try /dev/dri /dev/dri
+            --dev-bind-try /dev/shm /dev/shm
+            --proc /proc
+            --tmpfs /tmp
+            --tmpfs /run
+            --ro-bind-try /run/current-system /run/current-system
+            --ro-bind-try /run/opengl-driver /run/opengl-driver
+            --ro-bind-try /run/opengl-driver-32 /run/opengl-driver-32
+            --dir /run/appimage
+            --ro-bind "$target" "$mount_target"
+            --dir "$rt"
+            --tmpfs /home
+            --dir "$HOME"
+            --bind-try "$HOME/Downloads" "$HOME/Downloads"
+            --chdir "$HOME"
+            --setenv XDG_RUNTIME_DIR "$rt"
+          )
+
+          if [ -n "''${WAYLAND_DISPLAY:-}" ] && [ -S "$rt/$WAYLAND_DISPLAY" ]; then
+            bwrap_args+=(--ro-bind "$rt/$WAYLAND_DISPLAY" "$rt/$WAYLAND_DISPLAY")
+          fi
+
+          if [ -S "$rt/pipewire-0" ]; then
+            bwrap_args+=(--ro-bind "$rt/pipewire-0" "$rt/pipewire-0")
+          fi
+
+          if [ -d "$rt/pulse" ]; then
+            bwrap_args+=(--ro-bind "$rt/pulse" "$rt/pulse")
+          fi
+
+          if [ -n "''${DISPLAY:-}" ] && [[ "$DISPLAY" == *:* ]]; then
+            display_nr="''${DISPLAY#*:}"
+            display_nr="''${display_nr%%.*}"
+            if [ -S "/tmp/.X11-unix/X$display_nr" ]; then
+              bwrap_args+=(--dir /tmp/.X11-unix --ro-bind "/tmp/.X11-unix/X$display_nr" "/tmp/.X11-unix/X$display_nr")
+            fi
+          fi
+
+          exec bwrap "''${bwrap_args[@]}" -- appimage-run "$mount_target" "$@"
+        '';
+      };
     in
     {
       imports = [
@@ -321,11 +399,11 @@
           install -Dm644 ${pkgs.writeText "appimage-handler.desktop" ''
             [Desktop Entry]
             Categories=Utility;
-            Comment=Run an AppImage with appimage-run
-            Exec=appimage-run %F
+            Comment=Run an AppImage in a bubblewrap sandbox
+            Exec=appimage-run-sandboxed %F
             Icon=application-x-executable
             MimeType=application/vnd.appimage;
-            Name=AppImage
+            Name=AppImage (Sandboxed)
             Terminal=false
             Type=Application
             Version=1.5
@@ -349,6 +427,7 @@
         # Plain runner — deliberately no extra FHS packages (no webkit chain):
         # only AppImages whose libs the base env provides will run.
         appimage-run
+        appimageRunSandboxed
         foliate
         poppler-utils
         tandem
