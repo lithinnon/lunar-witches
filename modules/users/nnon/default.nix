@@ -79,7 +79,7 @@
             ./shell.nix
             ./development.nix
             ./desktop.nix
-            ./niri.nix
+            ./niri
           ];
 
           xdg.enable = true;
