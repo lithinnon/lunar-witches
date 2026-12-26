@@ -2,10 +2,6 @@
 { config, ... }:
 
 {
-  home.sessionPath = [
-    "${config.xdg.dataHome}/cargo/bin"
-  ];
-
   home.sessionVariables = {
     NH_SUDO_ASKPASS = "/run/current-system/sw/bin/conduct";
     SSH_ASKPASS = "/run/current-system/sw/bin/conduct";
@@ -64,6 +60,11 @@
   programs.fish = {
     enable = true;
     shellInit = ''
+      # Append user cargo bin AFTER system/wrapper bins so persisted user dirs cannot shadow /run/wrappers/bin
+      if not contains "${config.xdg.dataHome}/cargo/bin" $PATH
+        set -gx PATH $PATH "${config.xdg.dataHome}/cargo/bin"
+      end
+
       # Load managed sops secrets
       if test -f /run/secrets/hf_token
         set -gx HF_TOKEN (cat /run/secrets/hf_token)
@@ -85,6 +86,12 @@
   programs.bash = {
     enable = true;
     initExtra = ''
+      # Append user cargo bin AFTER system/wrapper bins so persisted user dirs cannot shadow /run/wrappers/bin
+      case ":$PATH:" in
+        *":${config.xdg.dataHome}/cargo/bin:"*) ;;
+        *) export PATH="$PATH:${config.xdg.dataHome}/cargo/bin" ;;
+      esac
+
       # Load managed sops secrets
       if [ -f /run/secrets/hf_token ]; then
         export HF_TOKEN="$(cat /run/secrets/hf_token)"

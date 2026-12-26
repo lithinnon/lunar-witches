@@ -94,7 +94,7 @@
                 RestartPreventExitStatus = 3;
                 TimeoutStopSec = "30s";
                 Environment = [
-                  "PATH=${config.home.homeDirectory}/.local/bin:${config.home.homeDirectory}/.local/share/cargo/bin:/etc/profiles/per-user/${config.home.username}/bin:/run/wrappers/bin:/run/current-system/sw/bin"
+                  "PATH=/run/wrappers/bin:/etc/profiles/per-user/${config.home.username}/bin:/run/current-system/sw/bin:${config.home.homeDirectory}/.local/share/cargo/bin:${config.home.homeDirectory}/.local/bin"
                 ];
               };
             };
