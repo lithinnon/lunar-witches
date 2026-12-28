@@ -273,9 +273,16 @@
           }
         ];
 
-        # Expose /nix/store so font symlinks resolve inside Flatpak sandboxes
+        # Expose /nix/store and the X11 font dir so host font symlinks resolve
+        # inside Flatpak sandboxes (nix-craftapps' linkFonts populates
+        # /usr/share/fonts/system -> /run/current-system/sw/share/X11/fonts,
+        # which Flatpak bind-mounts at /run/host/fonts instead of its NixOS
+        # fallback branch).
         overrides.settings = {
-          global.Context.filesystems = [ "/nix/store:ro" ];
+          global.Context.filesystems = [
+            "/nix/store:ro"
+            "/run/current-system/sw/share/X11/fonts:ro"
+          ];
         };
       };
 
