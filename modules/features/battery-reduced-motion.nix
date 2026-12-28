@@ -1,4 +1,4 @@
-# Feature profile: Power-adaptive global reduced motion (Brave, VS Code, Claude, Antigravity, GTK/libadwaita)
+# Feature profile: Power-adaptive global reduced motion (Brave, VS Code, Antigravity, GTK/libadwaita)
 # Runs a zero-polling sd-bus user daemon watching UPower OnBattery over D-Bus
 # to toggle XDG Desktop Portal org.freedesktop.appearance reduced-motion and GTK enable-animations.
 { ... }:

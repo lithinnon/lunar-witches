@@ -1,5 +1,5 @@
 # Shared wiring: expose declarative AI skill pools on the NixOS config so every
-# AI suite (pi, claude, antigravity) can symlink skills from read-only store
+# AI suite (pi, antigravity) can symlink skills from read-only store
 # paths instead of each maintaining its own copy or symlink farm.
 { inputs, ... }:
 

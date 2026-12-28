@@ -27,8 +27,6 @@
         "redhat.telemetry.enabled" = false;
         "cedtGrader.baseUrl" = "https://cedt-grader.nattee.net";
         "cedtGrader.panel.openOnStartup" = false;
-        "claudeCode.hideOnboarding" = true;
-        "claudeCode.preferredLocation" = "panel";
         "files.autoSave" = "afterDelay";
         "chat.disableAIFeatures" = true;
         "workbench.settings.showAISearchToggle" = false;
@@ -45,7 +43,6 @@
         rust-lang.rust-analyzer
         myriad-dreamin.tinymist
         pkgs.vscode-marketplace.badvoic3.cedt-grader-submit
-        # pkgs.vscode-marketplace.anthropic.claude-code
         pkgs.vscode-marketplace.piotrpalarz.vscode-gitignore-generator
       ];
     };

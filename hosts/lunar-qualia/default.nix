@@ -44,7 +44,6 @@ let
     self.nixosModules.suite-education-kafae
     self.nixosModules.suite-gaming
     self.nixosModules.suite-ai-rocm
-    #self.nixosModules.suite-ai-claude
     self.nixosModules.suite-ai-antigravity
     self.nixosModules.suite-ai-skills
     self.nixosModules.suite-ai-pi

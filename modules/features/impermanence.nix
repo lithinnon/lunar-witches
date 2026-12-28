@@ -135,7 +135,6 @@
           "d /home/nnon/.var 0755 nnon users -"
           "d /home/nnon/.var/app 0755 nnon users -"
           "r! /home/nnon/.config/BraveSoftware/Brave-Browser/Singleton* - - - -"
-          "r! /home/nnon/.config/Claude/Singleton* - - - -"
           "r! /home/nnon/.config/equibop/Singleton* - - - -"
         ];
 
@@ -276,8 +275,6 @@
               ".local/share/agent-memory"
               ".local/state/agent-handoffs"
               ".gemini"
-              ".config/claude"
-              ".config/Claude"
               ".config/antigravity"
               {
                 directory = ".config/Antigravity";

@@ -12,7 +12,6 @@
     ./education/kafae.nix
     ./gaming/default.nix
     ./ai/rocm.nix
-    ./ai/claude.nix
     ./ai/antigravity.nix
     ./ai/local.nix
     ./ai/loom.nix
