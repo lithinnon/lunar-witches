@@ -30,6 +30,7 @@ let
     self.nixosModules.hw-peripheral-keychron
 
     # 5. Opt-in Features for this machine
+    self.nixosModules.feature-battery-reduced-motion
     self.nixosModules.feature-syncthing
     self.nixosModules.feature-chulawifi
     self.nixosModules.feature-openssh

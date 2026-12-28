@@ -6,6 +6,7 @@ let
     agent-memory = ./agent-memory;
     mem-ttm = ./mem-ttm;
     asus-power-sync = ./asus-power-sync;
+    battery-reduced-motion = ./battery-reduced-motion;
     sd-release = ./sd-release;
     service-deck-helper = ./service-deck-helper;
     niri-menus = ./niri-menus;

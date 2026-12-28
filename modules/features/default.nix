@@ -3,6 +3,7 @@
 
 {
   imports = [
+    ./battery-reduced-motion.nix
     ./syncthing.nix
     ./chulawifi.nix
     ./openssh.nix
