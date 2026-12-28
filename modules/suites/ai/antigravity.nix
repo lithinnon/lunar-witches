@@ -1,4 +1,4 @@
-# Capability suite: Google Antigravity CLI
+# Capability suite: Google Antigravity (CLI & App)
 { inputs, ... }:
 
 {
@@ -42,6 +42,34 @@
         pkg = antigravityPkgs.antigravity-cli;
         binName = "agy";
       };
+
+      # Antigravity App (2.0 / Hub) wrapped with an Electron main-process powerMonitor
+      # CSS guard (self-strips from NODE_OPTIONS before child spawns; zero app.asar patch).
+      batteryGuard = ./scripts/antigravity-battery-guard.cjs;
+      google-antigravity-app = pkgs.symlinkJoin {
+        name = "${antigravityPkgs.antigravity.name}-battery-guard";
+        paths = [ antigravityPkgs.antigravity ];
+        nativeBuildInputs = [ pkgs.makeWrapper ];
+        postBuild = ''
+          rm "$out/bin/antigravity-app"
+          makeWrapper "${antigravityPkgs.antigravity}/bin/antigravity-app" "$out/bin/antigravity-app" \
+            --prefix NODE_OPTIONS " " "--require=${batteryGuard}"
+
+          if [ -d "$out/share/applications" ]; then
+            for desktop in "$out/share/applications/"*.desktop; do
+              [ -e "$desktop" ] || continue
+              if grep -q "^Exec=.*antigravity-app" "$desktop"; then
+                real="$(readlink -f "$desktop")"
+                rm "$desktop"
+                cp "$real" "$desktop"
+                chmod u+w "$desktop"
+                sed -i "s|^Exec=.*antigravity-app|Exec=$out/bin/antigravity-app|" "$desktop"
+              fi
+            done
+          fi
+        '';
+        meta = antigravityPkgs.antigravity.meta;
+      };
     in
     {
       environment.sessionVariables = {
@@ -50,6 +78,7 @@
 
       environment.systemPackages = [
         google-antigravity-cli
+        google-antigravity-app
         pkgs.mcp-nixos
         pkgs.nodejs
       ];

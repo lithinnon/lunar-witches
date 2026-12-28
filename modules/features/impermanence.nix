@@ -279,6 +279,10 @@
               ".config/claude"
               ".config/Claude"
               ".config/antigravity"
+              {
+                directory = ".config/Antigravity";
+                mode = "0700";
+              }
               ".config/dsh"
               ".config/opencode"
               ".config/pi"
