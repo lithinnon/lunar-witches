@@ -3,7 +3,7 @@
 > Read this file first. Open only the 1–2 files relevant to the current task.
 
 ## Verification & Cleanup
-- [Open Verification & Cleanup](open-verification.md) — Standing multi-week host verification, burn-in cleanup (`s2idle`, VRR debug, Btrfs snapshot prune `2026-12-28`–`2027-01-04`), and temporary `nixpkgs` 27.05 upstream workarounds to drop once fixed. `s2idle, sleep, suspend, EBUSY, mmc0, vrr, edp, btrfs, impermanence, snapshots, nixpkgs, workarounds, fastmcp`
+- [Open Verification & Cleanup](open-verification.md) — Standing multi-week host verification (`s2idle`, VRR debug) and temporary `nixpkgs` 27.05 upstream workarounds to drop once fixed. `s2idle, sleep, suspend, EBUSY, mmc0, vrr, edp, nixpkgs, workarounds, fastmcp`
 
 ## Security & Hardening
 - [Hardening & Sandboxing Invariants](hardening-sandboxing.md) — Verified Tier-1 hardening gotchas: `/persist`+`/.snapshots` bypass under `ProtectHome=tmpfs`, `TRITON_HOME` leak in `comfyui`, `CLONE_NEWUSER` vs `sudo`/`conduct`, `stream-input`/`trusted-users`, `nftables`+`resolved`, and sandboxed AppImages. `security, hardening, systemd, sandbox, impermanence, persist, snapshots, bwrap, appimage, triton, comfyui, syncthing, input, trusted-users, nftables, resolved, sysctl`

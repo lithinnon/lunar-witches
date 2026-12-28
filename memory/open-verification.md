@@ -2,7 +2,7 @@
 
 - **Updated:** 2026-12-28
 - **Scope:** project
-- **Tags:** s2idle, sleep, suspend, EBUSY, mmc0, vrr, edp, btrfs, impermanence, snapshots, nixpkgs, workarounds, fastmcp
+- **Tags:** s2idle, sleep, suspend, EBUSY, mmc0, vrr, edp, nixpkgs, workarounds, fastmcp
 
 Standing multi-week verification and burn-in cleanup items (graduated out of ephemeral session handoffs):
 
@@ -14,8 +14,5 @@ Standing multi-week verification and burn-in cleanup items (graduated out of eph
   - T21: fresh boot with `Automatic` on `eDP-1` before sleep (check RCG, sleeps, game).
   - T22: `drm.debug=0x2` + KWin CSV.
   - **Constraint:** Never toggle VRR after sleep.
-- **Impermanence Stage-B burn-in:**
-  - Stage-A (`@pre_impermanence`, `@home_pre_stage_a`) created `2026-12-20 22:17 +0700`; Stage-B (`@home_pre_impermanence`, Gen 513, `8507472`) went live **`2026-12-21`** (`12:11` subvol creation / `12:32` Gen 513 switch).
-  - Prune Btrfs safety snapshots (`@pre_impermanence`, `@home_pre_stage_a`, `@home_pre_impermanence`) after 7–14 days of Stage-B burn-in: **`2026-12-28` – `2027-01-04`**.
 - **Temporary `nixpkgs` 27.05 upstream workarounds (drop once fixed upstream):**
   - `pkgs/default.nix` (`mcp-nixos` scoped `fastmcp` override): `substituteInPlace` adds `"issuer": None` to `tests/server/auth/test_oauth_proxy_storage.py` snapshot (`mcp_1` added optional `issuer` to `OAuthClientInformationFull`, breaking `fastmcp` `3.4.7`). **Drop when:** `fastmcp` updates past `3.4.7` (fails loudly via `--replace-fail`).
