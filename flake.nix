@@ -70,7 +70,7 @@
     };
 
     bootvine = {
-      url = "git+https://codeberg.org/wvhulle/bootvine";
+      url = "https://codeberg.org/wvhulle/bootvine/archive/main.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

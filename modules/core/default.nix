@@ -162,21 +162,7 @@
           nftables
           wireguard-tools
           openvpn
-          # Upstream nixpkgs bug: python3.14-doc runs sphinx-build from tarball root with
-          # sphinxRoot = "Doc", breaking Doc/conf.py's relative tools/static/search_scorer.js
-          # under Sphinx 9.2. Override .doc on the systemPackages entry only (no python3 rebuild).
-          (
-            python3
-            // {
-              doc = python3.doc.overrideAttrs {
-                postUnpack = ''
-                  sourceRoot="$sourceRoot/Doc"
-                '';
-                dontInstall = true;
-                sphinxRoot = ".";
-              };
-            }
-          )
+          python3
           btrfs-progs
           zip
           unzip
