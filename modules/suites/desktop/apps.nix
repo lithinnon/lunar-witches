@@ -102,6 +102,10 @@
       # Offload Chromium/Electron disposable caches onto the per-user tmpfs
       # ($XDG_RUNTIME_DIR, /run/user/<uid>) to cut continuous Btrfs CoW SSD churn
       # without rebuilding Brave or Equibop from source.
+      # Also disable OzoneBubblesUsePlatformWidgets on Wayland (preserving Nixpkgs'
+      # existing --disable-features entries, since Chromium only honors the last
+      # --disable-features flag) so bubbles/popups render on the main surface and
+      # cannot leave pointer/grab focus stuck under Niri.
       braveWithTmpfsCache = pkgs.symlinkJoin {
         name = "${pkgs.brave.name}-tmpfs-cache";
         paths = [ pkgs.brave ];
@@ -110,7 +114,7 @@
           rm "$out/bin/brave"
           makeWrapper "${pkgs.brave}/bin/brave" "$out/bin/brave" \
             --run 'mkdir -p "''${XDG_RUNTIME_DIR:-/tmp}/brave-cache"' \
-            --add-flags '--disk-cache-dir=''${XDG_RUNTIME_DIR:-/tmp}/brave-cache --disk-cache-size=536870912 --media-cache-size=134217728'
+            --add-flags '--disk-cache-dir=''${XDG_RUNTIME_DIR:-/tmp}/brave-cache --disk-cache-size=536870912 --media-cache-size=134217728 --disable-features=OutdatedBuildDetector,UseChromeOSDirectVideoDecoder,OzoneBubblesUsePlatformWidgets'
 
           if [ -d "$out/share/applications" ]; then
             for f in "$out/share/applications"/*.desktop; do

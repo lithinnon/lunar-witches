@@ -82,8 +82,11 @@ cursor {
 
 // Allow tray icons (Waybar SNI) and notification clicks (SwayNC) to focus
 // their owning app window even when the activation token lacks a fresh serial.
+// Also drop xdg-toplevel Activated state on unfocused windows so Chromium/Electron
+// apps (Brave, Equibop, Antigravity) stay in sync with compositor focus.
 debug {
     honor-xdg-activation-with-invalid-serial
+    deactivate-unfocused-windows
 }
 
 hotkey-overlay {
