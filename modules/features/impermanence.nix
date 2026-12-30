@@ -378,6 +378,7 @@
               ".local/share/symbols-menu"
               ".local/share/app-launcher"
               ".local/share/org.gnome.TextEditor"
+              ".config/lxqt"
               ".config/nomacs"
               ".local/state/satty"
 

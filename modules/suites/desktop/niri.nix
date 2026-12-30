@@ -23,8 +23,13 @@
         # - Silence xwayland-satellite default INFO/DEBUG window-property log spam (RUST_LOG=warn).
         # - Fix blueman's dbusmenu GetGroupProperties omitting root ID 0, which caused Waybar's
         #   libdbusmenu-glib tray to spam "Unable to replace properties on 0" every ~20s.
+        # - Build file-roller without the unused Nautilus extension (-Dnautilus-actions=disabled)
+        #   so it does not pull nautilus/gnome-user-share/apache-httpd into the Niri closure.
         nixpkgs.overlays = [
           (final: prev: {
+            file-roller = (prev.file-roller.override { nautilus = null; }).overrideAttrs (old: {
+              mesonFlags = (old.mesonFlags or [ ]) ++ [ "-Dnautilus-actions=disabled" ];
+            });
             cliphist = prev.cliphist.overrideAttrs (_old: {
               postPatch = "";
               postInstall = "";
@@ -67,7 +72,7 @@
 
         programs.niri = {
           enable = true;
-          # FileChooser portal uses gtk instead of pulling in Nautilus; Nemo is the file manager.
+          # Disable Nautilus portal; FileChooser uses lxqt (libfm-qt) below, and Nemo is the file manager.
           useNautilus = false;
         };
 
@@ -123,6 +128,15 @@
           };
         };
 
+        # Upstream xdg-desktop-portal-lxqt.service hardcodes QT_QPA_PLATFORMTHEME=lxqt, which
+        # defaults to a light Fusion palette outside LXQt. Force qt6ct so Fm::FileDialog
+        # inherits Niri's lunar-dark palette and breeze-dark icons.
+        systemd.user.services."xdg-desktop-portal-lxqt" = {
+          overrideStrategy = "asDropin";
+          enableDefaultPath = false;
+          environment.QT_QPA_PLATFORMTHEME = "qt6ct";
+        };
+
         # Phase 2 cutover: greetd + tuigreet launching Niri, with gnome-keyring
         # unlocked via PAM as the sole org.freedesktop.secrets provider.
         services.greetd = {
@@ -141,7 +155,13 @@
         security.pam.services.greetd.enableGnomeKeyring = true;
         security.pam.services.login.enableGnomeKeyring = true;
         security.pam.services.swaylock = { };
-        xdg.portal.config.niri."org.freedesktop.impl.portal.Secret" = "gnome-keyring";
+        xdg.portal = {
+          extraPortals = [ pkgs.lxqt.xdg-desktop-portal-lxqt ];
+          config.niri = {
+            "org.freedesktop.impl.portal.FileChooser" = lib.mkForce "lxqt";
+            "org.freedesktop.impl.portal.Secret" = "gnome-keyring";
+          };
+        };
 
         # Match powerdevil's AC/LidAction = 0 when docked on AC (e.g. external ultrawide).
         services.logind.settings.Login.HandleLidSwitchExternalPower = lib.mkDefault "ignore";
