@@ -6,11 +6,11 @@
 
 stdenvNoCC.mkDerivation rec {
   pname = "antigravity-usage-monitor";
-  version = "1.6.6";
+  version = "1.6.7";
 
   src = fetchzip {
     url = "https://github.com/yuhuan-dev/antigravity-usage-monitor/releases/download/v${version}/usage-monitor.zip";
-    hash = "sha256-+tuMipHSyMlKW+17kcgqZEop06TWPvMe3JuVd53wwVg=";
+    hash = "sha256-QU5VZl0TtBHrts+mwFjT0mQbDCNrkF8XEEaXDjAI0BU=";
   };
 
   dontBuild = true;
